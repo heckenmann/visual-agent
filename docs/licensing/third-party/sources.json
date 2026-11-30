@@ -260,6 +260,59 @@
     },
     {
       "sourceArtifacts": {
+        "org.graalvm.js:js-language:25.6.5.1": "ec5329b958b0fd2802bb9be854c3f8066be7ba8edff61312beceda69e1030f91"
+      },
+      "proposedLicense": "UPL-1.0",
+      "upstreamCommit": "0d3eadf1b4d495a8860f0cc28a120d6ae694b922",
+      "materialPaths": ["graaljs-25.6.5.1/LICENSE_GRAALJS", "graaljs-25.6.5.1/THIRD_PARTY_LICENSE_GRAALJS.txt", "graaljs-25.6.5.1/SOURCE-AVAILABILITY.txt"],
+      "reviewStatus": "unreviewed",
+      "reviewNotes": "The exact binary and source archives were retrieved from Maven Central. The Graal release suite pins this GraalJS commit, which provides the original implementation license and third-party notices. The exact-version POM declares UPL-1.0 and MIT, with the pinned build metadata attributing MIT to the JONI regexp engine. A fresh inspection of the exact Maven binary and source JARs found no JONI implementation, and the POM has no JONI dependency. The upstream changelog says the engine was removed in version 20.1.0. The MIT attribution and separately licensed code still require review.",
+      "remaining": [
+        "Have a competent reviewer determine whether the remaining MIT POM declaration is stale metadata from the removed JONI engine and whether any separate MIT attribution belongs in the recipient packet; retain the current evidence and do not contact upstream without explicit approval",
+        "Review the file-to-license mapping for every separately licensed item in THIRD_PARTY_LICENSE_GRAALJS.txt",
+        "Verify the regenerated exact-release legal archive carries all three version-bound materials and the matching corresponding-source archive",
+        "Complete final package hash review; this provenance and license-text check does not grant redistribution approval"
+      ]
+    },
+    {
+      "sourceArtifacts": {
+        "org.graalvm.polyglot:polyglot:25.6.5.1": "c7cf6d7ba949b2eb203aa7b6100bee560c02318da019368d0c9ffb49f7c52608",
+        "org.graalvm.regex:regex:25.6.5.1": "b973017559d182c56bb50ab751df689691d3d9378d641d7d2a42aa269e9f2de7",
+        "org.graalvm.sdk:collections:25.6.5.1": "454efeda311a2bc21e925e081fc8defade37590283f33c9deac28ac63c89aada",
+        "org.graalvm.sdk:jniutils:25.6.5.1": "357d953343514e3a327a866403e80fb543a95b5573bc4b20e0bba38a2bd20e3c",
+        "org.graalvm.sdk:nativeimage:25.6.5.1": "b8a605d481583ecdc6c5d03f3fb2ffd21f374a68bc2d5908fa60dd61f280069b",
+        "org.graalvm.sdk:word:25.6.5.1": "d6b960c860ce640c360721bebb619545ffa799298858dae7716dee7fd71a69b8",
+        "org.graalvm.shadowed:xz:25.6.5.1": "773b516d15f92cc37bea907db253554e21bf02620a7c9bc1c4147f44990af07e",
+        "org.graalvm.truffle:truffle-api:25.6.5.1": "2f4a0b4f619ba365a224c1188b9eed6337d53a50e6ed2a8d011b8a54a2f94478",
+        "org.graalvm.truffle:truffle-compiler:25.6.5.1": "cb046f8c837586c84499eae0341b7015a119d8303639cd0ed6f505316afadaaa",
+        "org.graalvm.truffle:truffle-runtime:25.6.5.1": "c729d9c6cffdc60e71d605aa1e28d3840a2600ca16015216018d085e380d6b42"
+      },
+      "proposedLicense": "UPL-1.0",
+      "upstreamCommit": "db58d6521e3030e12eb3a26bfb1a92f0123c6de9",
+      "materialPaths": ["graalvm-25.4.4.1.1/UPL-1.0.txt"],
+      "reviewStatus": "unreviewed",
+      "reviewNotes": "The Graal release tag vm-25.6.5.1 resolves to this commit. Its sdk/LICENSE.md byte-matches the retained UPL text. Binary hashes are from Maven Central.",
+      "remaining": [
+        "Review applicable copyright and separately licensed code notices for the selected runtime artifacts, including js-language",
+        "Verify retained terms in every final recipient package and keep js-isolate under its separate GFTC conditions"
+      ]
+    },
+    {
+      "sourceArtifacts": {
+        "org.graalvm.shadowed:icu4j:25.6.5.1": "858590eb2fb5fb28cab5b70298c1be684445075a3fcb9106d40529c4f194b9a2"
+      },
+      "proposedLicense": "Unicode/ICU License",
+      "upstreamCommit": "f1b3db8ecd39d5b3a6eff4d5641b176c7f914dfb",
+      "materialPaths": ["icu4j-78.2/LICENSE"],
+      "reviewStatus": "unreviewed",
+      "reviewNotes": "The exact Maven source archive has SHA-256 e38c6e91c74db32c0fc89af1003d626b8c900331826d116705cfc4e1e5698c2d. VersionInfo.java identifies ICU 78.2 and Unicode 17.0. The binary hash is from Maven Central.",
+      "remaining": [
+        "Review notices applicable to the exact shadowed ICU distribution",
+        "Verify original ICU notices accompany every final package containing this artifact"
+      ]
+    },
+    {
+      "sourceArtifacts": {
         "mimalloc2:2.1.7-r0": "0eed39319f139afde8515010ff59baf24de9e47ea316a315398e8027d198202d"
       },
       "proposedLicense": "MIT",
@@ -980,6 +1033,21 @@
       "path": "angle-ec4d8f8e4d/LICENSE",
       "sha256": "bf4da21bd20bcfb5b60b7ecc67fa864a79be049e21d6178076887f178dd6c71a",
       "url": "https://chromium.googlesource.com/angle/angle/+/ec4d8f8e4d3f1a9e64430abd8b6b436253732adf/LICENSE?format=TEXT"
+    },
+    {
+      "path": "graaljs-25.6.5.1/LICENSE_GRAALJS",
+      "sha256": "1ae263ef11131dfde83daccd63c94d9ea11fc854196370385867adafb0ac3778",
+      "url": "https://raw.githubusercontent.com/oracle/graaljs/0d3eadf1b4d495a8860f0cc28a120d6ae694b922/graal-js/LICENSE_GRAALJS"
+    },
+    {
+      "path": "graaljs-25.6.5.1/THIRD_PARTY_LICENSE_GRAALJS.txt",
+      "sha256": "606c1dd73cc09df7884c5862a4ceebb59a92dae286e1e7b667c50b1a067db6ad",
+      "url": "https://raw.githubusercontent.com/oracle/graaljs/0d3eadf1b4d495a8860f0cc28a120d6ae694b922/graal-js/THIRD_PARTY_LICENSE_GRAALJS.txt"
+    },
+    {
+      "path": "graaljs-25.6.5.1/SOURCE-AVAILABILITY.txt",
+      "sha256": "14abec8c32942554ae881e63c29f50d61d7922b58b9283e90ff9e5aa98e820d6",
+      "url": "https://repo.maven.apache.org/maven2/org/graalvm/js/js-language/25.6.5.1/js-language-25.6.5.1-sources.jar"
     },
     {
       "path": "graaljs-25.5.5.0.3/LICENSE_GRAALJS",
