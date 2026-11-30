@@ -18,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +37,7 @@ import de.heckenmann.visualagent.protocol.OpenSourceLicensePort
 import de.heckenmann.visualagent.protocol.ProjectMetadata
 import de.heckenmann.visualagent.protocol.ProjectResourceLink
 import de.heckenmann.visualagent.ui.components.ActionIconButton
+import de.heckenmann.visualagent.ui.components.NavigationTab
 import de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceBrand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -78,15 +78,15 @@ internal fun AboutPanel(
         Spacer(Modifier.height(12.dp))
         HorizontalDivider()
         PrimaryScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
-            Tab(
+            NavigationTab(
                 selected = selectedTab == OVERVIEW_TAB,
                 onClick = { selectedTab = OVERVIEW_TAB },
-                text = { Text("Overview") },
+                label = "Overview",
             )
-            Tab(
+            NavigationTab(
                 selected = selectedTab == LICENSES_TAB,
                 onClick = { selectedTab = LICENSES_TAB },
-                text = { Text("Open-source licenses") },
+                label = "Open-source licenses",
             )
         }
         Box(Modifier.weight(1f)) {

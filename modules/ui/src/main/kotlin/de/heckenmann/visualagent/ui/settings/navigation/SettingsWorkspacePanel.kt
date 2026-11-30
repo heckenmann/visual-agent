@@ -6,14 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.SettingsSection
 import de.heckenmann.visualagent.ui.application.ComposePanelServices
+import de.heckenmann.visualagent.ui.components.NavigationTab
 import de.heckenmann.visualagent.ui.settings.TaskModelSettingsPanel
 import de.heckenmann.visualagent.ui.settings.TaskModelSettingsState
 import de.heckenmann.visualagent.ui.settings.agent.AgentSettingsPage
@@ -39,10 +38,10 @@ internal fun SettingsWorkspacePanel(services: ComposePanelServices) {
             edgePadding = 0.dp,
         ) {
             SettingsDestination.entries.forEach { destination ->
-                Tab(
+                NavigationTab(
                     selected = destination == navigation.destination,
                     onClick = { navigation.destination = destination },
-                    text = { Text(destination.label) },
+                    label = destination.label,
                 )
             }
         }

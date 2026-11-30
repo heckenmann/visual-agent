@@ -3,9 +3,9 @@ package de.heckenmann.visualagent.ui.workspace
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +32,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,9 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -65,12 +66,14 @@ import de.heckenmann.visualagent.ui.settings.*
 import de.heckenmann.visualagent.ui.status.*
 import de.heckenmann.visualagent.ui.todo.*
 import de.heckenmann.visualagent.ui.workspace.*
+import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableListItemScope
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val RAIL_WIDTH_STEP_PX = 20f
 private const val RAIL_REORDER_ANIMATION_DURATION_MILLIS = 220
+internal val RAIL_DRAG_HANDLE_WIDTH = 24.dp
 
 @Composable
 internal fun ReorderableListItemScope.DraggableRailButton(
@@ -79,10 +82,12 @@ internal fun ReorderableListItemScope.DraggableRailButton(
     showLabel: Boolean,
     selected: Boolean,
     isDragging: Boolean,
+    dragGestureDetector: DragGestureDetector,
     onToggle: () -> Unit,
     onWidthChange: (Int) -> Unit,
     onRequestWidthDialog: () -> Unit,
 ) {
+    val interactions = remember { MutableInteractionSource() }
     var menuExpanded by remember { mutableStateOf(false) }
     var horizontalOffset by remember { mutableFloatStateOf(0f) }
     val verticalOffset = remember { Animatable(0f) }
@@ -94,18 +99,12 @@ internal fun ReorderableListItemScope.DraggableRailButton(
         verticalOffset.snapTo(reorderOffsetPx.toFloat())
         verticalOffset.animateTo(0f, tween(RAIL_REORDER_ANIMATION_DURATION_MILLIS))
     }
-    val colorScheme = MaterialTheme.colorScheme
-    val backgroundColor = if (selected) ConversationMessageColors.userMessagePanelBackground(colorScheme) else colorScheme.surfaceContainer
-    val borderColor = if (selected) colorScheme.secondary else colorScheme.outline.copy(alpha = 0x2A / 255f)
     Row(
         modifier =
             Modifier
                 .height(36.dp)
                 .fillMaxWidth()
                 .offset { IntOffset(0, verticalOffset.value.roundToInt()) }
-                .clip(RoundedCornerShape(8.dp))
-                .background(backgroundColor, RoundedCornerShape(8.dp))
-                .border(1.dp, borderColor, RoundedCornerShape(8.dp))
                 .alpha(if (isDragging) 0.85f else 1f)
                 .pointerInput(window.id, onWidthChange) {
                     detectDragGestures(
@@ -125,45 +124,42 @@ internal fun ReorderableListItemScope.DraggableRailButton(
                     }
                 }.semantics { contentDescription = "Toggle ${window.title}" }
                 .combinedClickable(
+                    interactionSource = interactions,
+                    indication = androidx.compose.foundation.LocalIndication.current,
                     role = Role.Button,
                     onClick = onToggle,
                     onLongClick = { menuExpanded = true },
                 ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        NavigationItemContent(
+            label = window.title.takeIf { showLabel },
+            active = selected,
+            interactions = interactions,
             modifier =
                 Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    .then(if (showLabel) Modifier.padding(ButtonDefaults.ContentPadding) else Modifier),
-            horizontalArrangement =
+                    .fillMaxHeight(),
+            arrangement =
                 if (showLabel) {
                     Arrangement.spacedBy(ButtonDefaults.IconSpacing)
                 } else {
                     Arrangement.Center
                 },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = window.railIcon(),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = if (selected) colorScheme.onSecondaryContainer else LocalContentColor.current,
-            )
-            if (showLabel) {
-                Text(
-                    text = window.title,
-                    color = if (selected) colorScheme.onSecondaryContainer else LocalContentColor.current,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+            verticalTabIndicator = true,
+            icon = { tint ->
+                Icon(
+                    imageVector = window.railIcon(),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp).testTag("workspace-rail-panel-icon"),
+                    tint = tint,
                 )
-            }
-        }
+            },
+        )
         RailDragHandle(
             window = window,
             selected = selected,
-            modifier = Modifier.draggableHandle(),
+            modifier = Modifier.draggableHandle(dragGestureDetector = dragGestureDetector),
         )
     }
     DropdownMenu(
@@ -191,21 +187,18 @@ private fun RailDragHandle(
     Box(
         modifier =
             modifier
-                .width(10.dp)
+                .width(RAIL_DRAG_HANDLE_WIDTH)
                 .fillMaxHeight()
-                .padding(vertical = 6.dp, horizontal = 2.dp)
-                .background(Color.Transparent),
+                .pointerHoverIcon(PointerIcon.Hand)
+                .semantics(mergeDescendants = true) { contentDescription = "Drag ${window.title}" },
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Drag ${window.title}" },
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             repeat(4) {
                 Box(
                     modifier =
                         Modifier
-                            .width(6.dp)
+                            .width(10.dp)
                             .height(2.dp)
                             .clip(RoundedCornerShape(1.dp))
                             .background(gripColor),
@@ -220,48 +213,46 @@ internal fun StaticRailButton(
     icon: ImageVector,
     description: String,
     selected: Boolean,
+    showLabel: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     alert: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val backgroundColor =
-        when {
-            alert -> colorScheme.errorContainer
-            selected -> ConversationMessageColors.userMessagePanelBackground(colorScheme)
-            else -> colorScheme.surfaceContainer
-        }
-    val borderColor =
-        when {
-            alert -> colorScheme.error
-            selected -> colorScheme.secondary
-            else -> colorScheme.outline.copy(alpha = 0x2A / 255f)
-        }
-    val iconTint =
-        when {
-            alert -> colorScheme.onErrorContainer
-            selected -> colorScheme.onSecondaryContainer
-            else -> LocalContentColor.current
-        }
+    val interactions = remember { MutableInteractionSource() }
     ActionTooltip(description = description) {
-        Box(
+        Row(
             modifier =
                 modifier
                     .height(36.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(backgroundColor, RoundedCornerShape(8.dp))
-                    .border(1.dp, borderColor, RoundedCornerShape(8.dp))
                     .combinedClickable(
+                        interactionSource = interactions,
+                        indication = androidx.compose.foundation.LocalIndication.current,
                         role = Role.Button,
                         onClick = onClick,
                     ),
-            contentAlignment = Alignment.Center,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = description,
-                modifier = Modifier.size(18.dp),
-                tint = iconTint,
+            NavigationItemContent(
+                label = description.takeIf { showLabel },
+                active = selected,
+                interactions = interactions,
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                arrangement =
+                    if (showLabel) {
+                        Arrangement.spacedBy(ButtonDefaults.IconSpacing)
+                    } else {
+                        Arrangement.Center
+                    },
+                contentColorOverride = colorScheme.error.takeIf { alert },
+                icon = { tint ->
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = description,
+                        modifier = Modifier.size(18.dp),
+                        tint = tint,
+                    )
+                },
             )
         }
     }
