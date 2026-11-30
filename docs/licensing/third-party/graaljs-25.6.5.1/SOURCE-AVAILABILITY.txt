@@ -1,0 +1,13 @@
+GraalJS language implementation 25.6.5.1 source availability
+
+The exact-version language implementation source archive is available from:
+https://repo.maven.apache.org/maven2/org/graalvm/js/js-language/25.6.5.1/js-language-25.6.5.1-sources.jar
+
+SHA-256:
+6e42539c01a3eaa2f16709532f916dc851283af2632b2d69e1a87b1c2f34044f
+
+The accompanying LICENSE_GRAALJS and THIRD_PARTY_LICENSE_GRAALJS.txt retain
+the original upstream terms and copyright notices, including separately licensed
+code. Those components retain their respective license terms; Visual Agent's
+MIT license does not replace them. This archive is also included in the
+corresponding-source collection prepared for the release.

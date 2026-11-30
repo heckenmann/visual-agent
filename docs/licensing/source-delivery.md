@@ -50,7 +50,7 @@ downloaded bytes, not a legal determination of completeness.
 | Logback Classic 1.6.8 | [logback-classic-1.6.8-sources.jar](https://repo.maven.apache.org/maven2/ch/qos/logback/logback-classic/1.6.8/logback-classic-1.6.8-sources.jar) | `9ee86c547394ce6b8c9250f3cac52e5fb75cf69c238036030277cc7a2c5bd360` |
 | JNA 5.19.1 | [jna-5.19.1-sources.jar](https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.19.1/jna-5.19.1-sources.jar) | `0136f719ddd91d92d2368aa2c59a0c436810ac0b9c29024044383758b0e99786` |
 | Skiko AWT 0.150.2 | [skiko-awt-0.150.2-sources.jar](https://repo.maven.apache.org/maven2/org/jetbrains/skiko/skiko-awt/0.150.2/skiko-awt-0.150.2-sources.jar) | `7a10e5e7ec5363ed6ea3b089fd5d619d0088e9e6c05459a33da256a95f9b1d4b` |
-| GraalJS language 25.5.5.0.3 | [js-language-25.5.5.0.3-sources.jar](https://repo.maven.apache.org/maven2/org/graalvm/js/js-language/25.5.5.0.3/js-language-25.5.5.0.3-sources.jar) | `691844c58fa8efef16d550b9a7646674ca78f08751402c250ffc31857184e28b` |
+| GraalJS language 25.6.5.1 | [js-language-25.6.5.1-sources.jar](https://repo.maven.apache.org/maven2/org/graalvm/js/js-language/25.6.5.1/js-language-25.6.5.1-sources.jar) | `6e42539c01a3eaa2f16709532f916dc851283af2632b2d69e1a87b1c2f34044f` |
 | Jakarta Annotations API 3.0.0 | [jakarta.annotation-api-3.0.0-sources.jar](https://repo.maven.apache.org/maven2/jakarta/annotation/jakarta.annotation-api/3.0.0/jakarta.annotation-api-3.0.0-sources.jar) | `142dfd2343429df2aac3e1cfacfacc21c8393112c0e0280d3628648d9b612470` |
 
 The selected Logback sources follow the runtime's 1.6.8 update. The version-specific
