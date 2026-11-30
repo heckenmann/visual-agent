@@ -58,7 +58,7 @@ class ReactiveResponsesToolLoop(
     ): Flux<ChatResponse> =
         Flux.defer {
             request.cancellationToken?.throwIfCancelled()
-            check(round < MAX_ROUNDS) { "Responses tool round limit reached" }
+            if (round >= request.maxAgentTurns) throw agentTurnLimitReached(request.maxAgentTurns)
             val callbacks = (prompt.options as? ToolCallingChatOptions)?.toolCallbacks.orEmpty()
             val bounded =
                 budgeter.fitPrompt(request, prompt, callbacks) { options, limit ->
@@ -150,8 +150,4 @@ class ReactiveResponsesToolLoop(
                     },
                 )
         }
-
-    private companion object {
-        const val MAX_ROUNDS = 5
-    }
 }

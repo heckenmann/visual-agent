@@ -220,7 +220,7 @@ class ConfiguredLLMProvider(
 
     private fun resolveRequest(request: ChatRequestContext): Mono<ChatRequestContext> =
         Mono
-            .fromCallable { request.withConfiguredContextLimit().withTaskModelAssignment(providerCatalog).resolve() }
+            .fromCallable { request.withRuntimeLimits().withTaskModelAssignment(providerCatalog).resolve() }
             .subscribeOn(Schedulers.boundedElastic())
             .flatMap(::refreshModelContextLimit)
 
@@ -241,8 +241,9 @@ class ConfiguredLLMProvider(
             }.onErrorReturn(request)
     }
 
-    private fun ChatRequestContext.withConfiguredContextLimit(): ChatRequestContext =
+    private fun ChatRequestContext.withRuntimeLimits(): ChatRequestContext =
         copy(
+            maxAgentTurns = runtimeConfig.maxAgentTurns,
             contextWindow =
                 contextWindow.copy(
                     configuredLimit = contextWindow.configuredLimit ?: runtimeConfig.contextLength,

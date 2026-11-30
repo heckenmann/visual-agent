@@ -100,5 +100,17 @@ class DirectResponsesToolContinuationTest {
         verify(exactly = 1) { registry.executeToolCallRound(any(), any(), any(), any(), any()) }
         verify(exactly = 0) { callback.call(any<String>()) }
         verify(exactly = 0) { delegate.call(any<Prompt>()) }
+
+        received.clear()
+        StepVerifier
+            .create(
+                ReactiveResponsesToolLoop(registry).stream(
+                    DirectResponsesTransport(delegate, DirectProviderAuthMode.CHATGPT_OAUTH),
+                    Prompt(listOf(UserMessage("list files")), options),
+                    request.copy(maxAgentTurns = 1),
+                ),
+            ).expectNextCount(1)
+            .verifyErrorMessage("Agent turn limit reached")
+        assertEquals(1, received.size)
     }
 }

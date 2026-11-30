@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.agent
 
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -16,6 +17,7 @@ import org.springframework.ai.tool.ToolCallback
 import org.springframework.ai.tool.definition.ToolDefinition
 import org.springframework.ai.tool.metadata.ToolMetadata
 import reactor.core.publisher.Flux
+import reactor.test.StepVerifier
 import kotlin.test.assertEquals
 import org.springframework.ai.chat.model.ChatResponse as SpringChatResponse
 
@@ -72,6 +74,22 @@ class ToolCallingLoopStreamingBoundaryTest {
             assertEquals("Looking it up.", chunks.first().message.content)
             assertEquals("\n\ndirect result", chunks.last().message.content)
         }
+
+    @Test
+    fun `streaming counts the initial model response toward the turn limit`() {
+        val chatModel = mockk<ChatModel>()
+        val prompt = Prompt(listOf(UserMessage("stream and tool")))
+        every { chatModel.stream(any<Prompt>()) } returns Flux.just(toolResponse("count_tool", "Searching now."))
+        every { chatModel.call(any<Prompt>()) }.returnsMany(toolResponse("count_tool", ""), response("Too late."))
+
+        StepVerifier
+            .create(ToolCallingLoop(maxRounds = 2).runStreamReactive(chatModel, prompt, null, listOf(CountingTool())))
+            .assertNext { assertEquals("Searching now.", it.message.content) }
+            .verifyErrorMessage("Agent turn limit reached")
+
+        verify(exactly = 1) { chatModel.stream(any<Prompt>()) }
+        verify(exactly = 1) { chatModel.call(any<Prompt>()) }
+    }
 
     private fun response(content: String): SpringChatResponse {
         val generation = Generation(AssistantMessage(content), ChatGenerationMetadata.builder().finishReason("stop").build())

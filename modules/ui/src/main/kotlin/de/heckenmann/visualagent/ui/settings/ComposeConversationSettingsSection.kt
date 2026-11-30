@@ -34,6 +34,20 @@ internal fun conversationSettingsSection(
     providers: List<ProviderProfile> = emptyList(),
 ) {
     PanelSection(title = "Conversation") {
+        OutlinedTextField(
+            value = settings.maxAgentTurns.toString(),
+            onValueChange = { text ->
+                text.toIntOrNull()?.takeIf { it > 0 }?.let { onChange(settings.copy(maxAgentTurns = it)) }
+            },
+            label = { Text("Maximum agent turns") },
+            supportingText = {
+                Text(
+                    "Model rounds per request, including the first response and follow-ups after tool calls. Codex CLI runs its own turn loop.",
+                )
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
         promptInterpolationSettings(settings, providers, onChange)
         conversationSettingField("Follow-up suggestions", "Suggestions are never submitted automatically.") {
             Row(verticalAlignment = Alignment.CenterVertically) {

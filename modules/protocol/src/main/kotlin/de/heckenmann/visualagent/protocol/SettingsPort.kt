@@ -1,5 +1,6 @@
 package de.heckenmann.visualagent.protocol
 
+import de.heckenmann.visualagent.model.DEFAULT_MAX_AGENT_TURNS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -79,6 +80,7 @@ data class SettingsSnapshot(
     val followUpSuggestionCount: Int = 3,
     val automaticUpdatesEnabled: Boolean = true,
     val includePrereleaseUpdates: Boolean = false,
+    val maxAgentTurns: Int = DEFAULT_MAX_AGENT_TURNS,
 )
 
 /**

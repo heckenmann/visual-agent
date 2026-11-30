@@ -27,6 +27,7 @@ internal fun AppConfigBean.applySettingsSection(
             require(settings.promptInterpolationProviderId.isBlank() == settings.promptInterpolationModelId.isBlank()) {
                 "Choose an interpolation provider and model together"
             }
+            require(settings.maxAgentTurns > 0) { "Maximum agent turns must be positive" }
             require(settings.promptInterpolationContextMessages in 5..10)
             require(settings.followUpSuggestionCount in AppConfigBean.FOLLOW_UP_SUGGESTION_COUNT_RANGE)
             require(settings.followUpSuggestionIdleDelaySeconds in AppConfigBean.FOLLOW_UP_SUGGESTION_DELAY_RANGE)
@@ -45,6 +46,7 @@ internal fun AppConfigBean.applySettingsSection(
             followUpSuggestionIdleDelaySeconds = settings.followUpSuggestionIdleDelaySeconds
             followUpSuggestionCount = settings.followUpSuggestionCount
             queueFlushMode = settings.queueFlushMode
+            maxAgentTurns = settings.maxAgentTurns
         }
         SettingsSection.AGENT -> {
             require(settings.maxMainAgentMemoryChars in AppConfigBean.MAIN_AGENT_MEMORY_CHARS_RANGE)
@@ -95,6 +97,7 @@ private fun SettingsSection.preferenceKeys(): Set<String> =
                 AppConfigBean.KEY_FOLLOW_UP_SUGGESTION_DELAY_SECONDS,
                 AppConfigBean.KEY_FOLLOW_UP_SUGGESTION_COUNT,
                 AppConfigBean.KEY_SESSION_QUEUE_FLUSH_MODE,
+                AppConfigBean.KEY_MAX_AGENT_TURNS,
             )
         SettingsSection.AGENT ->
             setOf(

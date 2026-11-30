@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent
 
 import de.heckenmann.visualagent.agent.config.AgentToolConfigService
+import de.heckenmann.visualagent.agent.provider.ProviderUserFacingError
+import de.heckenmann.visualagent.agent.provider.ProviderUserFacingException
+import de.heckenmann.visualagent.agent.tools.ToolCallEvent
 import de.heckenmann.visualagent.agent.tools.ToolEventBus
+import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import de.heckenmann.visualagent.config.AppConfigBean
 import de.heckenmann.visualagent.protocol.ConversationStreamUpdate
 import de.heckenmann.visualagent.testsupport.KnowledgeDbTestFactory
@@ -11,6 +15,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import reactor.core.publisher.Flux
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -115,6 +120,50 @@ class AgentManagerStreamingToolRoundTest {
             assertTrue(assistantTurns.first().assistantToolTurn)
             assertEquals("DNS lookup completed.", assistantTurns.last().content)
             assertFalse(assistantTurns.any { it.content == "(No text response. See tool results above.)" })
+        }
+
+    @Test
+    fun `exhausted tool round does not trigger another model request`() =
+        runBlocking {
+            val db = KnowledgeDbTestFactory.create("jdbc:h2:mem:test")
+            val provider = mockk<LLMProvider>(relaxed = true)
+            val manager = AgentManager(db, provider, AgentToolConfigService(db), ToolEventBus(), TodoEventBus(), AppConfigBean(db))
+            manager.finishedToolEventsByRequestId[ASSISTANT_ID] =
+                mutableListOf(
+                    ToolCallEvent(
+                        toolId = "file:read",
+                        functionName = "file_read",
+                        inputJson = "{}",
+                        context = emptyMap(),
+                        result = ToolResult("file:read", true, "file contents"),
+                        startedAtUtc = Instant.EPOCH,
+                        finishedAtUtc = Instant.EPOCH,
+                        durationMillis = 0,
+                    ),
+                )
+            val turn =
+                ProviderTurnResponse(
+                    model = "test",
+                    content = "",
+                    toolCalls = listOf(ProviderToolCall("call-1", "function", "file_read", "{}")),
+                    metadata = ProviderResponseMetadata(requestId = ASSISTANT_ID, round = 0),
+                )
+            val exhausted =
+                ProviderUserFacingException(
+                    ProviderUserFacingError("Agent turn limit reached", "The model used all available turns.", false),
+                )
+            every { provider.streamReactive(any<ChatRequestContext>()) } returns
+                Flux
+                    .just(ChatResponse("test", Message("assistant", ""), false, providerTurn = turn))
+                    .concatWith(Flux.error(exhausted))
+
+            val response = manager.streamMessage("Read this file", onChunk = {}, userEntryId = USER_ID, assistantEntryId = ASSISTANT_ID)
+
+            assertTrue(response.startsWith("Agent turn limit reached"))
+            assertTrue(manager.getHistory().any { it.assistantToolTurn })
+            assertFalse(manager.finishedToolEventsByRequestId.containsKey(ASSISTANT_ID))
+            verify(exactly = 1) { provider.streamReactive(any<ChatRequestContext>()) }
+            verify(exactly = 0) { provider.chatReactive(any<ChatRequestContext>()) }
         }
 
     private companion object {

@@ -4,6 +4,7 @@ import de.heckenmann.visualagent.agent.ChatResponse
 import de.heckenmann.visualagent.agent.LLMProvider
 import de.heckenmann.visualagent.agent.ShowResponse
 import de.heckenmann.visualagent.agent.ToolId
+import de.heckenmann.visualagent.model.DEFAULT_MAX_AGENT_TURNS
 import org.springframework.ai.tool.ToolCallback
 import reactor.core.publisher.Mono
 import java.nio.file.Path
@@ -44,6 +45,10 @@ interface ProviderRuntimeConfig {
 
     /** Configured maximum context window for all provider requests. */
     var contextLength: Int
+
+    /** Maximum model rounds for a new provider-managed agent request. */
+    val maxAgentTurns: Int
+        get() = DEFAULT_MAX_AGENT_TURNS
 
     /** Returns the normalized legacy provider identifier. */
     fun normalizedProvider(): String

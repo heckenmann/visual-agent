@@ -111,7 +111,7 @@ class AgentManager
         internal val conversationHistory = mutableListOf<Message>()
         internal var pendingResumeMessage: String? = null
         internal var loadedHistoryCount: Int = 0
-        internal val finishedToolEventsByRequestId = ConcurrentHashMap<String, MutableList<ToolCallEvent>>()
+        internal val finishedToolEventsByRequestId get() = conversationOpsProvider.finishedToolEventsByRequestId
         private var toolEventListenerHandle: AutoCloseable? = null
         private var todoPersistenceListenerHandle: AutoCloseable? = null
         private var todoReviewListenerHandle: AutoCloseable? = null
