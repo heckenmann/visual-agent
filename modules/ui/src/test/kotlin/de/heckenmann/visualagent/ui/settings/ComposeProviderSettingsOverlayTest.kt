@@ -1,6 +1,7 @@
 package de.heckenmann.visualagent.ui.settings
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import de.heckenmann.visualagent.protocol.MainAgentMemoryPort
 import de.heckenmann.visualagent.protocol.MainAgentMemorySnapshot
 import de.heckenmann.visualagent.protocol.ProviderAdapter
@@ -103,6 +105,10 @@ class ComposeProviderSettingsOverlayTest {
     @Test fun `conversation setting steppers save only the composition preferences`() {
         compose.setContent { MaterialTheme { ConversationSettingsPage(settings, providers, {}, {}) } }
         compose.onNodeWithText("Conversation").performClick()
+        val turnLimit = compose.onNodeWithText("Maximum agent turns")
+        turnLimit.performScrollTo().assertTextContains("20")
+        compose.onNodeWithText("Model rounds per request", substring = true).assertExists()
+        turnLimit.performTextReplacement("32")
         compose.onNodeWithContentDescription("Configure prompt interpolation").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Increase Interpolation context messages").performScrollTo().performClick()
         compose.onNodeWithText("Save changes").performClick()
@@ -112,6 +118,7 @@ class ComposeProviderSettingsOverlayTest {
                 SettingsSection.CONVERSATION,
                 match {
                     it.promptInterpolationContextMessages == 9 &&
+                        it.maxAgentTurns == 32 &&
                         it.maxParallelSubAgents == 3
                 },
             )

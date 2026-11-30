@@ -3,6 +3,7 @@ package de.heckenmann.visualagent.agent
 import de.heckenmann.visualagent.agent.provider.ProviderModelConfig
 import de.heckenmann.visualagent.agent.provider.ProviderProfile
 import de.heckenmann.visualagent.model.CapabilitySupport
+import de.heckenmann.visualagent.model.DEFAULT_MAX_AGENT_TURNS
 import de.heckenmann.visualagent.model.capabilitySupport
 import kotlinx.serialization.Serializable
 import org.springframework.ai.content.Media
@@ -229,6 +230,7 @@ interface LLMProvider {
  * @property onContextBudgeted Optional request-scoped notification when history or tools are reduced
  * @property responseSchema Optional JSON Schema for a complete, server-validated response
  * @property additionalInputTokens Provider-counted attachment input, separate from visible message text
+ * @property maxAgentTurns Maximum model rounds for this provider-managed request
  * @see docs/usecases/uc_0000002_send_main_agent_message.md
  * @see docs/usecases/uc_0000007_configure_session_provider_and_model.md
  * @see docs/usecases/uc_0000020_execute_tool_call.md
@@ -252,6 +254,7 @@ data class ChatRequestContext(
     val onContextBudgeted: ((ContextBudgetStatus) -> Unit)? = null,
     val responseSchema: ResponseSchema? = null,
     val additionalInputTokens: Int = 0,
+    val maxAgentTurns: Int = DEFAULT_MAX_AGENT_TURNS,
 )
 
 /** Describes whether assembling a request omitted conversation history or ordinary tool schemas. */

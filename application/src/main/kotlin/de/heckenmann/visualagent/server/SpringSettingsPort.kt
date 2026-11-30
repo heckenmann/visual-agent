@@ -78,6 +78,7 @@ class SpringSettingsPort(
             "Choose both an interpolation provider and model, or use the active model"
         }
         require(settings.promptInterpolationContextMessages in 5..10) { "Prompt interpolation context must contain 5 to 10 messages" }
+        require(settings.maxAgentTurns > 0) { "Maximum agent turns must be positive" }
         val currentMemory = mainAgentMemoryStore.snapshot()
         val memoryLimit = settings.maxMainAgentMemoryChars.coerceIn(AppConfigBean.MAIN_AGENT_MEMORY_CHARS_RANGE)
         require(settings.followUpSuggestionIdleDelaySeconds in AppConfigBean.FOLLOW_UP_SUGGESTION_DELAY_RANGE) {
@@ -117,6 +118,7 @@ class SpringSettingsPort(
             userModelInstruction = settings.userModelInstruction
             favoriteModels = settings.favoriteModels.joinToString(",")
             queueFlushMode = settings.queueFlushMode
+            maxAgentTurns = settings.maxAgentTurns
             maxMainAgentMemoryChars = memoryLimit
             promptInterpolationProviderId = settings.promptInterpolationProviderId
             promptInterpolationModelId = settings.promptInterpolationModelId
@@ -149,6 +151,7 @@ private fun AppConfigBean.toProtocol(providerCatalog: ProviderCatalogService): S
         userModelInstruction = userModelInstruction,
         favoriteModels = favoriteModels.split(',').map(String::trim).filter(String::isNotBlank),
         queueFlushMode = queueFlushMode,
+        maxAgentTurns = maxAgentTurns,
         maxMainAgentMemoryChars = maxMainAgentMemoryChars,
         promptInterpolationProviderId = promptInterpolationProviderId,
         promptInterpolationModelId = promptInterpolationModelId,

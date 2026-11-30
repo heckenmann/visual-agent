@@ -53,17 +53,20 @@ class OpenAiClient(
         val prompt = promptFactory.buildPrompt(request, selectedModel)
         val model = chatModel(request.providerProfile, selectedModel)
         val callbacks = promptFactory.callbacks(prompt)
-        return ToolCallingLoop(outputLimitUpdater = promptFactory::updateOutputLimit, responseSchema = request.nativeResponseSchema())
-            .runReactive(
-                model,
-                prompt,
-                request.cancellationToken,
-                callbacks,
-                toolRegistry,
-                request.contextWindow.withRequestedOutput(request.parameters.maxTokens),
-                request.metadata,
-                request.onContextBudgeted,
-            ).onErrorMap(OpenAiProviderErrors::detailed)
+        return ToolCallingLoop(
+            maxRounds = request.maxAgentTurns,
+            outputLimitUpdater = promptFactory::updateOutputLimit,
+            responseSchema = request.nativeResponseSchema(),
+        ).runReactive(
+            model,
+            prompt,
+            request.cancellationToken,
+            callbacks,
+            toolRegistry,
+            request.contextWindow.withRequestedOutput(request.parameters.maxTokens),
+            request.metadata,
+            request.onContextBudgeted,
+        ).onErrorMap(OpenAiProviderErrors::detailed)
     }
 
     override fun streamReactive(messages: List<Message>): Flux<ChatResponse> = streamReactive(ChatRequestContext(messages = messages))
@@ -84,17 +87,20 @@ class OpenAiClient(
                             .let(ProviderTurnResponseMapper::toChatResponse)
                     }
                 } else {
-                    ToolCallingLoop(outputLimitUpdater = promptFactory::updateOutputLimit, responseSchema = request.nativeResponseSchema())
-                        .runStreamReactive(
-                            model,
-                            prompt,
-                            request.cancellationToken,
-                            toolCallbacks,
-                            toolRegistry,
-                            request.contextWindow.withRequestedOutput(request.parameters.maxTokens),
-                            request.metadata,
-                            request.onContextBudgeted,
-                        )
+                    ToolCallingLoop(
+                        maxRounds = request.maxAgentTurns,
+                        outputLimitUpdater = promptFactory::updateOutputLimit,
+                        responseSchema = request.nativeResponseSchema(),
+                    ).runStreamReactive(
+                        model,
+                        prompt,
+                        request.cancellationToken,
+                        toolCallbacks,
+                        toolRegistry,
+                        request.contextWindow.withRequestedOutput(request.parameters.maxTokens),
+                        request.metadata,
+                        request.onContextBudgeted,
+                    )
                 }
             }.onErrorMap(OpenAiProviderErrors::detailed)
     }

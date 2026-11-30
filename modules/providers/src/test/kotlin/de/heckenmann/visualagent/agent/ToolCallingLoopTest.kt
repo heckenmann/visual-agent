@@ -1,6 +1,7 @@
 package de.heckenmann.visualagent.agent
 
 import de.heckenmann.visualagent.agent.provider.ProviderToolCallbacks
+import de.heckenmann.visualagent.agent.provider.ProviderUserFacingException
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.reactor.awaitSingle
@@ -107,9 +108,12 @@ class ToolCallingLoopTest {
         every { chatModel.call(any<Prompt>()) } returns
             springToolResponse("unit", toolName = "count_tool", arguments = "{}", callId = "loop")
 
-        val response = ToolCallingLoop(maxRounds = 3).runReactive(chatModel, prompt, null, listOf(tool)).block()!!
+        val error =
+            assertFailsWith<ProviderUserFacingException> {
+                ToolCallingLoop(maxRounds = 3).runReactive(chatModel, prompt, null, listOf(tool)).block()
+            }
 
-        assertEquals("", response.message.content)
+        assertEquals("Agent turn limit reached", error.message)
         assertEquals(3, tool.callCount)
     }
 

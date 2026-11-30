@@ -33,6 +33,10 @@ destinations instead of one overloaded provider/conversation form.
 10. The Conversation settings dialog contains only Model and Conversation tabs.
    Interpolation details are expandable and automatic-mode details remain visible
    while enabled. Follow-up count and idle delay appear only while suggestions are enabled.
+   Maximum agent turns sets the number of model rounds per request for Ollama,
+   OpenAI-compatible providers, and Codex Direct. It defaults to 20 and includes
+   the initial model response. Saved changes apply to new requests.
+   When the limit is reached, the conversation reports the stop and retains completed tool results.
 
 ## Persistence And Failure Behavior
 
@@ -85,6 +89,8 @@ or UI dependency and no framework upgrade are needed.
 - Destination separation, external navigation and retained drafts.
 - Section-scoped persistence preserving unrelated server values and credentials.
 - Conditional interpolation/suggestion controls.
+- The Conversation turn-limit field explains how rounds are counted, accepts a positive
+  integer, and saves through the Conversation section.
 - Revisioned memory saving and conflict behavior.
 - Model selection/search/favorites and both composer placements (UC-0000007).
 - Existing profile/authentication and theme tests remain required.

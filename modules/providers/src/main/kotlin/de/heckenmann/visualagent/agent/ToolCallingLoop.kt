@@ -1,8 +1,8 @@
 package de.heckenmann.visualagent.agent
 
 import de.heckenmann.visualagent.agent.provider.ProviderToolCallbacks
+import de.heckenmann.visualagent.model.DEFAULT_MAX_AGENT_TURNS
 import mu.KotlinLogging
-import org.springframework.ai.chat.messages.Message
 import org.springframework.ai.chat.model.ChatModel
 import org.springframework.ai.chat.prompt.ChatOptions
 import org.springframework.ai.chat.prompt.Prompt
@@ -26,7 +26,7 @@ import org.springframework.ai.chat.model.ChatResponse as SpringChatResponse
  * @property maxRounds Maximum number of tool/model round-trips before giving up
  */
 internal class ToolCallingLoop(
-    private val maxRounds: Int = DEFAULT_MAX_ROUNDS,
+    private val maxRounds: Int = DEFAULT_MAX_AGENT_TURNS,
     private val contextBudgeter: RequestContextBudgeter = RequestContextBudgeter(),
     private val outputLimitUpdater: (ChatOptions, Int) -> ChatOptions = { options, limit ->
         options.mutate().maxTokens(limit).build()
@@ -63,14 +63,12 @@ internal class ToolCallingLoop(
         val boundPrompt = bindToolCallbacks(initialPrompt, toolCallbacks)
         val toolCallingManager = buildToolCallingManager()
         var prompt = boundPrompt
-        var lastResponse: SpringChatResponse? = null
 
         repeat(maxRounds) { round ->
             token?.throwIfCancelled()
             logger.debug { "Tool calling round ${round + 1}/$maxRounds" }
             val boundedPrompt = fitPrompt(budgetRequest, prompt, toolCallbacks)
             val response = chatModel.call(boundedPrompt)
-            lastResponse = response
             if (!response.hasToolCalls()) return response.toVisualAgentResponse(round = round)
 
             val turn = ProviderTurnResponseMapper.fromSpring(response, round = round)
@@ -93,13 +91,7 @@ internal class ToolCallingLoop(
             prompt = appendToolConversationHistory(boundedPrompt, toolExecutionResult)
         }
 
-        logger.warn { "Tool calling loop reached max rounds ($maxRounds); returning last response" }
-        return lastResponse?.toVisualAgentResponse(round = maxRounds - 1)
-            ?: ChatResponse(
-                model = "",
-                message = Message(role = "assistant", content = ""),
-                done = true,
-            )
+        throw agentTurnLimitReached(maxRounds)
     }
 
     /**
@@ -239,7 +231,6 @@ internal class ToolCallingLoop(
         }
 
         var prompt = appendToolConversationHistory(initialPrompt, toolExecutionResult)
-        var lastFinalResponse: SpringChatResponse? = null
         val budgetRequest =
             ChatRequestContext(
                 messages = emptyList(),
@@ -247,13 +238,12 @@ internal class ToolCallingLoop(
                 onContextBudgeted = onContextBudgeted,
                 responseSchema = responseSchema,
             )
-        repeat(maxRounds) { followUpRoundIndex ->
+        repeat(maxRounds - 1) { followUpRoundIndex ->
             val round = followUpRoundIndex + 1
             token?.throwIfCancelled()
             logger.debug { "Stream tool follow-up round $round/$maxRounds" }
             val boundedPrompt = fitPrompt(budgetRequest, prompt, toolCallbacks)
             val finalResponse = chatModel.call(boundedPrompt)
-            lastFinalResponse = finalResponse
             if (!finalResponse.hasToolCalls()) {
                 return StreamSectionBoundary.separateResponse(
                     initialVisibleText,
@@ -283,10 +273,7 @@ internal class ToolCallingLoop(
             prompt = appendToolConversationHistory(boundedPrompt, nextToolResult)
         }
 
-        logger.warn { "Stream tool calling loop reached max rounds ($maxRounds); emitting last response" }
-        return lastFinalResponse
-            ?.toVisualAgentResponse(requestId = requestId, round = maxRounds)
-            ?.let { StreamSectionBoundary.separateResponse(initialVisibleText, it) }
+        throw agentTurnLimitReached(maxRounds)
     }
 
     private fun buildToolCallingManager(): ToolCallingManager =
@@ -299,8 +286,4 @@ internal class ToolCallingLoop(
         prompt: Prompt,
         toolCallbacks: List<ToolCallback> = emptyList(),
     ): Prompt = contextBudgeter.fitPrompt(request, prompt, toolCallbacks, outputLimitUpdater)
-
-    companion object {
-        private const val DEFAULT_MAX_ROUNDS = 5
-    }
 }

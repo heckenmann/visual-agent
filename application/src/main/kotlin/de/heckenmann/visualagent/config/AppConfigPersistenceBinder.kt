@@ -57,6 +57,9 @@ class AppConfigPersistenceBinder(
             preferenceStore.getPreference(AppConfigBean.KEY_SESSION_FAVORITE_MODELS) ?: appConfigBean.favoriteModels
         appConfigBean.queueFlushMode =
             preferenceStore.getPreference(AppConfigBean.KEY_SESSION_QUEUE_FLUSH_MODE) ?: appConfigBean.queueFlushMode
+        appConfigBean.maxAgentTurns =
+            preferenceStore.getPreference(AppConfigBean.KEY_MAX_AGENT_TURNS)?.toIntOrNull()?.takeIf { it > 0 }
+                ?: appConfigBean.maxAgentTurns
         appConfigBean.promptInterpolationProviderId =
             preferenceStore.getPreference(AppConfigBean.KEY_PROMPT_INTERPOLATION_PROVIDER).orEmpty()
         appConfigBean.promptInterpolationModelId = preferenceStore.getPreference(AppConfigBean.KEY_PROMPT_INTERPOLATION_MODEL).orEmpty()

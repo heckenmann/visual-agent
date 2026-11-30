@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.config
 
 import de.heckenmann.visualagent.agent.provider.ProviderRuntimeConfig
 import de.heckenmann.visualagent.knowledge.PreferenceStore
+import de.heckenmann.visualagent.model.DEFAULT_MAX_AGENT_TURNS
 import mu.KotlinLogging
 import org.springframework.stereotype.Component
 import reactor.core.publisher.Flux
@@ -43,6 +44,10 @@ class AppConfigBean(
     var userModelInstruction: String = ""
     var favoriteModels: String = ""
     var queueFlushMode: String = "ONE_BY_ONE"
+
+    @Volatile
+    override var maxAgentTurns: Int = DEFAULT_MAX_AGENT_TURNS
+
     var maxMainAgentMemoryChars: Int = DEFAULT_MAIN_AGENT_MEMORY_CHARS
     var promptInterpolationProviderId: String = ""
     var promptInterpolationModelId: String = ""
@@ -173,6 +178,7 @@ class AppConfigBean(
         preferenceStore.setPreference(KEY_SESSION_USER_MODEL_INSTRUCTION, userModelInstruction)
         preferenceStore.setPreference(KEY_SESSION_FAVORITE_MODELS, favoriteModels)
         preferenceStore.setPreference(KEY_SESSION_QUEUE_FLUSH_MODE, queueFlushMode)
+        preferenceStore.setPreference(KEY_MAX_AGENT_TURNS, maxAgentTurns.toString())
         preferenceStore.setPreference(KEY_MAIN_AGENT_MEMORY_CHARS, maxMainAgentMemoryChars.toString())
         preferenceStore.setPreference(KEY_PROMPT_INTERPOLATION_PROVIDER, promptInterpolationProviderId)
         preferenceStore.setPreference(KEY_PROMPT_INTERPOLATION_MODEL, promptInterpolationModelId)
@@ -218,6 +224,7 @@ class AppConfigBean(
             KEY_SESSION_USER_MODEL_INSTRUCTION to userModelInstruction,
             KEY_SESSION_FAVORITE_MODELS to favoriteModels,
             KEY_SESSION_QUEUE_FLUSH_MODE to queueFlushMode,
+            KEY_MAX_AGENT_TURNS to maxAgentTurns.toString(),
             KEY_MAIN_AGENT_MEMORY_CHARS to maxMainAgentMemoryChars.toString(),
             KEY_PROMPT_INTERPOLATION_PROVIDER to promptInterpolationProviderId,
             KEY_PROMPT_INTERPOLATION_MODEL to promptInterpolationModelId,
@@ -252,6 +259,7 @@ class AppConfigBean(
         internal const val KEY_SESSION_USER_MODEL_INSTRUCTION = "session.user.model.instruction"
         internal const val KEY_SESSION_FAVORITE_MODELS = "session.favorite.models"
         internal const val KEY_SESSION_QUEUE_FLUSH_MODE = "session.queue.flush.mode"
+        internal const val KEY_MAX_AGENT_TURNS = "conversation.agent.max_turns"
         internal const val KEY_MAIN_AGENT_MEMORY_CHARS = "agent.main.memory.max.chars"
         internal const val KEY_PROMPT_INTERPOLATION_PROVIDER = "conversation.prompt_interpolation.provider"
         internal const val KEY_PROMPT_INTERPOLATION_MODEL = "conversation.prompt_interpolation.model"

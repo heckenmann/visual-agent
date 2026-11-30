@@ -8,6 +8,7 @@ import de.heckenmann.visualagent.agent.provider.ProviderErrorMessages
 import de.heckenmann.visualagent.agent.provider.ProviderProfile
 import de.heckenmann.visualagent.agent.provider.ProviderRuntimeConfig
 import de.heckenmann.visualagent.agent.provider.ProviderToolCallbacks
+import de.heckenmann.visualagent.agent.provider.ProviderUserFacingException
 import de.heckenmann.visualagent.agent.provider.ServerTrustManagerProvider
 import de.heckenmann.visualagent.agent.supportsToolCalling
 import mu.KotlinLogging
@@ -61,17 +62,20 @@ class OllamaClient(
                 }
                 if (supportsTools && toolsEnabled) {
                     val model = chatModelFor(request)
-                    ToolCallingLoop(outputLimitUpdater = promptFactory::updateOutputLimit, responseSchema = request.nativeResponseSchema())
-                        .runReactive(
-                            model,
-                            prompt,
-                            request.cancellationToken,
-                            selectedCallbacks,
-                            toolRegistry,
-                            request.contextWindow.withRequestedOutput(request.parameters.maxTokens),
-                            request.metadata,
-                            request.onContextBudgeted,
-                        )
+                    ToolCallingLoop(
+                        maxRounds = request.maxAgentTurns,
+                        outputLimitUpdater = promptFactory::updateOutputLimit,
+                        responseSchema = request.nativeResponseSchema(),
+                    ).runReactive(
+                        model,
+                        prompt,
+                        request.cancellationToken,
+                        selectedCallbacks,
+                        toolRegistry,
+                        request.contextWindow.withRequestedOutput(request.parameters.maxTokens),
+                        request.metadata,
+                        request.onContextBudgeted,
+                    )
                 } else {
                     Mono
                         .fromCallable {
@@ -118,17 +122,20 @@ class OllamaClient(
                         )
                 } else {
                     val model = chatModelFor(request)
-                    ToolCallingLoop(outputLimitUpdater = promptFactory::updateOutputLimit, responseSchema = request.nativeResponseSchema())
-                        .runStreamReactive(
-                            model,
-                            prompt,
-                            request.cancellationToken,
-                            toolCallbacks,
-                            toolRegistry,
-                            request.contextWindow.withRequestedOutput(request.parameters.maxTokens),
-                            request.metadata,
-                            request.onContextBudgeted,
-                        )
+                    ToolCallingLoop(
+                        maxRounds = request.maxAgentTurns,
+                        outputLimitUpdater = promptFactory::updateOutputLimit,
+                        responseSchema = request.nativeResponseSchema(),
+                    ).runStreamReactive(
+                        model,
+                        prompt,
+                        request.cancellationToken,
+                        toolCallbacks,
+                        toolRegistry,
+                        request.contextWindow.withRequestedOutput(request.parameters.maxTokens),
+                        request.metadata,
+                        request.onContextBudgeted,
+                    )
                 }
             }.onErrorResume { error ->
                 when {
@@ -180,6 +187,7 @@ class OllamaClient(
      */
     private fun buildDetailedProviderError(throwable: Throwable?): Throwable {
         if (throwable == null) return IllegalStateException("Unknown chat model error")
+        if (throwable is ProviderUserFacingException) return throwable
         val userFacing = ProviderErrorMessages.userFacingError(throwable)
         return IllegalStateException("${userFacing.summary}: ${userFacing.detail}", throwable)
     }

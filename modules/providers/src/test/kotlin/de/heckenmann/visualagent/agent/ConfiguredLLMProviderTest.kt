@@ -72,7 +72,7 @@ class ConfiguredLLMProviderTest {
         }
 
     @Test
-    fun `chatReactive resolves the catalog then delegates through the native provider contract`() {
+    fun `chatReactive resolves the catalog and runtime turn limit for the native provider contract`() {
         val ollama = mockk<OllamaClient>(relaxed = true)
         val openAi = mockk<OpenAiClient>()
         val requestSlot = io.mockk.slot<ChatRequestContext>()
@@ -80,7 +80,10 @@ class ConfiguredLLMProviderTest {
         catalog.setActiveSelection("openai", "gpt-router")
         every { openAi.chatReactive(capture(requestSlot)) } returns
             Mono.just(ChatResponse("gpt-router", Message("assistant", "ok"), true))
-        val router = ConfiguredLLMProvider(ollama, openAi, catalog)
+        val runtimeConfig = mockk<de.heckenmann.visualagent.agent.provider.ProviderRuntimeConfig>()
+        every { runtimeConfig.contextLength } returns 4096
+        every { runtimeConfig.maxAgentTurns } returns 37
+        val router = ConfiguredLLMProvider(ollama, openAi, catalog, runtimeConfig = runtimeConfig)
 
         StepVerifier
             .create(router.chatReactive(ChatRequestContext(messages = listOf(Message("user", "hello")))))
@@ -88,6 +91,7 @@ class ConfiguredLLMProviderTest {
             .verifyComplete()
 
         assertEquals("openai", requestSlot.captured.provider)
+        assertEquals(37, requestSlot.captured.maxAgentTurns)
     }
 
     @Test
