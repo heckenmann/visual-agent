@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +26,7 @@ import de.heckenmann.visualagent.protocol.ProviderProfile
 import de.heckenmann.visualagent.protocol.SettingsPort
 import de.heckenmann.visualagent.protocol.SettingsSection
 import de.heckenmann.visualagent.ui.components.ActionIconButton
+import de.heckenmann.visualagent.ui.components.NavigationTab
 import de.heckenmann.visualagent.ui.components.PanelInfoBox
 import de.heckenmann.visualagent.ui.components.PanelSection
 import de.heckenmann.visualagent.ui.components.toUiErrorMessage
@@ -80,7 +80,7 @@ internal fun ConversationSettingsPage(
             edgePadding = 0.dp,
         ) {
             listOf("Model", "Conversation").forEachIndexed { index, label ->
-                Tab(selected == index, onClick = { selected = index }, text = { Text(label) })
+                NavigationTab(label, selected == index, onClick = { selected = index })
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {

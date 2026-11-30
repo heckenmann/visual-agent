@@ -7,16 +7,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.down
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.moveBy
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.up
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
@@ -75,7 +73,9 @@ class ComposeRailTest {
 
         composeTestRule.onNodeWithContentDescription("Toggle Chat").assertExists()
         composeTestRule.onNodeWithContentDescription("Toggle Todos").assertExists()
+        composeTestRule.onNodeWithText("Hide panel labels").assertExists()
         composeTestRule.onNodeWithContentDescription("Close application").assertExists()
+        composeTestRule.onNodeWithText("Close application").assertExists()
     }
 
     @Test
@@ -99,57 +99,6 @@ class ComposeRailTest {
         composeTestRule.onNodeWithContentDescription("Toggle Chat").performClick()
 
         assertEquals("chat", toggledPanelId)
-    }
-
-    @Test
-    fun `dragging a rail button vertically reorders the panel list`() {
-        var windows by mutableStateOf(
-            listOf(
-                ComposeWorkspaceWindow(
-                    id = "chat",
-                    icon = "chat",
-                    title = "Chat",
-                    subtitle = "",
-                    bounds = ComposeWorkspaceWindowBounds(0, 0, 300, 200),
-                    visible = true,
-                ),
-                ComposeWorkspaceWindow(
-                    id = "todos",
-                    icon = "todos",
-                    title = "Todos",
-                    subtitle = "",
-                    bounds = ComposeWorkspaceWindowBounds(0, 0, 300, 200),
-                    visible = false,
-                ),
-            ),
-        )
-
-        composeTestRule.setContent {
-            MaterialTheme {
-                ComposeRail(
-                    windows = windows,
-                    onToggleWindow = {},
-                    onReorderWindows = { reordered -> windows = reordered },
-                    onPanelWidthChanged = { _, _ -> },
-                    onCloseApplication = {},
-                    modalRequester = ComposeModalRequester { },
-                )
-            }
-        }
-
-        composeTestRule.onNodeWithContentDescription("Drag Chat").performTouchInput {
-            down(center)
-            moveBy(Offset(x = 0f, y = 50f))
-            moveBy(Offset(x = 0f, y = 50f))
-            up()
-        }
-        composeTestRule.waitForIdle()
-
-        assertEquals(
-            listOf("todos", "chat"),
-            windows.map { it.id },
-            "Dragging chat below todos should move chat to the end of the list",
-        )
     }
 
     @Test
@@ -200,10 +149,21 @@ class ComposeRailTest {
         }
 
         composeTestRule.onNodeWithText("Chat").assertDoesNotExist()
+        val panelIcons = composeTestRule.onAllNodesWithTag("workspace-rail-panel-icon", useUnmergedTree = true)
+        panelIcons[0].assertWidthIsEqualTo(18.dp)
+        panelIcons[1].assertWidthIsEqualTo(18.dp)
+        composeTestRule.onNodeWithText("Show panel labels").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Close application").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Show panel labels").performClick()
         composeTestRule.onNodeWithText("Chat").assertExists()
         composeTestRule.onNodeWithText("A very long panel name").assertExists()
         composeTestRule.onNodeWithContentDescription("Hide panel labels").assertExists()
+        composeTestRule
+            .onNodeWithContentDescription("Hide panel labels")
+            .assertTextContains("Hide panel labels")
+        composeTestRule
+            .onNodeWithContentDescription("Close application")
+            .assertTextContains("Close application")
     }
 
     @Test

@@ -5,11 +5,12 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.TextFields
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,9 +43,13 @@ import de.heckenmann.visualagent.ui.settings.*
 import de.heckenmann.visualagent.ui.status.*
 import de.heckenmann.visualagent.ui.todo.*
 import de.heckenmann.visualagent.ui.workspace.*
+import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableColumn
 import sh.calvin.reorderable.ReorderableItem
 import kotlin.math.roundToInt
+
+private const val HIDE_PANEL_LABELS = "Hide panel labels"
+private const val CLOSE_APPLICATION = "Close application"
 
 /**
  * Left-hand rail that toggles panels, reorders them and adjusts their widths.
@@ -82,6 +88,8 @@ internal fun ComposeRail(
     var previousWindowIds by remember { mutableStateOf(windows.map(ComposeWorkspaceWindow::id)) }
     var reorderOffsets by remember { mutableStateOf(emptyMap<String, Int>()) }
     var settledWindowIds by remember { mutableStateOf<List<String>?>(null) }
+    val scrollState = rememberScrollState()
+    var reorderGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(windows, railItemStridePx) {
         val windowIds = windows.map(ComposeWorkspaceWindow::id)
         reorderOffsets = railReorderOffsets(previousWindowIds, windowIds, settledWindowIds, railItemStridePx)
@@ -99,46 +107,61 @@ internal fun ComposeRail(
                 .padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ReorderableColumn(
-            list = windows,
-            onSettle = { fromIndex, toIndex ->
-                val reordered = windows.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
-                settledWindowIds = reordered.map(ComposeWorkspaceWindow::id)
-                onReorderWindows(reordered)
-            },
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().animateContentSize(),
-        ) { _, window, isDragging ->
-            key(window.id) {
-                ReorderableItem {
-                    DraggableRailButton(
-                        window = window,
-                        reorderOffsetPx = reorderOffsets[window.id] ?: 0,
-                        showLabel = showPanelLabels,
-                        selected = window.visible,
-                        isDragging = isDragging,
-                        onToggle = { onToggleWindow(window.id) },
-                        onWidthChange = { width -> onPanelWidthChanged(window.id, width) },
-                        onRequestWidthDialog = {
-                            modalRequester.request(
-                                ComposeContentModal(
-                                    title = "Width: ${window.title}",
-                                    content = { dismiss ->
-                                        PanelWidthSlider(
-                                            current = window.preferredWidth,
-                                            onWidthChange = { onPanelWidthChanged(window.id, it) },
-                                            onDismiss = dismiss,
-                                        )
-                                    },
-                                ),
-                            )
-                        },
-                    )
+        val generation = reorderGeneration
+        key(generation) {
+            val dragGestureDetector =
+                remember {
+                    railDragGestureDetector {
+                        if (reorderGeneration == generation) reorderGeneration++
+                    }
+                }
+            ReorderableColumn(
+                list = windows,
+                onSettle = { fromIndex, toIndex ->
+                    if (reorderGeneration != generation) return@ReorderableColumn
+                    val reordered = windows.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+                    settledWindowIds = reordered.map(ComposeWorkspaceWindow::id)
+                    onReorderWindows(reordered)
+                },
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .animateContentSize(),
+            ) { _, window, isDragging ->
+                key(window.id) {
+                    ReorderableItem {
+                        DraggableRailButton(
+                            window = window,
+                            reorderOffsetPx = reorderOffsets[window.id] ?: 0,
+                            showLabel = showPanelLabels,
+                            selected = window.visible,
+                            isDragging = isDragging,
+                            dragGestureDetector = dragGestureDetector,
+                            onToggle = { onToggleWindow(window.id) },
+                            onWidthChange = { width -> onPanelWidthChanged(window.id, width) },
+                            onRequestWidthDialog = {
+                                modalRequester.request(
+                                    ComposeContentModal(
+                                        title = "Width: ${window.title}",
+                                        content = { dismiss ->
+                                            PanelWidthSlider(
+                                                current = window.preferredWidth,
+                                                onWidthChange = { onPanelWidthChanged(window.id, it) },
+                                                onDismiss = dismiss,
+                                            )
+                                        },
+                                    ),
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }
-        Spacer(modifier = Modifier.weight(1f))
         HorizontalDividerLine()
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -146,15 +169,17 @@ internal fun ComposeRail(
         ) {
             StaticRailButton(
                 icon = Icons.Filled.TextFields,
-                description = if (showPanelLabels) "Hide panel labels" else "Show panel labels",
+                description = if (showPanelLabels) HIDE_PANEL_LABELS else "Show panel labels",
                 selected = showPanelLabels,
+                showLabel = showPanelLabels,
                 onClick = onTogglePanelLabels,
                 modifier = Modifier.fillMaxWidth(),
             )
             StaticRailButton(
                 icon = Icons.Filled.Close,
-                description = "Close application",
+                description = CLOSE_APPLICATION,
                 selected = false,
+                showLabel = showPanelLabels,
                 onClick = onCloseApplication,
                 modifier = Modifier.fillMaxWidth(),
                 alert = true,
@@ -162,6 +187,22 @@ internal fun ComposeRail(
         }
     }
 }
+
+// The library settles cancelled gestures as drops. Discard its transient state before it can commit.
+private fun railDragGestureDetector(onCancel: () -> Unit): DragGestureDetector =
+    DragGestureDetector { start, end, cancel, drag ->
+        with(DragGestureDetector.Press) {
+            detect(
+                onDragStart = start,
+                onDragEnd = end,
+                onDragCancel = {
+                    onCancel()
+                    cancel()
+                },
+                onDrag = drag,
+            )
+        }
+    }
 
 private val RAIL_ITEM_STRIDE = 46.dp
 
@@ -189,18 +230,17 @@ private fun navigationRailWidth(
     windows: List<ComposeWorkspaceWindow>,
     showPanelLabels: Boolean,
 ): Dp {
-    if (!showPanelLabels) return 60.dp
+    if (!showPanelLabels) return 76.dp
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelStyle = MaterialTheme.typography.labelLarge
     val widestLabel =
-        windows
-            .map { window -> textMeasurer.measure(AnnotatedString(window.title), style = labelStyle).size.width }
-            .maxOrNull() ?: 0
+        (windows.map(ComposeWorkspaceWindow::title) + listOf(HIDE_PANEL_LABELS, CLOSE_APPLICATION))
+            .maxOf { label -> textMeasurer.measure(AnnotatedString(label), style = labelStyle).size.width }
     val fixedContentWidth =
         18.dp +
             ButtonDefaults.IconSpacing +
-            10.dp +
+            RAIL_DRAG_HANDLE_WIDTH +
             ButtonDefaults.ContentPadding.calculateLeftPadding(LayoutDirection.Ltr) +
             ButtonDefaults.ContentPadding.calculateRightPadding(LayoutDirection.Ltr) +
             24.dp

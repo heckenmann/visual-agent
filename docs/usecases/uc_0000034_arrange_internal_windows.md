@@ -23,7 +23,7 @@ Desktop user.
 6. The user drags the resizer on the right edge of any panel, including the rightmost one, to change the panel's width; its edge follows the pointer directly during the drag, then the final width is committed once. All panels to the right shift right, and the row becomes scrollable if needed. The resizer shows a visible three-bar grip.
    Preview widths activate overflow immediately, and the workspace follows the active resizer only when its edge would leave the viewport; cancelling restores the original width without persisting it.
 7. The user long-presses or right-clicks a rail button and chooses "Set width…" to adjust a panel's preferred width with a slider.
-8. The user drags any rail button vertically to reorder panels; the dragged button shows a smooth preview, the other buttons animate out of the way, and the workspace row animates to the same order on release.
+8. The user drags the inset grip on a rail button vertically to reorder panels. The grip has a wider pointer target than the visible bars and remains accessible beside the panel icon when labels are hidden. The dragged button shows a smooth preview, the other buttons animate out of the way, and the workspace row animates to the same order on release.
 9. The user drags any workspace panel header horizontally to reorder the row; the rail buttons animate to the same order on release.
 10. The user can hide a panel from either the left rail or the panel header close icon button.
 11. Panel width changes interpolate smoothly to the new preferred width instead of jumping to the target size.
@@ -63,6 +63,7 @@ The user can keep multiple panels visible and ordered for the current task witho
 - Each visible panel can be hidden from its own panel header or the rail.
 - Dragging a panel header reorders the user-defined panel order with an animated settle.
 - Dragging a rail button vertically reorders the user-defined panel order with an animated preview and settle.
+- Cancelling a rail drag preserves panel order and visibility. A completed drag preserves visibility and the new order is restored after restart.
 - Reordering from either location updates the other view with an animated transition.
 - Opening and hiding panels uses a smooth horizontal expand/collapse and fade transition.
 - During an active resizer drag, the panel follows the pointer directly without an interpolation delay or persisted intermediate widths; external and rail-driven width changes may animate to their persisted preferred width.
