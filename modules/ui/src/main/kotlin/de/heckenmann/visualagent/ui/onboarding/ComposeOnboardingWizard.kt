@@ -28,7 +28,9 @@ import de.heckenmann.visualagent.protocol.ProtocolOperationException
 import de.heckenmann.visualagent.protocol.ProviderModel
 import de.heckenmann.visualagent.protocol.TerminalConsentPort
 import de.heckenmann.visualagent.ui.modal.ComposeConfirmationModal
+import de.heckenmann.visualagent.ui.modal.ComposeModal
 import de.heckenmann.visualagent.ui.modal.ComposeModalHost
+import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
 import de.heckenmann.visualagent.ui.settings.agent.TerminalAccessPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,6 +65,7 @@ fun ComposeOnboardingWizard(
     var agentError by remember { mutableStateOf<String?>(null) }
     var agentCreationAvailability by remember { mutableStateOf<OnboardingAgentCreationAvailability?>(null) }
     var confirmSkip by remember { mutableStateOf(false) }
+    var terminalModal by remember(terminalConsent) { mutableStateOf<ComposeModal?>(null) }
     val scope = rememberCoroutineScope()
     val certificateImport = remember(certificates) { OnboardingCertificateImport(certificates) }
     LaunchedEffect(onboarding) {
@@ -161,7 +164,7 @@ fun ComposeOnboardingWizard(
     }
     val busy = loadingModels || savingProvider || creatingAgent
     val cancel = { if (automatic) confirmSkip = true else onFinished() }
-    val dismissOnEscape = onboardingDismissOnEscape(!automatic && certificateImport.modal == null, busy, cancel)
+    val dismissOnEscape = onboardingDismissOnEscape(!automatic && certificateImport.modal == null && terminalModal == null, busy, cancel)
     Box(modifier = Modifier.fillMaxSize().then(dismissOnEscape)) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
@@ -234,14 +237,14 @@ fun ComposeOnboardingWizard(
                                     step = 2
                                 },
                             )
-                        else -> TerminalAccessPage(terminalConsent)
+                        else -> TerminalAccessPage(terminalConsent, ComposeModalRequester { terminalModal = it })
                     }
                 }
             }
             OnboardingNavigation(
                 step = step,
                 automatic = automatic,
-                busy = busy,
+                busy = busy || terminalModal != null,
                 canContinue = step != 1 || draft != null,
                 canSelectModel = step != 2 || selectedModel != null,
                 onBack = { step -= 1 },
@@ -286,5 +289,6 @@ fun ComposeOnboardingWizard(
             }
         }
         ComposeModalHost(certificateImport.modal, onDismiss = certificateImport::dismiss)
+        ComposeModalHost(terminalModal, onDismiss = { terminalModal = null })
     }
 }
