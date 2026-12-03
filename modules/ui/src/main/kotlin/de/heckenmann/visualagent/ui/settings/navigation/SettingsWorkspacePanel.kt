@@ -64,7 +64,7 @@ internal fun SettingsWorkspacePanel(services: ComposePanelServices) {
                         memoryDraft = memory,
                         onSaved = services.onSettingsChanged,
                     )
-                SettingsDestination.TERMINAL_ACCESS -> TerminalAccessPage(services.serverTerminalConsent)
+                SettingsDestination.TERMINAL_ACCESS -> TerminalAccessPage(services.serverTerminalConsent, services.modalRequester)
                 SettingsDestination.CERTIFICATES -> CertificatesPanel(services.certificates, services.modalRequester)
                 else ->
                     settingsPanel(

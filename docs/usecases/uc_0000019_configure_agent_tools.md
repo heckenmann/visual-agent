@@ -17,9 +17,9 @@ Desktop user.
 
 1. The user opens a sub-agent's details dialog.
 2. The UI shows model/runtime controls and lists registered tools with toggles.
-3. The user enables or disables tools for that agent. Globally disabled tools remain unavailable;
-   the user can explicitly enable globally disabled capabilities such as process inventories or
-   server-log diagnostics in global tool settings first.
+3. The user enables or disables tools for that agent. The user can explicitly enable globally disabled capabilities such as process inventories or
+   server-log diagnostics in global tool settings first. Server terminal access uses the dedicated
+   consent flow in [UC-0000021](uc_0000021_execute_terminal_tool.md).
 4. The agent configuration is persisted.
 5. Future request contexts expose only enabled tools to that agent, after global policy filtering.
 
@@ -47,7 +47,7 @@ delegates its result to the selected model when that model calls the tool.
 
 ## Acceptance Criteria
 
-- The main agent receives only its explicit orchestration and server-owned tools, including the request-safe `context` tool; it does not receive direct file-system or terminal access.
+- The main agent receives its explicit orchestration and server-owned tools, including the request-safe `context` tool and scoped workspace file access. Sandboxed terminal access requires dedicated server consent.
 - Sub-agent tool sets can include task-specific tools like canvas or workspace files.
 - The main agent can inspect any agent's tool set via `agent:list` or `agent:show` before assigning a todo.
 - Disabled tools are not exposed in provider callbacks, tool schemas, or system prompt instructions.

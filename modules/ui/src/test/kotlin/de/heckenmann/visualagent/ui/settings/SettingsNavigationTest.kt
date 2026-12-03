@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.ui.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -20,20 +22,70 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.MainAgentMemorySnapshot
 import de.heckenmann.visualagent.protocol.SettingsSnapshot
+import de.heckenmann.visualagent.protocol.TerminalConsentPort
+import de.heckenmann.visualagent.protocol.TerminalConsentSnapshot
 import de.heckenmann.visualagent.ui.application.ComposePanelServices
 import de.heckenmann.visualagent.ui.application.UpdatePresentationState
+import de.heckenmann.visualagent.ui.modal.ComposeModal
+import de.heckenmann.visualagent.ui.modal.ComposeModalHost
+import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
 import de.heckenmann.visualagent.ui.settings.navigation.SettingsDestination
 import de.heckenmann.visualagent.ui.settings.navigation.SettingsNavigationState
 import de.heckenmann.visualagent.ui.settings.navigation.SettingsWorkspacePanel
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Rule
 import org.junit.Test
+import kotlin.test.assertEquals
 
 /** Settings destinations keep draft ownership and independent memory edits intact. */
 class SettingsNavigationTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun `terminal confirmation remains usable with many directory grants in settings`() {
+        val services = mockk<ComposePanelServices>(relaxed = true)
+        val navigation = SettingsNavigationState().apply { destination = SettingsDestination.TERMINAL_ACCESS }
+        val modal = mutableStateOf<ComposeModal?>(null)
+        val terminal = mockk<TerminalConsentPort>()
+        val grants = List(60) { "Project directory $it" }
+        val disabled = TerminalConsentSnapshot(false, true, "Server account", grants)
+        every { terminal.snapshot() } returns disabled
+        every { terminal.setEnabled(true) } returns disabled.copy(enabled = true)
+        every { services.settingsNavigation } returns navigation
+        every { services.serverTerminalConsent } returns terminal
+        every { services.modalRequester } returns ComposeModalRequester { modal.value = it }
+
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.size(680.dp, 440.dp)) {
+                    SettingsWorkspacePanel(services)
+                    ComposeModalHost(modal.value, onDismiss = { modal.value = null })
+                }
+            }
+        }
+
+        val switch = "Allow terminal on Application server"
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithContentDescription(switch).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription(switch).performClick()
+        compose.onNodeWithText("Enable terminal on Application server?").assertIsDisplayed()
+        compose.onNodeWithText("Agent").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(SettingsDestination.TERMINAL_ACCESS, navigation.destination) }
+        compose.onNodeWithText(grants.last()).performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText("I understand and accept the risks.")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        compose.onNodeWithText("Enable terminal").assertIsDisplayed().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            runCatching { verify(exactly = 1) { terminal.setEnabled(true) } }.isSuccess
+        }
+    }
 
     @Test fun `last settings destination stays reachable in a narrow panel`() {
         val services = mockk<ComposePanelServices>(relaxed = true)

@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 
 /**
@@ -17,7 +18,7 @@ import java.nio.file.Path
 class VisualAgentProtectedDirectoryPolicy
     @Autowired
     constructor(
-        @Qualifier("serverDataRoot") serverDataRoot: Path,
+        @Qualifier("serverDataRoot") private val serverDataRoot: Path,
     ) {
         private val protectedRoots = protectedRoots(serverDataRoot)
 
@@ -29,6 +30,24 @@ class VisualAgentProtectedDirectoryPolicy
             val root = directory.toRealPath()
             require(protectedRoots.none { protected -> root == protected || protected.startsWith(root) }) {
                 "ACCESS_DENIED: Visual Agent configuration and data directories cannot be granted"
+            }
+        }
+
+        /** Resolves installed runtime paths without including an ancestor or descendant of a protected directory. */
+        internal fun terminalRuntimeSources(targets: List<Path>): Map<Path, Path> {
+            val roots = protectedRoots + listOf(serverDataRoot.toRealPath())
+            return buildMap {
+                for (target in targets) {
+                    val source =
+                        try {
+                            target.toRealPath()
+                        } catch (_: NoSuchFileException) {
+                            continue
+                        }
+                    if (targets.any(source::startsWith) && roots.none { root -> source.startsWith(root) || root.startsWith(source) }) {
+                        put(target, source)
+                    }
+                }
             }
         }
 

@@ -28,8 +28,8 @@ Let an enabled model inspect only explicitly granted directory contents without 
 ## Result
 
 The model can query only the authorized grant-relative namespace and never learns the persisted server root automatically.
-The legacy direct `file:*` tools and unsandboxed `terminal` are unavailable to every agent;
-`workspace:file` is the sole model-facing file API.
+`workspace:file` provides the model-facing API for these grant-relative file operations.
+A sandboxed terminal can also use a server-owned grant through the separate flow in [UC-0000021](uc_0000021_execute_terminal_tool.md).
 
 ## Tool Calls
 

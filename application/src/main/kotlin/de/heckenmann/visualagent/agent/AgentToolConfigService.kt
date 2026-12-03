@@ -117,12 +117,13 @@ class AgentToolConfigService(
      * @return true when the tool is not globally disabled
      * @see docs/usecases/uc_0000019_configure_agent_tools.md
      */
-    fun isToolGloballyEnabled(toolId: String): Boolean =
-        toolId !in BLOCKED_TOOL_IDS &&
-            (toolId != "terminal" || terminalConsent?.isEnabled() == true) &&
+    fun isToolGloballyEnabled(toolId: String): Boolean {
+        if (toolId == "terminal") return terminalConsent?.isEnabled() == true
+        return toolId !in BLOCKED_TOOL_IDS &&
             toolId !in disabledToolIds() &&
             (toolId !in PROCESS_INVENTORY_TOOL_IDS || preferenceStore?.getPreference(PROCESS_INVENTORY_INITIALIZED_KEY) == "true") &&
             (toolId != SYSTEM_ENV_TOOL_ID || preferenceStore?.getPreference(SYSTEM_ENV_INITIALIZED_KEY) == "true")
+    }
 
     /**
      * Returns the persisted tool configuration id for the given sub-agent.

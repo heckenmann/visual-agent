@@ -29,6 +29,8 @@ Let a user explicitly approve an additional server- or client-owned directory wi
 
 Only the persisted server root or the live client capability is available to grant-aware operations; revocation affects all future authorization checks immediately. The model cannot create, change, reconnect, or revoke a grant.
 
+A server-owned grant can serve as the working context for an enabled [sandboxed terminal](uc_0000021_execute_terminal_tool.md). The user confirms server terminal consent separately in the desktop UI. Before changing the mode of a server grant or revoking it, the application stops active terminal executions that use that grant.
+
 ## Tool Calls
 
 - None. Grant creation, changes, and revocation are direct-user protocol actions and are never exposed to a model.

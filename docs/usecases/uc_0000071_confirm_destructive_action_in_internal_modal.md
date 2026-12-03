@@ -33,8 +33,9 @@ Destructive UI actions are deliberate and stay inside the Visual Agent workspace
 
 ## Code Entry Points
 
-- `de.heckenmann.visualagent.ui.modal.composeModalHost`
+- `de.heckenmann.visualagent.ui.modal.ComposeModalHost`
 - `de.heckenmann.visualagent.ui.modal.ComposeConfirmationModal`
+- `de.heckenmann.visualagent.ui.modal.ModalDialogLayout`
 - `de.heckenmann.visualagent.ui.modal.ComposeModalRequester`
 - `de.heckenmann.visualagent.ui.modal.modalPrimaryButton`
 - `de.heckenmann.visualagent.ui.modal.modalSecondaryButton`
@@ -45,6 +46,7 @@ Destructive UI actions are deliberate and stay inside the Visual Agent workspace
 - Confirmation UI is rendered inside the main Compose window, not as a native dialog.
 - The modal is visually above all workspace panels.
 - Workspace interaction is blocked while the modal is visible.
+- Pointer clicks on the dimmed backdrop do not activate controls behind the modal.
 - Confirm and cancel actions use visible, descriptive text labels.
 - Cancelling a destructive action does not mutate persisted state.
 - Every internal modal uses the common title bar, independently scrollable body, and fixed,
@@ -52,3 +54,5 @@ Destructive UI actions are deliberate and stay inside the Visual Agent workspace
 - A modal grows with its content until it reaches 80% of the window height; additional content
   scrolls without moving its footer actions.
 - All dialog variants use the same upward entry and scale-down exit transition.
+
+The [terminal access confirmation](uc_0000021_execute_terminal_tool.md) reuses the same modal host and scrollable body in Settings and onboarding.
