@@ -21,7 +21,7 @@ internal class LocalServerTerminalAdministration(
             canEnable = ready,
             executionNotice =
                 "Commands on the application server run with the server process's operating-system account permissions, " +
-                    "further restricted by the terminal sandbox." +
+                    "further restricted by the terminal sandbox. System command files are mounted read-only." +
                     if (ready) "" else " A working Bubblewrap sandbox on Linux x86-64 is required.",
             directories =
                 listOf("Managed server workspace (read and write)") +
