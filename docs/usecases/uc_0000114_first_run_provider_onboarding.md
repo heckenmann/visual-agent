@@ -2,8 +2,8 @@
 
 ## Goal
 
-Explain Visual Agent's core concepts, configure an LLM provider/model, and optionally
-let the configured main model create a first sub-agent after the desktop client connects.
+Explain Visual Agent's core concepts, configure an LLM provider/model, and offer optional
+sub-agent creation and sandboxed server terminal access after the desktop client connects.
 
 ## Primary Actors
 
@@ -27,8 +27,8 @@ let the configured main model create a first sub-agent after the desktop client 
 8. The wizard checks that the selected model supports tool calling and that `agent:list` and `agent:create` are enabled by the Main Agent tool settings. If the model is incompatible, the user may return to model selection. If required tools are disabled, the wizard explains the setting to change. The user may skip the optional step, including when the server cannot load its availability after saving the provider.
 9. When creation is available, the user may edit the request and ask the configured Main Agent to create a sub-agent through its normal tool execution flow. It uses direct function definitions when they fit the context budget, or the existing `tool_help` fallback when enabled.
 10. The wizard refreshes the persisted sub-agent list after the model request and reports when that request finishes without a successful creation tool call.
-11. The user finishes onboarding, or skips only the optional sub-agent step; the server then marks onboarding completed.
-12. The desktop opens the workspace.
+11. The user continues from the optional sub-agent step or skips it and reaches **Terminal Access**. On a supported server, the user may enable the sandboxed terminal by accepting its risks in the [terminal consent flow](uc_0000021_execute_terminal_tool.md).
+12. The user selects **Finish** or **Skip terminal access**. The server marks onboarding completed, and the desktop opens the workspace.
 
 ## Alternative Flow
 
@@ -50,8 +50,8 @@ let the configured main model create a first sub-agent after the desktop client 
 
 1. The user selects **Run onboarding again** in **Settings > Providers**.
 2. The wizard loads a safe draft from the currently connected Visual Agent server.
-3. The user may select **Cancel**, close the window, or press `Esc` to discard the draft without changing onboarding state or provider configuration.
-4. Saving the provider advances to the optional sub-agent step; finishing or skipping that step stores `COMPLETED`.
+3. Before saving, the user may select **Cancel**, close the window, or press `Esc` to discard the draft without changing onboarding state or provider configuration.
+4. Saving the provider advances through the optional sub-agent and Terminal Access steps. Finishing the Terminal Access step or skipping it stores `COMPLETED`.
 
 ## Result
 
@@ -99,6 +99,7 @@ and persisted sub-agents; the desktop never reads existing credentials.
 - The optional sub-agent step explains when tool calling or required globally enabled tools are unavailable and remains skippable.
 - A model reply that does not create a sub-agent is reported, and the persisted agent list is refreshed after each request.
 - Sub-agent setup can be skipped without undoing the configured provider and model.
+- Terminal Access is optional. The shared confirmation dialog scrolls long directory lists, keeps its actions visible, and handles Escape without closing onboarding or granting consent.
 - No onboarding code creates a sub-agent directly; model-owned creation remains an explicit `agent:create` action.
 
 ## Dependency Decision

@@ -4,21 +4,28 @@ import de.heckenmann.visualagent.agent.tools.TerminalSandboxExecution
 import de.heckenmann.visualagent.agent.tools.TerminalSandboxRequest
 import de.heckenmann.visualagent.protocol.DirectoryAccessMode
 import de.heckenmann.visualagent.workspace.ServerTerminalDirectory
+import de.heckenmann.visualagent.workspace.VisualAgentProtectedDirectoryPolicy
 import org.springframework.stereotype.Component
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /** Runs a server terminal command in a Bubblewrap filesystem, process and network namespace. */
 @Component
-internal class LinuxServerTerminalBackend : ServerTerminalBackend {
+internal class LinuxServerTerminalBackend(
+    private val protectedDirectories: VisualAgentProtectedDirectoryPolicy,
+) : ServerTerminalBackend {
     override fun start(
         request: TerminalSandboxRequest,
         directory: ServerTerminalDirectory,
         context: Map<String, Any>,
     ): TerminalSandboxExecution? {
         if (!hasRuntime()) return null
-        val runtime = runtimeMounts() ?: return null
+        val runtime =
+            protectedDirectories.terminalRuntimeSources(runtimePaths).flatMap { (target, source) ->
+                listOf("--ro-bind", source.toString(), target.toString())
+            }
         val workspace = "/workspace"
         val workingDirectory = Path.of(workspace).resolve(directory.root.relativize(directory.workingDirectory)).toString()
         val command =
@@ -40,21 +47,12 @@ internal class LinuxServerTerminalBackend : ServerTerminalBackend {
                 "--clearenv",
                 "--setenv",
                 "PATH",
-                "/usr/bin",
+                "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
                 "--setenv",
                 "HOME",
                 "/tmp",
             ) + runtime +
                 listOf(
-                    "--symlink",
-                    "usr/bin",
-                    "/bin",
-                    "--symlink",
-                    "usr/lib",
-                    "/lib",
-                    "--symlink",
-                    "usr/lib",
-                    "/lib64",
                     "--proc",
                     "/proc",
                     "--dev",
@@ -82,6 +80,8 @@ internal class LinuxServerTerminalBackend : ServerTerminalBackend {
             process.outputStream.use { it.write(TerminalSeccompFilter.x86Filter()) }
             return execution
         } catch (failure: Exception) {
+            // An early launch failure can close stdin before the filter is written. Expose its output and exit status.
+            if (failure is IOException && !process.isAlive) return execution
             runCatching { execution.cancel() }.exceptionOrNull()?.let(failure::addSuppressed)
             throw failure
         }
@@ -91,7 +91,7 @@ internal class LinuxServerTerminalBackend : ServerTerminalBackend {
         System.getProperty("os.name") == "Linux" &&
             System.getProperty("os.arch") in setOf("amd64", "x86_64") &&
             Files.isExecutable(Path.of(BUBBLEWRAP)) &&
-            runtimeMounts() != null
+            Files.isExecutable(Path.of("/usr/bin/bash"))
 
     /** Runs a directory listing under the same namespaces, mount setup and seccomp filter as a real command. */
     fun supportsPlatform(): Boolean =
@@ -108,36 +108,6 @@ internal class LinuxServerTerminalBackend : ServerTerminalBackend {
                 execution.output.close()
             }
         }.getOrDefault(false)
-
-    private fun runtimeMounts(): List<String>? {
-        val libraryDirectories = listOf(Path.of("/usr/lib/x86_64-linux-gnu"), Path.of("/usr/lib"))
-        val libraries =
-            listOf(
-                "ld-linux-x86-64.so.2",
-                "libc.so.6",
-                "libtinfo.so.6",
-                "libreadline.so.8",
-                "libncursesw.so.6",
-                "libcap.so.2",
-                "libselinux.so.1",
-                "libpcre2-8.so.0",
-            )
-        val mounts = mutableListOf<String>()
-        for (program in listOf("bash", "cat", "touch", "ls", "sleep")) {
-            val source = Path.of("/usr/bin", program)
-            if (!Files.isExecutable(source)) return null
-            mounts.addAll(listOf("--ro-bind", source.toString(), source.toString()))
-        }
-        for (library in libraries) {
-            val source = libraryDirectories.map { it.resolve(library) }.firstOrNull(Files::isRegularFile)
-            if (source == null) {
-                if (library == "ld-linux-x86-64.so.2" || library == "libc.so.6") return null
-                continue
-            }
-            mounts.addAll(listOf("--ro-bind", source.toString(), "/usr/lib/$library"))
-        }
-        return mounts
-    }
 
     private class BubblewrapExecution(
         private val process: Process,
@@ -157,6 +127,28 @@ internal class LinuxServerTerminalBackend : ServerTerminalBackend {
 }
 
 private const val BUBBLEWRAP = "/usr/bin/bwrap"
+
+private val runtimePaths =
+    listOf(
+        "/usr/bin",
+        "/usr/sbin",
+        "/usr/lib",
+        "/usr/lib64",
+        "/usr/libexec",
+        "/usr/share",
+        "/usr/local/bin",
+        "/usr/local/sbin",
+        "/usr/local/lib",
+        "/usr/local/lib64",
+        "/usr/local/libexec",
+        "/usr/local/share",
+        "/bin",
+        "/sbin",
+        "/lib",
+        "/lib64",
+        "/etc/alternatives",
+        "/etc/ld.so.cache",
+    ).map { Path.of(it) }
 
 // Bubblewrap mounts the open descriptor, preserving identity across later pathname changes.
 private val PIN_DIRECTORY =

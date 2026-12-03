@@ -40,4 +40,4 @@ The mutation is confined to the approved root and does not grant terminal, JavaS
 - `READ_ONLY` returns `ACCESS_DENIED: directory is read-only`.
 - Authorization is reloaded immediately before writing.
 - Content and search/list responses are bounded.
-- Existing managed-workspace, terminal, JavaScript, canvas, and provider boundaries do not route through directory grants.
+- The `writeText` action enforces its own grant authorization. Sandboxed terminal access follows the separate consent and server-grant rules in [UC-0000021](uc_0000021_execute_terminal_tool.md).
