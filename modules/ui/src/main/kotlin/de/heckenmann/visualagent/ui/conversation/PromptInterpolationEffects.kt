@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import de.heckenmann.visualagent.protocol.ConversationPort
 import de.heckenmann.visualagent.protocol.SettingsPort
 import kotlinx.coroutines.CancellationException
@@ -23,6 +24,7 @@ internal fun rememberPromptInterpolationController(
 ): PromptInterpolationController {
     val scope = rememberCoroutineScope()
     val latestSend by rememberUpdatedState(send)
+    val latestSuggestions by rememberUpdatedState(suggestions)
     val controller =
         remember(conversation, settings, state) {
             PromptInterpolationController(
@@ -32,14 +34,19 @@ internal fun rememberPromptInterpolationController(
                 { state.input },
                 {
                     state.input = it
-                    suggestions.onInputChanged(it)
+                    latestSuggestions.onInputChanged(it)
                 },
                 { latestSend(it) },
                 { state.status = it },
+                consumeDraftEdit = state::consumeDraftEdit,
+                onDraftEdited = { latestSuggestions.onInputChanged(it) },
             )
         }
     val busy by controller.busy.collectAsState()
-    LaunchedEffect(busy, state.sending) { suggestions.onSendingChanged(busy || state.sending) }
+    LaunchedEffect(controller, state) {
+        snapshotFlow { state.input }.collect { controller.synchronizeDraft() }
+    }
+    LaunchedEffect(busy, state.sending, suggestions) { suggestions.onSendingChanged(busy || state.sending) }
     DisposableEffect(controller, settings) {
         val listener =
             settings.addChangeListener { snapshot ->

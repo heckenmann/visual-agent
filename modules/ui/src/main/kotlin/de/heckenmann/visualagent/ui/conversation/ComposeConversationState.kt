@@ -34,20 +34,21 @@ internal class ConversationUiState(
     var history: List<Message> by mutableStateOf(initialHistory.distinctPersistedMessages())
         private set
     val inputField = TextFieldState()
-    private var pendingDraftReplacement: String? = null
+    private var handledDraft = ""
     var input: String
         get() = inputField.text.toString()
         set(value) {
+            handledDraft = value
             if (value == input) return
-            pendingDraftReplacement = value
             inputField.setTextAndPlaceCursorAtEnd(value)
         }
 
-    /** Consumes the notification from the last replacement made by application actions. */
-    fun consumeDraftReplacement(draft: String): Boolean {
-        val replaced = draft == pendingDraftReplacement
-        pendingDraftReplacement = null
-        return replaced
+    /** Reports the current user edit once, including when a composer action runs before its observer. */
+    fun consumeDraftEdit(): String? {
+        val draft = input
+        if (draft == handledDraft) return null
+        handledDraft = draft
+        return draft
     }
 
     var status by mutableStateOf("Ready")

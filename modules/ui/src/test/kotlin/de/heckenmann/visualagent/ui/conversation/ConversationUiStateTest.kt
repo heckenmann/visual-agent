@@ -1,22 +1,27 @@
 package de.heckenmann.visualagent.ui.conversation
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import de.heckenmann.visualagent.protocol.ConversationHistoryPage as ConversationHistoryPage
 import de.heckenmann.visualagent.protocol.ConversationMessage as Message
 
 class ConversationUiStateTest {
     @Test
-    fun `a draft replacement is consumed once and leaves later edits detectable`() {
+    fun `user edits are consumed once and programmatic replacements are already handled`() {
         val state = ConversationUiState(emptyList())
         state.input = "Refined draft"
 
-        assertTrue(state.consumeDraftReplacement(state.input))
-        assertFalse(state.consumeDraftReplacement("Edited draft"))
-        assertFalse(state.consumeDraftReplacement("Refined draft"))
+        assertNull(state.consumeDraftEdit())
+        state.inputField.setTextAndPlaceCursorAtEnd("Edited draft")
+        assertEquals("Edited draft", state.consumeDraftEdit())
+        assertNull(state.consumeDraftEdit())
+        state.inputField.setTextAndPlaceCursorAtEnd("Refined draft")
+        assertEquals("Refined draft", state.consumeDraftEdit())
     }
 
     @Test

@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -37,7 +36,6 @@ import de.heckenmann.visualagent.protocol.TodoPort
 import de.heckenmann.visualagent.ui.conversation.live.ConversationPanelProviders
 import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
 import de.heckenmann.visualagent.ui.status.InFlightStateHolder
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.sync.Mutex
 
 internal typealias ConversationScrollStateObserver = (ConversationUiState, LazyListState) -> Unit
@@ -182,14 +180,6 @@ internal fun ConversationPanel(
     )
     val onInputPlacementChange =
         conversationInputPlacementChange(scope, conversationPort, listState) { placement -> inputPlacement = placement }
-    LaunchedEffect(conversationState, interpolation, suggestionController) {
-        snapshotFlow { conversationState.input }.drop(1).collect { draft ->
-            if (!conversationState.consumeDraftReplacement(draft)) {
-                interpolation.edited()
-                suggestionController.onInputChanged(draft)
-            }
-        }
-    }
     val onComposerSend: () -> Unit = interpolation::submit
     val onComposerCancel: () -> Unit = {
         suggestionController.onUserInteraction()

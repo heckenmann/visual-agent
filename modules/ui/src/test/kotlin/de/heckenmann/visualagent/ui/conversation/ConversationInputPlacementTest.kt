@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,12 +15,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ActivityPort
 import de.heckenmann.visualagent.protocol.ConversationHistoryPage
 import de.heckenmann.visualagent.protocol.ConversationInputPlacement
 import de.heckenmann.visualagent.protocol.ConversationPort
 import de.heckenmann.visualagent.protocol.ConversationPreferences
+import de.heckenmann.visualagent.protocol.ConversationStreamRequest
 import de.heckenmann.visualagent.protocol.ConversationSuggestionPort
 import de.heckenmann.visualagent.protocol.SettingsPort
 import de.heckenmann.visualagent.protocol.SettingsSnapshot
@@ -41,6 +46,59 @@ import de.heckenmann.visualagent.protocol.ConversationMessage as Message
 class ConversationInputPlacementTest {
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Test
+    fun `submitting in the same UI turn as an edit sends the refined draft`() {
+        val interpolatedDraft = CompletableDeferred<String>()
+        val releaseInterpolation = CompletableDeferred<String>()
+        val sent = CompletableDeferred<String>()
+        val conversation =
+            mockk<ConversationPort>(relaxed = true) {
+                every { preferences() } returns ConversationPreferences()
+                coEvery { currentHistory() } returns emptyList()
+                coEvery { interpolate(any(), any()) } coAnswers {
+                    interpolatedDraft.complete(firstArg())
+                    releaseInterpolation.await()
+                }
+                coEvery { stream(any(), any(), any()) } coAnswers {
+                    sent.complete(firstArg<ConversationStreamRequest>().content)
+                    mockk(relaxed = true)
+                }
+            }
+        val settings =
+            mockk<SettingsPort>(relaxed = true) {
+                coEvery { snapshotAsync() } returns
+                    SettingsSnapshot(automaticPromptInterpolation = true, followUpSuggestionsEnabled = false)
+            }
+        composeTestRule.setContent {
+            MaterialTheme {
+                ConversationPanel(
+                    modalRequester = ComposeModalRequester { },
+                    inFlight = InFlightStateHolder(),
+                    activityPort = mockk(relaxed = true),
+                    todoPort = mockk(relaxed = true),
+                    conversationPort = conversation,
+                    suggestionPort = mockk(relaxed = true),
+                    settingsPort = settings,
+                )
+            }
+        }
+
+        val field = composeTestRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.InsertTextAtCursor))
+        field.performTextInput("Draft")
+        val insertText = checkNotNull(field.fetchSemanticsNode().config[SemanticsActions.InsertTextAtCursor].action)
+        val send = composeTestRule.onNodeWithContentDescription("Send message")
+        val submit = checkNotNull(send.fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        composeTestRule.runOnIdle {
+            assertTrue(insertText(AnnotatedString(" with its last edit")))
+            assertTrue(submit())
+        }
+        composeTestRule.waitUntil { interpolatedDraft.isCompleted }
+        assertEquals("Draft with its last edit", runBlocking { interpolatedDraft.await() })
+        releaseInterpolation.complete("Refined draft")
+        composeTestRule.waitUntil { sent.isCompleted }
+        assertEquals("Refined draft", runBlocking { sent.await() })
+    }
 
     @Test
     fun `empty prompt appears above the composer after retrying startup history`() {
