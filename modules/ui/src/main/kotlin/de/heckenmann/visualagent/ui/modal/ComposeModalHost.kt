@@ -30,7 +30,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +49,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 private val ModalShape = RoundedCornerShape(22.dp)
@@ -156,7 +156,7 @@ private fun modalFrame(
     content: @Composable () -> Unit,
 ) {
     BoxWithConstraints {
-        val maximumHeight = maxHeight * 0.8f
+        val maximumHeight = if (maxHeight < 400.dp) maxHeight else maxHeight * 0.8f
         Card(
             modifier =
                 Modifier
@@ -174,13 +174,11 @@ private fun modalFrame(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    modalTitle(title)
+                    modalTitle(title, Modifier.weight(1f))
                     modalSecondaryButton(label = "Close", enabled = dismissEnabled, onClick = onDismiss)
                 }
                 HorizontalDivider()
-                CompositionLocalProvider(LocalModalBodyMaxHeight provides (maximumHeight - 64.dp)) {
-                    content()
-                }
+                content()
             }
         }
     }
@@ -196,9 +194,15 @@ private fun ComposeModal.title(): String =
     }
 
 @Composable
-private fun modalTitle(title: String) {
+private fun modalTitle(
+    title: String,
+    modifier: Modifier,
+) {
     Text(
         text = title,
+        modifier = modifier,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
         color = MaterialTheme.colorScheme.onSurface,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,

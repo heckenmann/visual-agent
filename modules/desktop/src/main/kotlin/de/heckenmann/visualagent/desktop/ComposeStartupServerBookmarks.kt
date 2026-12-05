@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -31,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.heckenmann.visualagent.ui.components.VerticalScrollViewport
 
 private val StartupServerRowShape = RoundedCornerShape(16.dp)
 
@@ -44,42 +47,48 @@ internal fun ComposeStartupServerBookmarks(
     modifier: Modifier = Modifier,
 ) {
     val state = (loadResult as? DesktopServerBookmarkLoadResult.Loaded)?.state ?: DesktopServerBookmarkState()
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier.fillMaxWidth()) {
-        Text("Connect to a server", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text(
-            "Choose where Visual Agent runs. LLM providers are configured after the connection is ready.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item(key = LOCAL_SERVER_ID) {
-                ComposeStartupServerRow(
-                    icon = Icons.Filled.Computer,
-                    title = "Local",
-                    subtitle = "Run Visual Agent on this device",
-                    selected = true,
-                    remote = false,
-                    onClick = onStartLocal,
-                )
+    val listState = rememberLazyListState()
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        VerticalScrollViewport(rememberScrollbarAdapter(listState), "Server list scrollbar", Modifier.weight(1f)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Connect to a server", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Choose where Visual Agent runs. LLM providers are configured after the connection is ready.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                item(key = LOCAL_SERVER_ID) {
+                    ComposeStartupServerRow(
+                        icon = Icons.Filled.Computer,
+                        title = "Local",
+                        subtitle = "Run Visual Agent on this device",
+                        selected = true,
+                        remote = false,
+                        onClick = onStartLocal,
+                    )
+                }
+                items(state.visualAgentServerBookmarks, key = DesktopServerBookmark::id) { bookmark ->
+                    ComposeStartupServerRow(
+                        icon = Icons.Filled.Cloud,
+                        title = bookmark.name,
+                        subtitle = bookmark.visualAgentServerEndpoint,
+                        selected = false,
+                        remote = true,
+                        onClick = { onEditServer(bookmark) },
+                    )
+                }
+                if (loadResult is DesktopServerBookmarkLoadResult.Invalid) {
+                    item { Text(loadResult.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                }
             }
-            items(state.visualAgentServerBookmarks, key = DesktopServerBookmark::id) { bookmark ->
-                ComposeStartupServerRow(
-                    icon = Icons.Filled.Cloud,
-                    title = bookmark.name,
-                    subtitle = bookmark.visualAgentServerEndpoint,
-                    selected = false,
-                    remote = true,
-                    onClick = { onEditServer(bookmark) },
-                )
-            }
-        }
-        when (loadResult) {
-            is DesktopServerBookmarkLoadResult.Invalid ->
-                Text(loadResult.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            is DesktopServerBookmarkLoadResult.Loaded -> Unit
         }
         androidx.compose.material3.OutlinedButton(onClick = onCreateServer, modifier = Modifier.align(Alignment.End)) {
             Icon(Icons.Filled.Add, contentDescription = null)

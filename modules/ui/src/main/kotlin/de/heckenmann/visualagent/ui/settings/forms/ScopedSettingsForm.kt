@@ -3,10 +3,6 @@ package de.heckenmann.visualagent.ui.settings.forms
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,8 +16,7 @@ import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.SettingsPort
 import de.heckenmann.visualagent.protocol.SettingsSection
 import de.heckenmann.visualagent.protocol.SettingsSnapshot
-import de.heckenmann.visualagent.ui.components.PanelScrollbarHost
-import de.heckenmann.visualagent.ui.components.RegisterPanelVerticalScrollbar
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.components.settingsDraftActionRow
 import de.heckenmann.visualagent.ui.components.toUiErrorMessage
 import de.heckenmann.visualagent.ui.settings.navigation.SettingsPageDraft
@@ -38,6 +33,7 @@ internal fun ScopedSettingsForm(
     section: SettingsSection,
     state: SettingsPageDraft = remember(port, section) { SettingsPageDraft() },
     onSaved: () -> Unit = {},
+    notice: @Composable () -> Unit = {},
     content: @Composable (SettingsSnapshot, (SettingsSnapshot) -> Unit) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -79,12 +75,9 @@ internal fun ScopedSettingsForm(
         onDispose { listener.close() }
     }
     Column(Modifier.fillMaxSize()) {
-        val scroll = rememberScrollState()
-        PanelScrollbarHost(Modifier.weight(1f).fillMaxWidth()) {
-            RegisterPanelVerticalScrollbar(scroll)
-            Column(Modifier.verticalScroll(scroll).padding(end = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (loaded) content(draft) { draft = it }
-            }
+        ScrollableColumn("Settings form scrollbar", Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            notice()
+            if (loaded) content(draft) { draft = it }
         }
         HorizontalDivider()
         settingsDraftActionRow(

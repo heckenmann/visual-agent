@@ -1,10 +1,16 @@
 package de.heckenmann.visualagent.ui.files
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ActivityPort
 import de.heckenmann.visualagent.protocol.CANVAS_MIME_TYPE
 import de.heckenmann.visualagent.protocol.CanvasPort
@@ -203,6 +209,49 @@ class ComposeFilesPanelTest {
         composeTestRule.onNodeWithText("data").assertExists()
         composeTestRule.onNodeWithText("empty-folder").assertExists()
         composeTestRule.onNodeWithContentDescription("Create folder in current folder").assertExists()
+    }
+
+    @Test
+    fun `short narrow file browser exposes its filters and folder rows independently`() {
+        val workspace = mockk<WorkspaceFilePort>(relaxed = true)
+        val loaded = CompletionIdlingResource("compact workspace files")
+        every { workspace.listFiles() } answers {
+            loaded.complete()
+            sampleFiles()
+        }
+        every { workspace.listDirectories() } returns listOf("data")
+        every { workspace.activeDownloads() } returns emptyList()
+        every { workspace.addDownloadListener(any()) } returns AutoCloseable {}
+        every { workspace.addListener(any()) } returns AutoCloseable {}
+        composeTestRule.awaitCompletion(loaded) {
+            composeTestRule.setContent {
+                MaterialTheme {
+                    Box(Modifier.size(208.dp, 250.dp)) {
+                        FilesPanel(
+                            workspace,
+                            mockk<CanvasPort>(relaxed = true),
+                            ComposeModalRequester {},
+                            mockk<ActivityPort>(relaxed = true),
+                        )
+                    }
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("File browser controls scrollbar").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("Type")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        composeTestRule.onNodeWithText("Other").performClick()
+        composeTestRule.onNodeWithText("Other").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("data")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        composeTestRule.onNodeWithText("notes.txt", substring = true).assertIsDisplayed()
     }
 
     @Test

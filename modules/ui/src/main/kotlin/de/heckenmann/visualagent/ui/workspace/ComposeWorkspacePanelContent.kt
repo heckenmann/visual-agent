@@ -128,9 +128,7 @@ internal fun ReorderableCollectionItemScope.SplitPanelContent(
                         .fillMaxWidth()
                         .padding(10.dp),
             ) {
-                PanelScrollbarHost {
-                    WindowBody(window, panelServices)
-                }
+                WindowBody(window, panelServices)
             }
         }
     }

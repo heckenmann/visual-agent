@@ -1,12 +1,8 @@
 package de.heckenmann.visualagent.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,7 +20,7 @@ import de.heckenmann.visualagent.protocol.UpdatePort
 import de.heckenmann.visualagent.protocol.UpdateRequest
 import de.heckenmann.visualagent.protocol.UpdateStatus
 import de.heckenmann.visualagent.ui.application.UpdatePresentationState
-import de.heckenmann.visualagent.ui.components.RegisterPanelVerticalScrollbar
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.components.settingsDraftActionRow
 import de.heckenmann.visualagent.ui.components.toUiErrorMessage
 import de.heckenmann.visualagent.ui.settings.navigation.SettingsPageDraft
@@ -103,27 +99,20 @@ internal fun settingsPanel(
         onDispose { handle.close() }
     }
 
-    val scrollState = rememberScrollState()
-    RegisterPanelVerticalScrollbar(scrollState)
     Column(
         modifier = Modifier.fillMaxSize(),
     ) {
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.verticalScroll(scrollState),
-            ) {
-                if (section == SettingsSection.APPEARANCE) {
-                    AppearanceSettingsSection(draft) { draft = it }
-                } else {
-                    UpdateSettingsSection(
-                        settings = draft,
-                        updatePort = updatePort,
-                        initialState = updateState,
-                        onStateChanged = onUpdateStateChanged,
-                        onChange = { draft = it },
-                    )
-                }
+        ScrollableColumn("Settings scrollbar", Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (section == SettingsSection.APPEARANCE) {
+                AppearanceSettingsSection(draft) { draft = it }
+            } else {
+                UpdateSettingsSection(
+                    settings = draft,
+                    updatePort = updatePort,
+                    initialState = updateState,
+                    onStateChanged = onUpdateStateChanged,
+                    onChange = { draft = it },
+                )
             }
         }
         HorizontalDivider()

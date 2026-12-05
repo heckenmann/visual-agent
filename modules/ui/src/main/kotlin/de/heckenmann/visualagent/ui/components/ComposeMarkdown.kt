@@ -51,6 +51,7 @@ internal fun ComposeMarkdown(
         markdownState = markdownState,
         modifier = modifier,
         imageTransformer = imageTransformer,
+        components = scrollableMarkdownComponents,
     )
 }
 

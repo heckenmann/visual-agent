@@ -1,18 +1,14 @@
 package de.heckenmann.visualagent.ui.modal
 
-import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.rememberScrollbarAdapter
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -23,16 +19,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ProtocolErrorCategory
-
-internal val LocalModalBodyMaxHeight = compositionLocalOf { 600.dp }
+import de.heckenmann.visualagent.ui.components.ScrollableActionFooter
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 
 /** Renders one modal's type-specific content inside the shared modal frame. */
 @Composable
@@ -58,35 +51,26 @@ internal fun ComposeModalContent(
 @Composable
 fun ModalDialogLayout(
     body: @Composable ColumnScope.() -> Unit,
-    footer: @Composable RowScope.() -> Unit,
+    footer: @Composable () -> Unit,
 ) {
-    val scrollState = rememberScrollState()
     Column {
-        Box(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = LocalModalBodyMaxHeight.current)
-                        .verticalScroll(scrollState)
-                        .padding(start = 22.dp, top = 22.dp, end = 36.dp, bottom = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                content = body,
-            )
-            if (scrollState.maxValue > 0) {
-                VerticalScrollbar(
-                    adapter = rememberScrollbarAdapter(scrollState),
-                    modifier = Modifier.align(Alignment.CenterEnd).semantics { contentDescription = "Modal scrollbar" },
-                )
+        ScrollableColumn(
+            scrollbarLabel = "Modal scrollbar",
+            modifier = Modifier.weight(1f, fill = false),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(22.dp),
+            content = body,
+        )
+        HorizontalDivider()
+        ScrollableActionFooter("Modal actions scrollbar") {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                footer()
             }
         }
-        HorizontalDivider()
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-            content = footer,
-        )
     }
 }
 

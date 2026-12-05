@@ -1,11 +1,13 @@
 package de.heckenmann.visualagent.ui.canvas
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material.icons.filled.CameraAlt
@@ -34,6 +36,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.HorizontalScrollViewport
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -96,16 +99,19 @@ internal fun CanvasPanel(
         runCatching { workspaceFileService.readBytes(path) }.getOrNull()
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CanvasDrawingToolbar(
-                canvasOperations = canvasOperations,
-                modalRequester = modalRequester,
-                snapshot = snapshot,
-                mode = mode,
-                onModeChange = { mode = it },
-                onImportImage = { imagePicker.launch() },
-                update = update,
-            )
+        val toolbarScrollState = rememberScrollState()
+        HorizontalScrollViewport(toolbarScrollState, "Canvas tools scrollbar") {
+            Row(Modifier.horizontalScroll(toolbarScrollState), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CanvasDrawingToolbar(
+                    canvasOperations = canvasOperations,
+                    modalRequester = modalRequester,
+                    snapshot = snapshot,
+                    mode = mode,
+                    onModeChange = { mode = it },
+                    onImportImage = { imagePicker.launch() },
+                    update = update,
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CanvasPersistenceToolbar(

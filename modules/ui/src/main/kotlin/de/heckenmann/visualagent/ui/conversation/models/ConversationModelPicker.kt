@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandMore
@@ -42,6 +43,7 @@ import de.heckenmann.visualagent.protocol.ProviderModel
 import de.heckenmann.visualagent.protocol.ProviderProfile
 import de.heckenmann.visualagent.protocol.capabilitySupport
 import de.heckenmann.visualagent.ui.components.ActionIconButton
+import de.heckenmann.visualagent.ui.components.ScrollableMenuContent
 import de.heckenmann.visualagent.ui.components.labelWithCapabilities
 
 /** One row selectable in the composer; provider identity prevents duplicate model names colliding. */
@@ -108,78 +110,86 @@ internal fun ConversationModelPicker(
                 )
                 Icon(Icons.Filled.ExpandMore, null, modifier = Modifier.size(16.dp))
             }
-            DropdownMenu(expanded, onDismissRequest = { expanded = false }, modifier = Modifier.width(320.dp).heightIn(max = 440.dp)) {
-                OutlinedTextField(
-                    query,
-                    onValueChange = { query = it },
-                    label = { Text("Search models") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                )
-                val options = conversationModelOptions(state.profiles, state.selected.favoriteModels, query)
-                var lastGroup: String? = null
-                options.forEach { option ->
-                    val group = if (option.favorite) "Favorites" else option.provider.name
-                    if (group != lastGroup) {
-                        Text(
-                            group,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        )
-                        lastGroup = group
-                    }
-                    val supported = option.model.capabilitySupport("chat") != CapabilitySupport.UNSUPPORTED
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(option.model.labelWithCapabilities(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(
-                                        if (supported) option.provider.name else "${option.provider.name} · Chat unsupported",
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
-                                }
-                            },
-                            onClick = {
-                                state.select(option.provider.id, option.model.id)
-                                expanded = false
-                            },
-                            enabled = supported && !state.busy,
-                            leadingIcon = {
-                                if (option.provider.id == state.selected.providerId &&
-                                    option.model.id == state.selected.modelId
-                                ) {
-                                    Icon(Icons.Filled.Check, "Current model")
-                                }
-                            },
-                            modifier =
-                                Modifier.weight(1f).semantics {
-                                    contentDescription =
-                                        "Use ${option.provider.name}: ${option.model.id}"
-                                },
-                        )
-                        ActionIconButton(
-                            if (option.favorite) Icons.Filled.Star else Icons.Filled.StarOutline,
-                            if (option.favorite) "Remove ${option.model.id} from favorites" else "Favorite ${option.model.id}",
-                            enabled = !state.busy,
-                            onClick = { state.favorite(option.model.id, !option.favorite) },
-                        )
-                    }
-                }
-                if (options.isEmpty()) Text("No matching models", modifier = Modifier.padding(12.dp))
-                HorizontalDivider()
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    ActionIconButton(
-                        Icons.Filled.Refresh,
-                        "Refresh current provider models",
-                        enabled = profile != null && !state.busy,
-                        onClick = { profile?.let { state.refresh(it.id) } },
+            val menuScroll = rememberScrollState()
+            DropdownMenu(
+                expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.width(320.dp).heightIn(max = 440.dp),
+                scrollState = menuScroll,
+            ) {
+                ScrollableMenuContent(menuScroll, "Conversation models scrollbar") {
+                    OutlinedTextField(
+                        query,
+                        onValueChange = { query = it },
+                        label = { Text("Search models") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
-                    ActionIconButton(Icons.Filled.Settings, "Manage providers", onClick = {
-                        expanded = false
-                        onManageProviders()
-                    })
+                    val options = conversationModelOptions(state.profiles, state.selected.favoriteModels, query)
+                    var lastGroup: String? = null
+                    options.forEach { option ->
+                        val group = if (option.favorite) "Favorites" else option.provider.name
+                        if (group != lastGroup) {
+                            Text(
+                                group,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                            lastGroup = group
+                        }
+                        val supported = option.model.capabilitySupport("chat") != CapabilitySupport.UNSUPPORTED
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(option.model.labelWithCapabilities(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            if (supported) option.provider.name else "${option.provider.name} · Chat unsupported",
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    state.select(option.provider.id, option.model.id)
+                                    expanded = false
+                                },
+                                enabled = supported && !state.busy,
+                                leadingIcon = {
+                                    if (option.provider.id == state.selected.providerId &&
+                                        option.model.id == state.selected.modelId
+                                    ) {
+                                        Icon(Icons.Filled.Check, "Current model")
+                                    }
+                                },
+                                modifier =
+                                    Modifier.weight(1f).semantics {
+                                        contentDescription =
+                                            "Use ${option.provider.name}: ${option.model.id}"
+                                    },
+                            )
+                            ActionIconButton(
+                                if (option.favorite) Icons.Filled.Star else Icons.Filled.StarOutline,
+                                if (option.favorite) "Remove ${option.model.id} from favorites" else "Favorite ${option.model.id}",
+                                enabled = !state.busy,
+                                onClick = { state.favorite(option.model.id, !option.favorite) },
+                            )
+                        }
+                    }
+                    if (options.isEmpty()) Text("No matching models", modifier = Modifier.padding(12.dp))
+                    HorizontalDivider()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        ActionIconButton(
+                            Icons.Filled.Refresh,
+                            "Refresh current provider models",
+                            enabled = profile != null && !state.busy,
+                            onClick = { profile?.let { state.refresh(it.id) } },
+                        )
+                        ActionIconButton(Icons.Filled.Settings, "Manage providers", onClick = {
+                            expanded = false
+                            onManageProviders()
+                        })
+                    }
                 }
             }
         }

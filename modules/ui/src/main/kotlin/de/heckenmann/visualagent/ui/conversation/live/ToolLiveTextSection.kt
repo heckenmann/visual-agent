@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -22,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.model.ToolLiveState
 import de.heckenmann.visualagent.ui.components.ActionIconButton
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 
 /** Compact text has visual line limits; expansion exposes only the entries actually retained by the runtime. */
 @Composable
@@ -59,7 +58,7 @@ internal fun ToolLiveTextSection(state: ToolLiveState) {
         if (state.logs.isNotEmpty()) {
             if (expanded) {
                 Text("${state.logs.size} retained log entries", style = MaterialTheme.typography.labelSmall)
-                Box(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
+                ScrollableColumn("Live log scrollbar", Modifier.heightIn(max = 240.dp)) {
                     SelectionContainer { Text(state.logs.joinToString("\n"), style = MaterialTheme.typography.bodySmall) }
                 }
             } else {

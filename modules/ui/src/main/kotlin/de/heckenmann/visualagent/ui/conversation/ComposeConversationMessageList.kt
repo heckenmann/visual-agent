@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.TodoItem
 import de.heckenmann.visualagent.ui.agents.*
@@ -31,7 +30,6 @@ internal fun LazyListScope.conversationTimeline(
     onEditMessage: (String?) -> Unit,
     sendContent: (String) -> Unit,
     inlineComposer: @Composable () -> Unit = {},
-    emptyStateTopInset: Dp = 0.dp,
     onOpenTodoResponse: (TodoItem, de.heckenmann.visualagent.ui.todo.TodoResponseState) -> Unit = { _, _ -> },
     shouldAnimateEntry: (String?) -> Boolean = { false },
     onMessageEntryRendered: (String?) -> Unit = {},
@@ -86,7 +84,7 @@ internal fun LazyListScope.conversationTimeline(
                 )
             ConversationTimelineItem.OlderHistoryLoading -> OlderHistoryLoadingIndicator()
             ConversationTimelineItem.Empty ->
-                ConversationEmptyState(Modifier.fillParentMaxSize().padding(top = emptyStateTopInset))
+                ConversationEmptyState(Modifier.fillParentMaxSize())
         }
     }
 }

@@ -1,18 +1,5 @@
-@file:Suppress("ktlint:standard:no-wildcard-imports")
-
 package de.heckenmann.visualagent.ui.conversation
 
-import de.heckenmann.visualagent.ui.agents.*
-import de.heckenmann.visualagent.ui.application.*
-import de.heckenmann.visualagent.ui.canvas.*
-import de.heckenmann.visualagent.ui.components.*
-import de.heckenmann.visualagent.ui.conversation.*
-import de.heckenmann.visualagent.ui.files.*
-import de.heckenmann.visualagent.ui.modal.*
-import de.heckenmann.visualagent.ui.settings.*
-import de.heckenmann.visualagent.ui.status.*
-import de.heckenmann.visualagent.ui.todo.*
-import de.heckenmann.visualagent.ui.workspace.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,6 +9,27 @@ import de.heckenmann.visualagent.protocol.ConversationHistoryPage as Conversatio
 import de.heckenmann.visualagent.protocol.ConversationMessage as Message
 
 class ConversationUiStateTest {
+    @Test
+    fun `a draft replacement is consumed once and leaves later edits detectable`() {
+        val state = ConversationUiState(emptyList())
+        state.input = "Refined draft"
+
+        assertTrue(state.consumeDraftReplacement(state.input))
+        assertFalse(state.consumeDraftReplacement("Edited draft"))
+        assertFalse(state.consumeDraftReplacement("Refined draft"))
+    }
+
+    @Test
+    fun `a pending initial load cannot restore history after a reset`() {
+        val state = ConversationUiState(emptyList())
+        val initialRequest = state.beginLatestRequest()
+
+        state.resetHistory(emptyList())
+        state.applyInitialHistory(initialRequest, listOf(message("before-clear")))
+
+        assertTrue(state.history.isEmpty())
+    }
+
     @Test
     fun `latest generation rejects an older page already in flight`() {
         val state = ConversationUiState(listOf(message("recent-1")))

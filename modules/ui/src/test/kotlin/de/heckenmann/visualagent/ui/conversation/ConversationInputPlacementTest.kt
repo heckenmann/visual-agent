@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -42,11 +43,15 @@ class ConversationInputPlacementTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun `empty prompt stays visible above the composer in a short panel`() {
+    fun `empty prompt appears above the composer after retrying startup history`() {
+        val failHistoryLoad = CompletableDeferred<Unit>()
         val conversationPort =
             mockk<ConversationPort>(relaxed = true) {
                 every { preferences() } returns ConversationPreferences()
-                coEvery { currentHistory() } returns emptyList()
+                coEvery { currentHistory() } coAnswers {
+                    failHistoryLoad.await()
+                    error("History temporarily unavailable")
+                } andThen emptyList()
                 coEvery { latest() } returns ConversationHistoryPage(emptyList(), 0, false)
             }
         val settingsPort =
@@ -81,12 +86,25 @@ class ConversationInputPlacementTest {
             assertTrue(body.bottom <= composerTop, "Empty prompt is covered by the composer")
         }
 
-        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("No conversation yet").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Loading conversation history").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Conversation history scrollbar").assertDoesNotExist()
+        failHistoryLoad.complete(Unit)
+        composeTestRule.waitUntil {
+            composeTestRule.onAllNodesWithText("Could not load conversation history.").fetchSemanticsNodes().size == 1
+        }
+        composeTestRule.onNodeWithContentDescription("Loading conversation history").assertDoesNotExist()
+        composeTestRule.onNodeWithText("No conversation yet").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Retry").performClick()
+        composeTestRule.waitUntil { composeTestRule.onAllNodesWithText("No conversation yet").fetchSemanticsNodes().size == 1 }
+        composeTestRule.onNodeWithContentDescription("Loading conversation history").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Conversation history scrollbar").assertDoesNotExist()
         val pin = composeTestRule.onNodeWithContentDescription("Pin input field to panel")
         assertPromptAbove(pin.getBoundsInRoot().top)
         pin.performClick()
         composeTestRule.waitForIdle()
         assertPromptAbove(composeTestRule.onNodeWithTag("conversation-input-overlay").getBoundsInRoot().top)
+        composeTestRule.onNodeWithContentDescription("Conversation history scrollbar").assertDoesNotExist()
     }
 
     @Test
@@ -96,11 +114,15 @@ class ConversationInputPlacementTest {
                 Message(role = if (index % 2 == 0) "user" else "assistant", content = "message-$index", id = "id-$index")
             }
         val persistedPlacements = Channel<ConversationPreferences>(Channel.UNLIMITED)
+        val finishHistoryLoad = CompletableDeferred<Unit>()
         val conversationPort =
             mockk<ConversationPort>(relaxed = true) {
                 every { preferences() } returns ConversationPreferences()
                 every { updatePreferences(any()) } answers { persistedPlacements.trySend(firstArg()) }
-                coEvery { currentHistory() } returns history
+                coEvery { currentHistory() } coAnswers {
+                    finishHistoryLoad.await()
+                    history
+                }
                 coEvery { latest() } returns ConversationHistoryPage(history, 0, false)
             }
         val settingsPort =
@@ -111,7 +133,6 @@ class ConversationInputPlacementTest {
         val todoPort = mockk<TodoPort>(relaxed = true)
         val suggestionPort = mockk<ConversationSuggestionPort>(relaxed = true)
         val inFlight = InFlightStateHolder()
-        val historyRendered = CompletableDeferred<Unit>()
         lateinit var listState: LazyListState
 
         composeTestRule.setContent {
@@ -125,18 +146,20 @@ class ConversationInputPlacementTest {
                         conversationPort = conversationPort,
                         suggestionPort = suggestionPort,
                         settingsPort = settingsPort,
-                        onScrollStateObserved = { state, observed ->
-                            listState = observed
-                            if (state.history.size == history.size) historyRendered.complete(Unit)
-                        },
+                        onScrollStateObserved = { _, observed -> listState = observed },
                         modelSelector = { androidx.compose.material3.Text("Composer model selector") },
                     )
                 }
             }
         }
 
-        runBlocking { historyRendered.await() }
-        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Loading conversation history").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Pin input field to panel").assertIsDisplayed()
+        finishHistoryLoad.complete(Unit)
+        composeTestRule.waitUntil { composeTestRule.onAllNodesWithText("message-30").fetchSemanticsNodes().size == 1 }
+        composeTestRule.onNodeWithContentDescription("Loading conversation history").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Conversation history scrollbar").assertIsDisplayed()
+        composeTestRule.onNodeWithText("message-30").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Pin input field to panel").assertIsDisplayed()
         composeTestRule.onNodeWithText("Composer model selector").assertIsDisplayed()
 

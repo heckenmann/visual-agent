@@ -51,6 +51,9 @@ The conversation state is durable across application restarts.
 ## Acceptance Criteria
 
 - Restarting the application restores recent history.
+- During the initial history request, the conversation shows progress. A failed
+  request can be retried from the panel.
+- A successful empty load shows the empty prompt without adding a scrollable row.
 - History search and paging use database-backed records.
 - Tool-call history entries remain distinguishable from normal text messages.
 - Assistant/tool ownership and declaration order survive restart and page-boundary expansion; legacy rows without parent IDs remain ungrouped.

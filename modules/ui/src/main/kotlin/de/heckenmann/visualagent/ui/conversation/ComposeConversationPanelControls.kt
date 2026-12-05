@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandCircleDown
@@ -47,6 +50,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.TextFieldScrollbar
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -87,14 +91,13 @@ internal fun ScrollToBottomButton(
 
 @Composable
 internal fun ConversationInputArea(
-    input: String,
+    input: TextFieldState,
     sending: Boolean,
     contextReduced: Boolean = false,
     interpolationNotice: String = "",
     interpolationBusy: Boolean = false,
     interpolating: Boolean = false,
     onInterpolate: () -> Unit = {},
-    onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
     onClear: () -> Unit,
@@ -155,9 +158,10 @@ internal fun ConversationInputArea(
         if (interpolationNotice.isNotBlank()) {
             Text(interpolationNotice, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp))
         }
+        val draftScroll = rememberScrollState()
         OutlinedTextField(
-            value = input,
-            onValueChange = onInputChange,
+            state = input,
+            scrollState = draftScroll,
             label = null,
             placeholder = {
                 if (ghostText.isBlank()) {
@@ -177,10 +181,21 @@ internal fun ConversationInputArea(
                     }
                 }
             },
-            minLines = 1,
-            maxLines = 5,
+            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
             trailingIcon = {
-                ComposerActions(input, sending, interpolationBusy, contextReduced, onInterpolate, onSend, onCancel, interpolating)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextFieldScrollbar(draftScroll, "Draft scrollbar")
+                    ComposerActions(
+                        input.text.toString(),
+                        sending,
+                        interpolationBusy,
+                        contextReduced,
+                        onInterpolate,
+                        onSend,
+                        onCancel,
+                        interpolating,
+                    )
+                }
             },
             modifier =
                 Modifier

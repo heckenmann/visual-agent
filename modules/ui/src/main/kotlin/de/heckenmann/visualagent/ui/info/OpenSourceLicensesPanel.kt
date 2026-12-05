@@ -1,16 +1,19 @@
 package de.heckenmann.visualagent.ui.info
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -29,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.OpenSourceLicenseDocument
 import de.heckenmann.visualagent.protocol.OpenSourceLicensePort
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
+import de.heckenmann.visualagent.ui.components.VerticalScrollViewport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -91,8 +96,8 @@ internal fun OpenSourceLicensesContent(
             },
         )
     val selected = matchingDocuments.firstOrNull { it.path == selectedPath } ?: matchingDocuments.firstOrNull()
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth(0.34f).fillMaxSize().padding(end = 12.dp)) {
+    val list: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier) {
             OutlinedTextField(
                 value = search,
                 onValueChange = onSearchChange,
@@ -106,28 +111,37 @@ internal fun OpenSourceLicensesContent(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(matchingDocuments, key = { it.path }) { document ->
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(document.path) }
-                            .padding(vertical = 8.dp, horizontal = 6.dp)
-                            .testTag("license-document-${document.path}"),
-                    ) {
-                        Text(
-                            document.component,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(document.path, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val listState = rememberLazyListState()
+            VerticalScrollViewport(rememberScrollbarAdapter(listState), "License list scrollbar", Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                    items(matchingDocuments, key = { it.path }) { document ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(document.path) }
+                                .padding(vertical = 8.dp, horizontal = 6.dp)
+                                .testTag("license-document-${document.path}"),
+                        ) {
+                            Text(
+                                document.component,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                document.path,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        HorizontalDivider()
                     }
-                    HorizontalDivider()
                 }
             }
         }
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)) {
+    }
+    val detail: @Composable (Modifier) -> Unit = { modifier ->
+        Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)) {
             if (selected == null) {
                 Text("Select a document", Modifier.padding(16.dp))
             } else {
@@ -147,15 +161,30 @@ internal fun OpenSourceLicensesContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                    SelectionContainer {
-                        Text(
-                            selected.text,
-                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("license-document-text"),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                        )
+                    ScrollableColumn("License text scrollbar", Modifier.weight(1f)) {
+                        SelectionContainer {
+                            Text(
+                                selected.text,
+                                Modifier.fillMaxWidth().testTag("license-document-text"),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                            )
+                        }
                     }
                 }
+            }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth < 420.dp && maxHeight >= 320.dp) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                list(Modifier.fillMaxWidth().weight(1f))
+                detail(Modifier.fillMaxWidth().weight(1f))
+            }
+        } else {
+            Row(Modifier.fillMaxSize()) {
+                list(Modifier.fillMaxWidth(0.34f).fillMaxHeight().padding(end = 12.dp))
+                detail(Modifier.weight(1f).fillMaxHeight())
             }
         }
     }

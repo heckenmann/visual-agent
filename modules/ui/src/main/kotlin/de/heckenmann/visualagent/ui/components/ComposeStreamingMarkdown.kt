@@ -46,6 +46,7 @@ internal fun ComposeStreamingMarkdown(
             streamingMarkdownState = markdownState,
             modifier = modifier,
             imageTransformer = imageTransformer,
+            components = scrollableMarkdownComponents,
         )
     }
 }

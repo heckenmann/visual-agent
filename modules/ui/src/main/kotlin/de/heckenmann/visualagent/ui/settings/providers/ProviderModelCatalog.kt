@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -28,6 +30,7 @@ import de.heckenmann.visualagent.ui.components.ActionIconButton
 import de.heckenmann.visualagent.ui.components.PanelDropdownField
 import de.heckenmann.visualagent.ui.components.PanelInfoBox
 import de.heckenmann.visualagent.ui.components.PanelSelectOption
+import de.heckenmann.visualagent.ui.components.VerticalScrollViewport
 import de.heckenmann.visualagent.ui.components.labelWithCapabilities
 import de.heckenmann.visualagent.ui.settings.LegacyCapabilityReset
 import de.heckenmann.visualagent.ui.settings.ModelCapabilitiesEditor
@@ -55,29 +58,32 @@ internal fun ProviderDirectory(
             onSelected = onSelected,
         )
     } else {
-        LazyColumn {
-            items(profiles, key = ProviderProfile::id) { profile ->
-                ListItem(
-                    headlineContent = { Text(profile.name) },
-                    supportingContent = { Text(if (profile.enabled) profile.adapter.name.replace('_', ' ') else "Disabled") },
-                    colors =
-                        ListItemDefaults.colors(
-                            containerColor =
-                                if (profile.id == selected) {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainer
-                                },
-                        ),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                profile.id == selected,
-                                enabled = enabled,
-                                onClick = { onSelected(profile.id) },
-                            ).semantics { contentDescription = "Configure provider: ${profile.id}" },
-                )
+        val state = rememberLazyListState()
+        VerticalScrollViewport(rememberScrollbarAdapter(state), "Provider list scrollbar") {
+            LazyColumn(state = state) {
+                items(profiles, key = ProviderProfile::id) { profile ->
+                    ListItem(
+                        headlineContent = { Text(profile.name) },
+                        supportingContent = { Text(if (profile.enabled) profile.adapter.name.replace('_', ' ') else "Disabled") },
+                        colors =
+                            ListItemDefaults.colors(
+                                containerColor =
+                                    if (profile.id == selected) {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainer
+                                    },
+                            ),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    profile.id == selected,
+                                    enabled = enabled,
+                                    onClick = { onSelected(profile.id) },
+                                ).semantics { contentDescription = "Configure provider: ${profile.id}" },
+                    )
+                }
             }
         }
     }

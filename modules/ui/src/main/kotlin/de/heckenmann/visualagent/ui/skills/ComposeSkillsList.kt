@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.SkillSearchResult
 import de.heckenmann.visualagent.ui.components.PanelContentCard
 import de.heckenmann.visualagent.ui.components.PanelEmptyState
-import de.heckenmann.visualagent.ui.components.RegisterPanelVerticalScrollbar
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 
 /** Renders the searchable catalog rows while preserving the panel scroll position. */
 @Composable
@@ -27,9 +26,10 @@ internal fun SkillsCatalogList(
     modifier: Modifier = Modifier,
     onSelect: (String) -> Unit,
 ) {
-    RegisterPanelVerticalScrollbar(scrollState)
-    Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(scrollState),
+    ScrollableColumn(
+        "Skill catalog scrollbar",
+        modifier = modifier,
+        scrollState = scrollState,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (skills.isEmpty()) {

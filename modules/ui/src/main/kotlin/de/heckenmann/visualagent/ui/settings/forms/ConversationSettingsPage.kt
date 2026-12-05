@@ -26,6 +26,7 @@ import de.heckenmann.visualagent.protocol.ProviderProfile
 import de.heckenmann.visualagent.protocol.SettingsPort
 import de.heckenmann.visualagent.protocol.SettingsSection
 import de.heckenmann.visualagent.ui.components.ActionIconButton
+import de.heckenmann.visualagent.ui.components.HorizontalScrollViewport
 import de.heckenmann.visualagent.ui.components.NavigationTab
 import de.heckenmann.visualagent.ui.components.PanelInfoBox
 import de.heckenmann.visualagent.ui.components.PanelSection
@@ -68,24 +69,28 @@ internal fun ConversationSettingsPage(
     LaunchedEffect(tabRowWidth, selected) {
         if (selected > 0) tabScrollState.animateScrollTo(tabScrollState.maxValue)
     }
-    Column(Modifier.fillMaxSize()) {
+    val catalogNotice: @Composable () -> Unit = {
         catalogError?.let { error ->
-            PanelInfoBox(error)
             ActionIconButton(Icons.Filled.Refresh, "Retry loading providers", onClick = { catalogRevision++ })
+            PanelInfoBox(error, maxLines = Int.MAX_VALUE)
         }
-        PrimaryScrollableTabRow(
-            selectedTabIndex = selected,
-            scrollState = tabScrollState,
-            modifier = Modifier.onSizeChanged { tabRowWidth = it.width },
-            edgePadding = 0.dp,
-        ) {
-            listOf("Model", "Conversation").forEachIndexed { index, label ->
-                NavigationTab(label, selected == index, onClick = { selected = index })
+    }
+    Column(Modifier.fillMaxSize()) {
+        HorizontalScrollViewport(tabScrollState, "Conversation settings tabs scrollbar") {
+            PrimaryScrollableTabRow(
+                selectedTabIndex = selected,
+                scrollState = tabScrollState,
+                modifier = Modifier.onSizeChanged { tabRowWidth = it.width },
+                edgePadding = 0.dp,
+            ) {
+                listOf("Model", "Conversation").forEachIndexed { index, label ->
+                    NavigationTab(label, selected == index, onClick = { selected = index })
+                }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
-                ScopedSettingsForm(settings, SettingsSection.MODEL, model, onSaved) { snapshot, change ->
+                ScopedSettingsForm(settings, SettingsSection.MODEL, model, onSaved, notice = catalogNotice) { snapshot, change ->
                     val profile = profiles.firstOrNull { it.id == snapshot.providerId }
                     val selectedModel = profile?.models?.firstOrNull { it.id == snapshot.modelId }
                     var contextLimit by remember(snapshot.providerId, snapshot.modelId) { mutableStateOf(selectedModel?.contextLimit) }
@@ -120,7 +125,13 @@ internal fun ConversationSettingsPage(
                     }
                 }
             } else {
-                ScopedSettingsForm(settings, SettingsSection.CONVERSATION, conversation, onSaved) { snapshot, change ->
+                ScopedSettingsForm(
+                    settings,
+                    SettingsSection.CONVERSATION,
+                    conversation,
+                    onSaved,
+                    notice = catalogNotice,
+                ) { snapshot, change ->
                     conversationSettingsSection(snapshot, change, profiles)
                 }
             }

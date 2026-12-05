@@ -176,10 +176,7 @@ fun VisualAgentComposeApp(
 
     val darkTheme = isSystemInDarkTheme(settings.uiThemeMode)
     ApplyVisualAgentUiScale(settings.uiScalePercent) {
-        MaterialTheme(
-            colorScheme = if (darkTheme) visualAgentDarkColorScheme() else visualAgentLightColorScheme(),
-            typography = visualAgentTypography(settings.fontSize),
-        ) {
+        VisualAgentTheme(darkTheme, settings.fontSize) {
             WorkspaceArtifactNavigation(activateWindow, darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -215,6 +212,7 @@ fun VisualAgentComposeApp(
                                     onReorderWindows = reorderWindows,
                                     onPanelWidthChanged = resizeWindow,
                                     showPanelLabels = settings.showPanelLabels,
+                                    workAreaWidth = stage.width.dp,
                                     onTogglePanelLabels = {
                                         if (settingsLoaded) {
                                             val next = settings.copy(showPanelLabels = !settings.showPanelLabels)

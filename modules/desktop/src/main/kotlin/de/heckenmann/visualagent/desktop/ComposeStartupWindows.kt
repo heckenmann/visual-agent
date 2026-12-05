@@ -35,9 +35,7 @@ import de.heckenmann.visualagent.ui.application.StartupStatus
 import de.heckenmann.visualagent.ui.application.VisualAgentComposeApp
 import de.heckenmann.visualagent.ui.application.WorkspaceLayoutPersistenceCoordinator
 import de.heckenmann.visualagent.ui.onboarding.ComposeOnboardingWizard
-import de.heckenmann.visualagent.ui.workspace.visualAgentDarkColorScheme
-import de.heckenmann.visualagent.ui.workspace.visualAgentLightColorScheme
-import de.heckenmann.visualagent.ui.workspace.visualAgentTypography
+import de.heckenmann.visualagent.ui.workspace.VisualAgentTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.slf4j.LoggerFactory
@@ -129,10 +127,7 @@ internal fun ComposeOnboardingWindow(
     var skipRequested by remember { mutableStateOf(false) }
     windowHost(automatic, { if (automatic) skipRequested = true else onCloseRequest() }) {
         val darkTheme = startupDarkTheme(themeMode)
-        MaterialTheme(
-            colorScheme = if (darkTheme) visualAgentDarkColorScheme() else visualAgentLightColorScheme(),
-            typography = visualAgentTypography(DEFAULT_STARTUP_FONT_SIZE),
-        ) {
+        VisualAgentTheme(darkTheme, DEFAULT_STARTUP_FONT_SIZE) {
             ComposeOnboardingBackground(darkTheme) {
                 ComposeOnboardingWizard(
                     onboarding = applicationPort.onboarding,
@@ -283,10 +278,7 @@ internal fun ComposeStartupSplash(
     val bookmarksState = (bookmarks as? DesktopServerBookmarkLoadResult.Loaded)?.state ?: DesktopServerBookmarkState()
     var bookmarkDialog by remember { mutableStateOf<StartupServerBookmarkDialog?>(null) }
     val darkTheme = startupDarkTheme(themeMode)
-    MaterialTheme(
-        colorScheme = if (darkTheme) visualAgentDarkColorScheme() else visualAgentLightColorScheme(),
-        typography = visualAgentTypography(DEFAULT_STARTUP_FONT_SIZE),
-    ) {
+    VisualAgentTheme(darkTheme, DEFAULT_STARTUP_FONT_SIZE) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ComposeStartupSplashPresentation(
                 status = status,

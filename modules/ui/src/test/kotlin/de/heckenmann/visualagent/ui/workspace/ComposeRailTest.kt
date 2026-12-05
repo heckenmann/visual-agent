@@ -2,11 +2,15 @@
 
 package de.heckenmann.visualagent.ui.workspace
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
@@ -99,6 +104,35 @@ class ComposeRailTest {
         composeTestRule.onNodeWithContentDescription("Toggle Chat").performClick()
 
         assertEquals("chat", toggledPanelId)
+    }
+
+    @Test
+    fun `short rail scrolls to the last panel while global actions remain visible`() {
+        val windows = List(12) { index -> testWindow("panel-$index", "Panel $index") }
+        var selected: String? = null
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(Modifier.size(300.dp, 260.dp)) {
+                    ComposeRail(
+                        windows = windows,
+                        onToggleWindow = { selected = it },
+                        onReorderWindows = {},
+                        onPanelWidthChanged = { _, _ -> },
+                        onCloseApplication = {},
+                        modalRequester = ComposeModalRequester {},
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Panel navigation scrollbar").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription("Toggle Panel 11")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        composeTestRule.onNodeWithContentDescription("Close application").assertIsDisplayed()
+        assertEquals("panel-11", selected)
     }
 
     @Test

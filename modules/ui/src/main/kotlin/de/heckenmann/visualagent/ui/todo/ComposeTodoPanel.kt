@@ -4,8 +4,10 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -32,6 +34,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.VerticalScrollViewport
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -156,7 +159,6 @@ internal fun TodoPanel(
     val hasStartableTodos = todos.any { it.status == TodoState.PENDING || it.status == TodoState.CANCELLED }
     val hasStoppableTodos = todos.any { it.status == TodoState.PENDING || it.status == TodoState.IN_PROGRESS }
     val todoListScrollState = rememberScrollState()
-    RegisterPanelVerticalScrollbar(todoListScrollState)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize().padding(8.dp)) {
         PanelActionRow {
@@ -225,31 +227,33 @@ internal fun TodoPanel(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        ReorderableColumn(
-            list = todos,
-            onSettle = { fromIndex, toIndex ->
-                val reordered = todos.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
-                actions.submit(
-                    "reorder",
-                    { check(todoPort.reorder(reordered.map { it.id })) { "Todo order changed; please retry." } },
-                    refresh,
+        VerticalScrollViewport(rememberScrollbarAdapter(todoListScrollState), "Todos scrollbar", Modifier.weight(1f)) {
+            ReorderableColumn(
+                list = todos,
+                onSettle = { fromIndex, toIndex ->
+                    val reordered = todos.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+                    actions.submit(
+                        "reorder",
+                        { check(todoPort.reorder(reordered.map { it.id })) { "Todo order changed; please retry." } },
+                        refresh,
+                    )
+                },
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth().animateContentSize().verticalScroll(todoListScrollState),
+            ) { _, todo, isDragging ->
+                TodoRow(
+                    todo = todo,
+                    isNext = todo.id == nextTodoId,
+                    isDragging = isDragging,
+                    responseState = responseStates[todo.id] ?: remember(todo.id) { TodoResponseState() },
+                    currentTodo = { todos.firstOrNull { current -> current.id == todo.id } },
+                    todoPort = todoPort,
+                    agents = agents,
+                    actions = actions,
+                    modalRequester = modalRequester,
+                    refresh = refresh,
                 )
-            },
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.weight(1f).animateContentSize().verticalScroll(todoListScrollState),
-        ) { _, todo, isDragging ->
-            TodoRow(
-                todo = todo,
-                isNext = todo.id == nextTodoId,
-                isDragging = isDragging,
-                responseState = responseStates[todo.id] ?: remember(todo.id) { TodoResponseState() },
-                currentTodo = { todos.firstOrNull { current -> current.id == todo.id } },
-                todoPort = todoPort,
-                agents = agents,
-                actions = actions,
-                modalRequester = modalRequester,
-                refresh = refresh,
-            )
+            }
         }
     }
 }

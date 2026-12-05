@@ -4,12 +4,14 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -36,6 +38,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.VerticalScrollViewport
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -50,6 +53,7 @@ import kotlin.math.roundToInt
 
 private const val HIDE_PANEL_LABELS = "Hide panel labels"
 private const val CLOSE_APPLICATION = "Close application"
+private val CompactRailWidth = 76.dp
 
 /**
  * Left-hand rail that toggles panels, reorders them and adjusts their widths.
@@ -65,6 +69,7 @@ private const val CLOSE_APPLICATION = "Close application"
  *   gesture settles
  * @param onPanelWidthChanged Callback that receives a new preferred width for a panel
  * @param showPanelLabels Whether panel names are shown beside their icons
+ * @param workAreaWidth Available width for the navigation rail and workspace together
  * @param onTogglePanelLabels Callback that toggles the panel-name display mode
  * @param onCloseApplication Callback that closes the application
  * @param modalRequester Modal requester used to show the panel width slider dialog
@@ -81,8 +86,11 @@ internal fun ComposeRail(
     onTogglePanelLabels: () -> Unit = {},
     onCloseApplication: () -> Unit,
     modalRequester: ComposeModalRequester,
+    workAreaWidth: Dp = Dp.Infinity,
 ) {
-    val railWidth = navigationRailWidth(windows, showPanelLabels)
+    val preferredRailWidth = navigationRailWidth(windows, showPanelLabels)
+    val labelsVisible = showPanelLabels && workAreaWidth - preferredRailWidth >= ComposeWorkspaceWindowBounds.MIN_WIDTH.dp + 28.dp
+    val railWidth = if (labelsVisible) preferredRailWidth else CompactRailWidth
     val animatedRailWidth by animateDpAsState(targetValue = railWidth, label = "navigation rail width")
     val railItemStridePx = with(LocalDensity.current) { RAIL_ITEM_STRIDE.toPx().roundToInt() }
     var previousWindowIds by remember { mutableStateOf(windows.map(ComposeWorkspaceWindow::id)) }
@@ -104,74 +112,75 @@ internal fun ComposeRail(
                 .width(animatedRailWidth)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val generation = reorderGeneration
-        key(generation) {
-            val dragGestureDetector =
-                remember {
-                    railDragGestureDetector {
-                        if (reorderGeneration == generation) reorderGeneration++
+        VerticalScrollViewport(rememberScrollbarAdapter(scrollState), "Panel navigation scrollbar", Modifier.weight(1f)) {
+            key(generation) {
+                val dragGestureDetector =
+                    remember {
+                        railDragGestureDetector {
+                            if (reorderGeneration == generation) reorderGeneration++
+                        }
                     }
-                }
-            ReorderableColumn(
-                list = windows,
-                onSettle = { fromIndex, toIndex ->
-                    if (reorderGeneration != generation) return@ReorderableColumn
-                    val reordered = windows.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
-                    settledWindowIds = reordered.map(ComposeWorkspaceWindow::id)
-                    onReorderWindows(reordered)
-                },
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(scrollState)
-                        .animateContentSize(),
-            ) { _, window, isDragging ->
-                key(window.id) {
-                    ReorderableItem {
-                        DraggableRailButton(
-                            window = window,
-                            reorderOffsetPx = reorderOffsets[window.id] ?: 0,
-                            showLabel = showPanelLabels,
-                            selected = window.visible,
-                            isDragging = isDragging,
-                            dragGestureDetector = dragGestureDetector,
-                            onToggle = { onToggleWindow(window.id) },
-                            onWidthChange = { width -> onPanelWidthChanged(window.id, width) },
-                            onRequestWidthDialog = {
-                                modalRequester.request(
-                                    ComposeContentModal(
-                                        title = "Width: ${window.title}",
-                                        content = { dismiss ->
-                                            PanelWidthSlider(
-                                                current = window.preferredWidth,
-                                                onWidthChange = { onPanelWidthChanged(window.id, it) },
-                                                onDismiss = dismiss,
-                                            )
-                                        },
-                                    ),
-                                )
-                            },
-                        )
+                ReorderableColumn(
+                    list = windows,
+                    onSettle = { fromIndex, toIndex ->
+                        if (reorderGeneration != generation) return@ReorderableColumn
+                        val reordered = windows.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+                        settledWindowIds = reordered.map(ComposeWorkspaceWindow::id)
+                        onReorderWindows(reordered)
+                    },
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(scrollState)
+                            .animateContentSize(),
+                ) { _, window, isDragging ->
+                    key(window.id) {
+                        ReorderableItem {
+                            DraggableRailButton(
+                                window = window,
+                                reorderOffsetPx = reorderOffsets[window.id] ?: 0,
+                                showLabel = labelsVisible,
+                                selected = window.visible,
+                                isDragging = isDragging,
+                                dragGestureDetector = dragGestureDetector,
+                                onToggle = { onToggleWindow(window.id) },
+                                onWidthChange = { width -> onPanelWidthChanged(window.id, width) },
+                                onRequestWidthDialog = {
+                                    modalRequester.request(
+                                        ComposeContentModal(
+                                            title = "Width: ${window.title}",
+                                            content = { dismiss ->
+                                                PanelWidthSlider(
+                                                    current = window.preferredWidth,
+                                                    onWidthChange = { onPanelWidthChanged(window.id, it) },
+                                                    onDismiss = dismiss,
+                                                )
+                                            },
+                                        ),
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
-        HorizontalDividerLine()
+        Box(Modifier.padding(end = 12.dp)) { HorizontalDividerLine() }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             StaticRailButton(
                 icon = Icons.Filled.TextFields,
                 description = if (showPanelLabels) HIDE_PANEL_LABELS else "Show panel labels",
                 selected = showPanelLabels,
-                showLabel = showPanelLabels,
+                showLabel = labelsVisible,
                 onClick = onTogglePanelLabels,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -179,7 +188,7 @@ internal fun ComposeRail(
                 icon = Icons.Filled.Close,
                 description = CLOSE_APPLICATION,
                 selected = false,
-                showLabel = showPanelLabels,
+                showLabel = labelsVisible,
                 onClick = onCloseApplication,
                 modifier = Modifier.fillMaxWidth(),
                 alert = true,
@@ -230,7 +239,7 @@ private fun navigationRailWidth(
     windows: List<ComposeWorkspaceWindow>,
     showPanelLabels: Boolean,
 ): Dp {
-    if (!showPanelLabels) return 76.dp
+    if (!showPanelLabels) return CompactRailWidth
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelStyle = MaterialTheme.typography.labelLarge

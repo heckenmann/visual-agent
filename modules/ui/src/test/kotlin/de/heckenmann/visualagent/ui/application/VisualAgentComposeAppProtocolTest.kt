@@ -1,10 +1,22 @@
 package de.heckenmann.visualagent.ui.application
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ActivityPort
 import de.heckenmann.visualagent.protocol.AgentPort
 import de.heckenmann.visualagent.protocol.ApplicationPort
@@ -75,6 +87,67 @@ class VisualAgentComposeAppProtocolTest {
         val contentBounds = composeTestRule.onNodeWithTag("workspace-content-slot").getUnclippedBoundsInRoot()
         assertTrue(contentBounds.left > shellBounds.left)
         assertEquals(shellBounds.right, contentBounds.right)
+    }
+
+    @Test
+    fun `a narrow workspace collapses rail labels before they can consume the panel viewport`() {
+        val port = protocolPort()
+        val panels = listOf(LayoutWindowState(id = "chat", order = 0, visible = true, preferredWidth = 480.0))
+        composeTestRule.setContent {
+            Box(Modifier.size(246.dp, 420.dp)) {
+                VisualAgentComposeApp(
+                    deps = ComposeApplicationDependencies(port),
+                    onCloseApplication = {},
+                    persistedWindows = panels,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Toggle Conversation").assertIsDisplayed()
+        val body = composeTestRule.onNodeWithTag("workspace-content-slot").getUnclippedBoundsInRoot()
+        assertTrue(body.right - body.left >= 160.dp)
+        composeTestRule.onNodeWithTag("workspace-horizontal-scrollbar").assertIsDisplayed()
+    }
+
+    @Test
+    fun `all workspace panels expose a body control while scrolling across a compact workspace`() {
+        val actions =
+            linkedMapOf(
+                "chat" to "Clear conversation",
+                "todos" to "Add todo",
+                "files" to "Create folder in current folder",
+                "agents" to "Create sub-agent",
+                "settings" to "UI scale",
+                "canvas" to "Select mode",
+                "skills" to "Create skill",
+                "directories" to "Grant directory access",
+                "about" to "Overview",
+            )
+        val port = protocolPort()
+        val panels = actions.keys.mapIndexed { index, id -> LayoutWindowState(id, order = index, visible = true, preferredWidth = 280.0) }
+        composeTestRule.setContent {
+            Box(Modifier.size(440.dp, 380.dp)) {
+                VisualAgentComposeApp(
+                    deps = ComposeApplicationDependencies(port),
+                    onCloseApplication = {},
+                    persistedWindows = panels,
+                )
+            }
+        }
+
+        val horizontalList =
+            composeTestRule.onNode(
+                hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange),
+            )
+        for ((index, entry) in actions.entries.withIndex()) {
+            horizontalList.performScrollToIndex(index)
+            val (panel, action) = entry
+            if (panel in listOf("settings", "directories", "about")) {
+                composeTestRule.onNodeWithText(action).performScrollTo().assertIsDisplayed()
+            } else {
+                composeTestRule.onNodeWithContentDescription(action).performScrollTo().assertIsDisplayed()
+            }
+        }
     }
 
     @Test

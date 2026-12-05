@@ -1,12 +1,15 @@
 package de.heckenmann.visualagent.ui.onboarding
 
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
@@ -15,9 +18,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.OnboardingAgent
 import de.heckenmann.visualagent.protocol.OnboardingAgentCreationAvailability
+import de.heckenmann.visualagent.ui.components.TextFieldScrollbar
+import de.heckenmann.visualagent.ui.components.VerticalScrollViewport
 
 internal const val DEFAULT_RESEARCHER_REQUEST =
     "Create a Researcher sub-agent that can investigate topics, find reliable sources, " +
@@ -25,16 +31,16 @@ internal const val DEFAULT_RESEARCHER_REQUEST =
 
 /** Renders the optional model-assisted first sub-agent creation step. */
 @Composable
-internal fun ColumnScope.OnboardingAgentStep(
+internal fun OnboardingAgentStep(
     agents: List<OnboardingAgent>,
-    description: String,
+    description: TextFieldState,
     creating: Boolean,
     resultMessage: String?,
     error: String?,
     availability: OnboardingAgentCreationAvailability?,
-    onDescriptionChange: (String) -> Unit,
     onCreate: () -> Unit,
     onSelectModel: () -> Unit,
+    listHeight: Dp = 280.dp,
 ) {
     Text("Create your first sub-agent", style = MaterialTheme.typography.titleLarge)
     Text("Describe a helper for the main model to create. You can also do this later in the conversation.")
@@ -46,22 +52,26 @@ internal fun ColumnScope.OnboardingAgentStep(
     }
     if (agents.isNotEmpty()) {
         Text("Existing sub-agents", style = MaterialTheme.typography.titleMedium)
-        LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth()) {
-            items(agents) { agent ->
-                ListItem(headlineContent = { Text(agent.name) }, supportingContent = { Text(agent.role) })
+        val state = rememberLazyListState()
+        VerticalScrollViewport(rememberScrollbarAdapter(state), "Sub-agents scrollbar", Modifier.heightIn(max = listHeight)) {
+            LazyColumn(Modifier.fillMaxWidth(), state = state) {
+                items(agents) { agent ->
+                    ListItem(headlineContent = { Text(agent.name) }, supportingContent = { Text(agent.role) })
+                }
             }
         }
     }
+    val descriptionScroll = rememberScrollState()
     OutlinedTextField(
-        value = description,
-        onValueChange = onDescriptionChange,
+        state = description,
+        scrollState = descriptionScroll,
         label = { Text("Describe the sub-agent") },
         supportingText = { Text("This text is sent to the main model as a normal conversation request.") },
-        minLines = 2,
-        maxLines = 3,
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 3),
+        trailingIcon = { TextFieldScrollbar(descriptionScroll, "Sub-agent description scrollbar") },
         modifier = Modifier.fillMaxWidth(),
     )
-    Button(onClick = onCreate, enabled = description.isNotBlank() && !creating && availability?.available != false) {
+    Button(onClick = onCreate, enabled = description.text.isNotBlank() && !creating && availability?.available != false) {
         if (creating) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
         Text(if (creating) "Creating…" else "Ask model to create sub-agent")
     }
@@ -69,7 +79,7 @@ internal fun ColumnScope.OnboardingAgentStep(
         Text(
             message,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
         )
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

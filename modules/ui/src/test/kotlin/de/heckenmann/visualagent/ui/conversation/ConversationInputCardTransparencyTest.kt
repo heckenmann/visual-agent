@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -43,9 +44,8 @@ class ConversationInputCardTransparencyTest {
             MaterialTheme {
                 Box(Modifier.size(360.dp, 180.dp).background(backdrop).testTag("conversation-backdrop")) {
                     ConversationInputCard(
-                        input = "",
+                        input = rememberTextFieldState(""),
                         sending = false,
-                        onInputChange = {},
                         onSend = {},
                         onCancel = {},
                         onClear = {},

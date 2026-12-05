@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.ui.conversation
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -31,7 +33,23 @@ internal class ConversationUiState(
 ) {
     var history: List<Message> by mutableStateOf(initialHistory.distinctPersistedMessages())
         private set
-    var input by mutableStateOf("")
+    val inputField = TextFieldState()
+    private var pendingDraftReplacement: String? = null
+    var input: String
+        get() = inputField.text.toString()
+        set(value) {
+            if (value == input) return
+            pendingDraftReplacement = value
+            inputField.setTextAndPlaceCursorAtEnd(value)
+        }
+
+    /** Consumes the notification from the last replacement made by application actions. */
+    fun consumeDraftReplacement(draft: String): Boolean {
+        val replaced = draft == pendingDraftReplacement
+        pendingDraftReplacement = null
+        return replaced
+    }
+
     var status by mutableStateOf("Ready")
     var sending by mutableStateOf(false)
     var editingId: String? by mutableStateOf(null)
@@ -91,6 +109,14 @@ internal class ConversationUiState(
         historyGeneration++
         isLoadingOlder = false
         return ConversationHistoryRequest(historyGeneration, 0)
+    }
+
+    /** Restores the initial snapshot unless a newer history operation has taken ownership. */
+    fun applyInitialHistory(
+        request: ConversationHistoryRequest,
+        messages: List<Message>,
+    ) {
+        if (request.generation == historyGeneration) replaceHistory(messages)
     }
 
     fun applyLatest(

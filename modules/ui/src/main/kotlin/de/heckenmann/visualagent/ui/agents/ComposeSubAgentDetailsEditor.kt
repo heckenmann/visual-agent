@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -27,6 +30,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.TextFieldScrollbar
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -73,7 +77,9 @@ internal fun SubAgentDetailsEditor(
     var timeout by remember { mutableStateOf(agent.config.timeout.toString()) }
     var maxRetries by remember { mutableStateOf(agent.config.maxRetries.toString()) }
     var memoryLimitMb by remember { mutableStateOf(agent.config.memoryLimitMb.toString()) }
-    var optionsText by remember { mutableStateOf(agent.config.options.toOptionsText()) }
+    val optionsField = rememberTextFieldState(agent.config.options.toOptionsText())
+    val optionsText = optionsField.text.toString()
+    val optionsScroll = rememberScrollState()
     var enabledCapabilities by remember { mutableStateOf(agent.config.enabledCapabilities) }
     var capabilityModels by remember { mutableStateOf(agent.config.capabilityModels) }
     var capabilityStatus by remember { mutableStateOf("") }
@@ -200,11 +206,11 @@ internal fun SubAgentDetailsEditor(
                 )
             }
             OutlinedTextField(
-                value = optionsText,
-                onValueChange = { optionsText = it },
+                state = optionsField,
+                scrollState = optionsScroll,
                 label = { Text("Options key=value") },
-                minLines = 2,
-                maxLines = 4,
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
+                trailingIcon = { TextFieldScrollbar(optionsScroll, "Sub-agent options scrollbar") },
                 modifier = Modifier.fillMaxWidth(),
             )
             if (!numericFieldsAreValid) {

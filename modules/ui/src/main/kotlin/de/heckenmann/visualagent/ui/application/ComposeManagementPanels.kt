@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Pause
@@ -28,6 +26,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -80,8 +79,6 @@ internal fun SubAgentsPanel(
         toolIds = setOf("agent:create", "agent:update", "agent:delete", "agent:list", "subagents:execution"),
         onRefresh = refresh,
     )
-    val agentListScrollState = rememberScrollState()
-    RegisterPanelVerticalScrollbar(agentListScrollState)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize().padding(8.dp)) {
         PanelActionRow {
             ActionIconButton(
@@ -131,7 +128,7 @@ internal fun SubAgentsPanel(
             },
             style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
         )
-        Column(modifier = Modifier.weight(1f).verticalScroll(agentListScrollState)) {
+        ScrollableColumn("Sub-agents scrollbar", Modifier.weight(1f)) {
             if (agents.isEmpty()) {
                 PanelEmptyState(
                     title = "No sub-agents",

@@ -1,6 +1,9 @@
 package de.heckenmann.visualagent.ui.workspace
 
+import androidx.compose.foundation.LocalScrollbarStyle
+import androidx.compose.foundation.defaultScrollbarStyle
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -41,6 +44,24 @@ fun visualAgentLightColorScheme(): ColorScheme = lightColorScheme()
  * Uses the baseline Material3 dark color scheme without custom colors.
  */
 fun visualAgentDarkColorScheme(): ColorScheme = darkColorScheme()
+
+/** Applies the application palette, typography, and visible desktop scrollbar colors. */
+@Composable
+fun VisualAgentTheme(
+    darkTheme: Boolean,
+    fontSize: Int,
+    content: @Composable () -> Unit,
+) {
+    val colors = if (darkTheme) visualAgentDarkColorScheme() else visualAgentLightColorScheme()
+    val scrollbarStyle =
+        defaultScrollbarStyle().copy(
+            unhoverColor = colors.onSurface.copy(alpha = 0.6f),
+            hoverColor = colors.onSurface.copy(alpha = 0.85f),
+        )
+    CompositionLocalProvider(LocalScrollbarStyle provides scrollbarStyle) {
+        MaterialTheme(colorScheme = colors, typography = visualAgentTypography(fontSize), content = content)
+    }
+}
 
 /** Theme-provided colors for semantic save and reset actions. */
 internal data class SemanticActionColors(

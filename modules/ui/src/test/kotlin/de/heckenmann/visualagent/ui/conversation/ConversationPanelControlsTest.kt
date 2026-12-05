@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,15 +52,12 @@ class ConversationPanelControlsTest {
     @Test
     fun `conversation input area reflects input and sends on click`() {
         var sent = false
-        var currentInput = ""
+        val inputState = TextFieldState()
         composeTestRule.setContent {
-            val inputState = remember { mutableStateOf("") }
-            currentInput = inputState.value
             MaterialTheme {
                 ConversationInputArea(
-                    input = inputState.value,
+                    input = inputState,
                     sending = false,
-                    onInputChange = { inputState.value = it },
                     onSend = { sent = true },
                     onCancel = {},
                     onClear = {},
@@ -71,7 +69,7 @@ class ConversationPanelControlsTest {
         composeTestRule.onNodeWithText("Message").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Send message").performClick()
         assertTrue(sent)
-        assertEquals("hello", currentInput)
+        assertEquals("hello", inputState.text.toString())
     }
 
     @Test
@@ -80,9 +78,8 @@ class ConversationPanelControlsTest {
         composeTestRule.setContent {
             MaterialTheme {
                 ConversationInputArea(
-                    input = "",
+                    input = rememberTextFieldState(""),
                     sending = false,
-                    onInputChange = {},
                     onSend = {},
                     onCancel = {},
                     onClear = {},
@@ -105,9 +102,8 @@ class ConversationPanelControlsTest {
         composeTestRule.setContent {
             MaterialTheme {
                 ConversationInputArea(
-                    input = "hello",
+                    input = rememberTextFieldState("hello"),
                     sending = sending.value,
-                    onInputChange = {},
                     onSend = {},
                     onCancel = {},
                     onClear = {},
@@ -138,9 +134,8 @@ class ConversationPanelControlsTest {
         composeTestRule.setContent {
             MaterialTheme {
                 ConversationInputArea(
-                    input = "hi",
+                    input = rememberTextFieldState("hi"),
                     sending = true,
-                    onInputChange = {},
                     onSend = { sent = true },
                     onCancel = {},
                     onClear = {},
@@ -157,10 +152,9 @@ class ConversationPanelControlsTest {
         composeTestRule.setContent {
             MaterialTheme {
                 ConversationInputArea(
-                    input = "Follow up",
+                    input = rememberTextFieldState("Follow up"),
                     sending = false,
                     contextReduced = true,
-                    onInputChange = {},
                     onSend = {},
                     onCancel = {},
                     onClear = {},
@@ -179,9 +173,8 @@ class ConversationPanelControlsTest {
         composeTestRule.setContent {
             MaterialTheme {
                 ConversationInputArea(
-                    input = "hi",
+                    input = rememberTextFieldState("hi"),
                     sending = true,
-                    onInputChange = {},
                     onSend = {},
                     onCancel = { cancelled = true },
                     onClear = {},
@@ -258,9 +251,8 @@ class ConversationPanelControlsTest {
         composeTestRule.setContent {
             MaterialTheme {
                 ConversationInputArea(
-                    input = "",
+                    input = rememberTextFieldState(""),
                     sending = false,
-                    onInputChange = {},
                     onSend = {},
                     onCancel = {},
                     onClear = { clearClicked = true },

@@ -2,12 +2,19 @@
 
 package de.heckenmann.visualagent.ui.application
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
@@ -75,6 +82,31 @@ class ComposeCommandPaletteHostTest {
         composeTestRule.onNodeWithContentDescription("Close command palette").performClick()
 
         kotlin.test.assertTrue(dismissed)
+    }
+
+    @Test
+    fun `compact palette scrolls to a command and hides the scrollbar after filtering`() {
+        var executed: Int? = null
+        val commands = List(25) { index -> ComposeCommand("command-$index", "Command $index", "Run command") { executed = index } }
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(Modifier.size(320.dp, 290.dp)) {
+                    ComposeCommandPaletteHost(visible = true, commands = commands, onDismiss = {})
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Command results scrollbar").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("Command 24")
+            .assertIsNotDisplayed()
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(24, executed)
+        composeTestRule.onNodeWithText("Search commands").performTextInput("Command 24")
+        composeTestRule.onNodeWithContentDescription("Command results scrollbar").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Close command palette").assertIsDisplayed()
     }
 }
 

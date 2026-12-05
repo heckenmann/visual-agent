@@ -1,6 +1,10 @@
 package de.heckenmann.visualagent.ui.settings.certificates
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -16,6 +20,7 @@ import androidx.compose.ui.Modifier
 import de.heckenmann.visualagent.protocol.CertificateTrustPort
 import de.heckenmann.visualagent.protocol.MAX_TRUST_CERTIFICATE_PEM_BYTES
 import de.heckenmann.visualagent.protocol.isSinglePublicCertificatePem
+import de.heckenmann.visualagent.ui.components.TextFieldScrollbar
 import de.heckenmann.visualagent.ui.components.toUiErrorMessage
 import de.heckenmann.visualagent.ui.modal.ComposeContentModal
 import de.heckenmann.visualagent.ui.modal.ModalDialogLayout
@@ -48,7 +53,9 @@ private fun CertificateImportForm(
 ) {
     val scope = rememberCoroutineScope()
     var alias by remember { mutableStateOf("") }
-    var pem by remember { mutableStateOf("") }
+    val pemField = rememberTextFieldState()
+    val pem = pemField.text
+    val pemScroll = rememberScrollState()
     var error by remember { mutableStateOf<String?>(null) }
     var importing by importInProgress
     var reading by remember { mutableStateOf(false) }
@@ -65,7 +72,7 @@ private fun CertificateImportForm(
                             bytes.toString(Charsets.US_ASCII)
                         }
                     }.onSuccess {
-                        pem = it
+                        pemField.setTextAndPlaceCursorAtEnd(it)
                         error = null
                     }.onFailure { error = "Choose a readable PEM file of at most 128 KiB." }
                     reading = false
@@ -88,13 +95,13 @@ private fun CertificateImportForm(
             )
             OutlinedButton(enabled = !busy, onClick = { picker.launch() }) { Text("Choose PEM file") }
             OutlinedTextField(
-                value = pem,
-                onValueChange = { pem = it },
+                state = pemField,
+                scrollState = pemScroll,
                 label = { Text("Public CA certificate (PEM)") },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy,
-                minLines = 3,
-                maxLines = 5,
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 5),
+                trailingIcon = { TextFieldScrollbar(pemScroll, "Certificate input scrollbar") },
             )
             if (pem.length > MAX_TRUST_CERTIFICATE_PEM_BYTES) {
                 Text("Certificate input exceeds 128 KiB.", color = MaterialTheme.colorScheme.error)
@@ -109,7 +116,7 @@ private fun CertificateImportForm(
                 onClick = {
                     if (reading || importing) return@modalPrimaryButton
                     importing = true
-                    val submittedPem = pem
+                    val submittedPem = pemField.text.toString()
                     val submittedAlias = alias
                     scope.launch {
                         val result =

@@ -7,16 +7,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -33,14 +34,10 @@ import de.heckenmann.visualagent.protocol.ConversationPort
 import de.heckenmann.visualagent.protocol.ConversationSuggestionPort
 import de.heckenmann.visualagent.protocol.SettingsPort
 import de.heckenmann.visualagent.protocol.TodoPort
-import de.heckenmann.visualagent.ui.application.*
-import de.heckenmann.visualagent.ui.components.*
-import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.conversation.live.ConversationPanelProviders
-import de.heckenmann.visualagent.ui.modal.*
-import de.heckenmann.visualagent.ui.status.*
-import de.heckenmann.visualagent.ui.todo.*
-import de.heckenmann.visualagent.ui.workspace.*
+import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
+import de.heckenmann.visualagent.ui.status.InFlightStateHolder
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.sync.Mutex
 
 internal typealias ConversationScrollStateObserver = (ConversationUiState, LazyListState) -> Unit
@@ -48,7 +45,7 @@ internal typealias ConversationScrollStateObserver = (ConversationUiState, LazyL
 /**
  * Conversation panel with message history, streaming input, message queue, and todo actions.
  *
- * Use cases: UC-0000002, UC-0000003, UC-0000004, UC-0000045, UC-0000046, UC-0000049, UC-0000071.
+ * Use cases: UC-0000002, UC-0000003, UC-0000004, UC-0000005, UC-0000045, UC-0000046, UC-0000049, UC-0000071.
  */
 @Composable
 internal fun ConversationPanel(
@@ -70,10 +67,9 @@ internal fun ConversationPanel(
     val isAtLatest by remember(listState) { derivedStateOf { listState.conversationPosition().isAtLatest } }
     val conversationGateway = remember(conversationPort) { ProtocolConversationGateway(conversationPort) }
     val conversationState = rememberConversationUiState(emptyList())
-    loadConversationHistory(conversationPort, conversationState)
+    var historyLoadAttempt by remember(conversationPort) { mutableIntStateOf(0) }
+    val historyLoadStatus = loadConversationHistory(conversationPort, conversationState, historyLoadAttempt)
     onScrollStateObserved?.invoke(conversationState, listState)
-    val listScrollbarAdapter = rememberScrollbarAdapter(listState)
-    RegisterPanelScrollbar(remember(listScrollbarAdapter) { ConversationReversedScrollbarAdapter(listScrollbarAdapter) })
     var activeToken by remember { mutableStateOf<CancellationToken?>(null) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     var overlayHeightPx by remember { mutableStateOf(0) }
@@ -94,7 +90,14 @@ internal fun ConversationPanel(
     val inputIsConversationMessage = inputPlacement == ConversationInputPlacement.CONVERSATION_MESSAGE
     val isRequestActive = inFlight.state.value.totalActive > 0
     val overlayBottomPadding = with(LocalDensity.current) { overlayHeightPx.toDp() + 8.dp }.coerceAtLeast(112.dp)
-    val emptyStateTopInset = conversationEmptyStateTopInset(inputIsConversationMessage, inlineComposerHeightPx, overlayBottomPadding)
+    val composerInset =
+        if (inputIsConversationMessage) {
+            with(LocalDensity.current) {
+                inlineComposerHeightPx.toDp() + 4.dp
+            }
+        } else {
+            overlayBottomPadding
+        }
     val timeline =
         buildConversationPanelTimeline(
             conversationState,
@@ -179,10 +182,13 @@ internal fun ConversationPanel(
     )
     val onInputPlacementChange =
         conversationInputPlacementChange(scope, conversationPort, listState) { placement -> inputPlacement = placement }
-    val onComposerInputChange: (String) -> Unit = { value ->
-        interpolation.edited()
-        conversationState.input = value
-        suggestionController.onInputChanged(value)
+    LaunchedEffect(conversationState, interpolation, suggestionController) {
+        snapshotFlow { conversationState.input }.drop(1).collect { draft ->
+            if (!conversationState.consumeDraftReplacement(draft)) {
+                interpolation.edited()
+                suggestionController.onInputChanged(draft)
+            }
+        }
     }
     val onComposerSend: () -> Unit = interpolation::submit
     val onComposerCancel: () -> Unit = {
@@ -196,6 +202,7 @@ internal fun ConversationPanel(
         conversationState,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            ConversationHistoryLoadIndicator(historyLoadStatus) { historyLoadAttempt++ }
             Box(modifier = Modifier.weight(1f).fillMaxWidth().onSizeChanged { viewportSize = it }) {
                 ConversationPanelHistory(
                     listState = listState,
@@ -210,7 +217,7 @@ internal fun ConversationPanel(
                         Box(Modifier.fillMaxWidth().onSizeChanged { inlineComposerHeightPx = it.height }) {
                             ConversationInputCard(
                                 modelSelector = modelSelector,
-                                input = conversationState.input,
+                                input = conversationState.inputField,
                                 sending = conversationState.sending,
                                 isRequestActive = isRequestActive,
                                 contextReduced = contextReduced,
@@ -218,7 +225,6 @@ internal fun ConversationPanel(
                                 interpolationBusy = interpolationBusy,
                                 interpolating = interpolating,
                                 onInterpolate = interpolation::manual,
-                                onInputChange = onComposerInputChange,
                                 onSend = onComposerSend,
                                 onCancel = onComposerCancel,
                                 onClear = clearConversation,
@@ -233,13 +239,15 @@ internal fun ConversationPanel(
                         }
                     },
                     bottomContentPadding = if (inputIsConversationMessage) 4.dp else overlayBottomPadding,
-                    emptyStateTopInset = emptyStateTopInset,
                     modifier = Modifier.fillMaxSize(),
                 )
+                if (historyLoadStatus == ConversationHistoryLoadStatus.LOADED && timeline.lastOrNull() == ConversationTimelineItem.Empty) {
+                    ConversationEmptyState(Modifier.matchParentSize().padding(bottom = composerInset))
+                }
                 if (!inputIsConversationMessage) {
                     ConversationInputOverlay(
                         modelSelector = modelSelector,
-                        input = conversationState.input,
+                        input = conversationState.inputField,
                         sending = conversationState.sending,
                         isRequestActive = isRequestActive,
                         contextReduced = contextReduced,
@@ -247,7 +255,6 @@ internal fun ConversationPanel(
                         interpolationBusy = interpolationBusy,
                         interpolating = interpolating,
                         onInterpolate = interpolation::manual,
-                        onInputChange = onComposerInputChange,
                         onSend = onComposerSend,
                         onCancel = onComposerCancel,
                         onClear = clearConversation,
@@ -271,6 +278,7 @@ internal fun ConversationPanel(
                     scope = scope,
                     inFlight = inFlight,
                     messageGateway = conversationGateway,
+                    conversationState = conversationState,
                     activeToken = { activeToken },
                     onInputChange = { value ->
                         conversationState.input = value
@@ -280,13 +288,7 @@ internal fun ConversationPanel(
                         conversationState.sending = value
                         suggestionController.onSendingChanged(value)
                     },
-                    onStatusChange = { conversationState.status = it },
                     onActiveTokenChange = { activeToken = it },
-                    onPendingUserMessageChange = { conversationState.pendingUserMessage = it },
-                    onPendingUserEntryIdChange = { conversationState.pendingUserEntryId = it },
-                    onStreamingEntryIdChange = { conversationState.streamingEntryId = it },
-                    onStreamCompletion = conversationState::completeStream,
-                    streamingFlow = conversationState.streaming,
                 )
                 ConversationPanelScrollToLatest(
                     isAtLatest,

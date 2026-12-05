@@ -2,15 +2,18 @@ package de.heckenmann.visualagent.ui.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +30,7 @@ import de.heckenmann.visualagent.protocol.OnboardingProviderProfile
 import de.heckenmann.visualagent.protocol.ProtocolOperationException
 import de.heckenmann.visualagent.protocol.ProviderModel
 import de.heckenmann.visualagent.protocol.TerminalConsentPort
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.modal.ComposeConfirmationModal
 import de.heckenmann.visualagent.ui.modal.ComposeModal
 import de.heckenmann.visualagent.ui.modal.ComposeModalHost
@@ -59,7 +63,7 @@ fun ComposeOnboardingWizard(
     var loadingModels by remember { mutableStateOf(false) }
     var savingProvider by remember { mutableStateOf(false) }
     var agents by remember { mutableStateOf<List<OnboardingAgent>>(emptyList()) }
-    var agentDescription by remember { mutableStateOf(DEFAULT_RESEARCHER_REQUEST) }
+    val agentDescription = rememberTextFieldState(DEFAULT_RESEARCHER_REQUEST)
     var creatingAgent by remember { mutableStateOf(false) }
     var agentResult by remember { mutableStateOf<String?>(null) }
     var agentError by remember { mutableStateOf<String?>(null) }
@@ -116,7 +120,7 @@ fun ComposeOnboardingWizard(
         createOnboardingAgent(
             scope = scope,
             onboarding = onboarding,
-            description = agentDescription,
+            description = agentDescription.text.toString(),
             onCreating = { creatingAgent = it },
             onCreated = { result ->
                 agents = result.agents
@@ -171,73 +175,78 @@ fun ComposeOnboardingWizard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("Set up Visual Agent", style = MaterialTheme.typography.headlineMedium)
-            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (step in 1..3) OnboardingCertificateControl(certificateImport, busy, draft?.baseUrl)
-                    when (step) {
-                        0 -> OnboardingWelcome()
-                        1 ->
-                            OnboardingProviderStep(
-                                profiles = profiles,
-                                selected = selected,
-                                customDraft = customDraft,
-                                loading = loadingProfiles,
-                                authorizationControls = { providerDraft ->
-                                    OnboardingDirectAuthorization(providerDraft, providers) { changed ->
-                                        selected = null
-                                        customDraft = changed
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                val listHeight = (maxHeight - 160.dp).coerceIn(112.dp, 280.dp)
+                key(step) {
+                    ScrollableColumn(
+                        scrollbarLabel = "Onboarding step scrollbar",
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (step in 1..3) OnboardingCertificateControl(certificateImport, busy, draft?.baseUrl)
+                        when (step) {
+                            0 -> OnboardingWelcome()
+                            1 ->
+                                OnboardingProviderStep(
+                                    profiles = profiles,
+                                    listHeight = listHeight,
+                                    selected = selected,
+                                    customDraft = customDraft,
+                                    loading = loadingProfiles,
+                                    authorizationControls = { providerDraft ->
+                                        OnboardingDirectAuthorization(providerDraft, providers) { changed ->
+                                            selected = null
+                                            customDraft = changed
+                                            models = emptyList()
+                                            selectedModel = null
+                                            validationError = null
+                                        }
+                                    },
+                                    onSelect = {
+                                        selected = it
+                                        customDraft = null
                                         models = emptyList()
                                         selectedModel = null
                                         validationError = null
-                                    }
-                                },
-                                onSelect = {
-                                    selected = it
-                                    customDraft = null
-                                    models = emptyList()
-                                    selectedModel = null
-                                    validationError = null
-                                },
-                                onCancelDraft = { customDraft = null },
-                                onDraftChange = {
-                                    selected = null
-                                    customDraft = it
-                                    models = emptyList()
-                                    selectedModel = null
-                                    validationError = null
-                                },
-                            )
-                        2 ->
-                            OnboardingModelStep(
-                                draft = draft,
-                                models = models,
-                                selectedModel = selectedModel,
-                                loading = loadingModels,
-                                error = validationError,
-                                onSelect = { model -> selectedModel = model },
-                                onRefresh = discoverModels,
-                            )
-                        3 -> OnboardingReviewStep(draft, credentialConfigured, selectedModel, validationError)
-                        4 ->
-                            OnboardingAgentStep(
-                                agents,
-                                agentDescription,
-                                creatingAgent,
-                                agentResult,
-                                agentError,
-                                availability = agentCreationAvailability,
-                                onDescriptionChange = { agentDescription = it },
-                                onCreate = createAgent,
-                                onSelectModel = {
-                                    agentError = null
-                                    agentResult = null
-                                    step = 2
-                                },
-                            )
-                        else -> TerminalAccessPage(terminalConsent, ComposeModalRequester { terminalModal = it })
+                                    },
+                                    onCancelDraft = { customDraft = null },
+                                    onDraftChange = {
+                                        selected = null
+                                        customDraft = it
+                                        models = emptyList()
+                                        selectedModel = null
+                                        validationError = null
+                                    },
+                                )
+                            2 ->
+                                OnboardingModelStep(
+                                    draft = draft,
+                                    models = models,
+                                    listHeight = listHeight,
+                                    selectedModel = selectedModel,
+                                    loading = loadingModels,
+                                    error = validationError,
+                                    onSelect = { model -> selectedModel = model },
+                                    onRefresh = discoverModels,
+                                )
+                            3 -> OnboardingReviewStep(draft, credentialConfigured, selectedModel, validationError)
+                            4 ->
+                                OnboardingAgentStep(
+                                    agents,
+                                    agentDescription,
+                                    creatingAgent,
+                                    agentResult,
+                                    agentError,
+                                    availability = agentCreationAvailability,
+                                    listHeight = listHeight,
+                                    onCreate = createAgent,
+                                    onSelectModel = {
+                                        agentError = null
+                                        agentResult = null
+                                        step = 2
+                                    },
+                                )
+                            else -> TerminalAccessPage(terminalConsent, ComposeModalRequester { terminalModal = it })
+                        }
                     }
                 }
             }
@@ -263,30 +272,30 @@ fun ComposeOnboardingWizard(
                 onSkipAgents = { step = TERMINAL_ACCESS_STEP },
                 onSkipTerminal = completeOnboarding,
             )
-            if (confirmSkip) {
-                ComposeModalHost(
-                    modal =
-                        ComposeConfirmationModal(
-                            title = if (step >= 4) "Finish setup?" else "Skip provider setup?",
-                            message =
-                                if (step >= 4) {
-                                    "Your provider and model are saved. You can create sub-agents later from the conversation."
-                                } else {
-                                    "Setup will not open automatically again. You can run it later from Providers and models."
-                                },
-                            confirmDescription = if (step >= 4) "Finish setup" else "Skip setup",
-                            onConfirm = {
-                                scope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        if (step >= 4) onboarding.complete() else onboarding.dismiss()
-                                    }
-                                    onFinished()
-                                }
+        }
+        if (confirmSkip) {
+            ComposeModalHost(
+                modal =
+                    ComposeConfirmationModal(
+                        title = if (step >= 4) "Finish setup?" else "Skip provider setup?",
+                        message =
+                            if (step >= 4) {
+                                "Your provider and model are saved. You can create sub-agents later from the conversation."
+                            } else {
+                                "Setup will not open automatically again. You can run it later from Providers and models."
                             },
-                        ),
-                    onDismiss = { confirmSkip = false },
-                )
-            }
+                        confirmDescription = if (step >= 4) "Finish setup" else "Skip setup",
+                        onConfirm = {
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    if (step >= 4) onboarding.complete() else onboarding.dismiss()
+                                }
+                                onFinished()
+                            }
+                        },
+                    ),
+                onDismiss = { confirmSkip = false },
+            )
         }
         ComposeModalHost(certificateImport.modal, onDismiss = certificateImport::dismiss)
         ComposeModalHost(terminalModal, onDismiss = { terminalModal = null })

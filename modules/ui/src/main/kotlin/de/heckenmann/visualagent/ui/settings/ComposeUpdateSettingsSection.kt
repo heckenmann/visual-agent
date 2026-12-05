@@ -152,7 +152,7 @@ internal fun UpdateSettingsSection(
                         appendLine("Size: ${it.sizeBytes} bytes")
                     }
                 }.trimEnd(),
-                maxLines = 5,
+                maxLines = Int.MAX_VALUE,
             )
             checked.releaseUrl?.let { url ->
                 Row(
@@ -168,7 +168,7 @@ internal fun UpdateSettingsSection(
                 }
             }
         }
-        status?.releaseNotes?.takeIf(String::isNotBlank)?.let { notes -> PanelInfoBox(notes, maxLines = 6) }
+        status?.releaseNotes?.takeIf(String::isNotBlank)?.let { notes -> PanelInfoBox(notes, maxLines = Int.MAX_VALUE) }
     }
 }
 

@@ -37,6 +37,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.HorizontalScrollViewport
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -203,15 +204,18 @@ internal fun MessageQueueStrip(
                     )
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                queue.messages.forEach { msg ->
-                    QueuedMessageChip(
-                        message = msg,
-                        onSendNow = { onSendNow(msg) },
-                    )
+            val queueScrollState = rememberScrollState()
+            HorizontalScrollViewport(queueScrollState, "Message queue scrollbar") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(queueScrollState),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    queue.messages.forEach { msg ->
+                        QueuedMessageChip(
+                            message = msg,
+                            onSendNow = { onSendNow(msg) },
+                        )
+                    }
                 }
             }
         }
