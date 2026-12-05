@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -21,6 +22,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -70,7 +72,9 @@ internal fun ComposeWorkspaceHeader(
 
 @Composable
 internal fun PanelStatus(status: String) {
-    Text(status, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
+    ScrollableColumn("Panel status scrollbar", Modifier.heightIn(max = 72.dp)) {
+        Text(status, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable

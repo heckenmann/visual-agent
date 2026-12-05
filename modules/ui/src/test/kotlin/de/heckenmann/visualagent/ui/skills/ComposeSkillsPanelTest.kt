@@ -2,11 +2,15 @@
 
 package de.heckenmann.visualagent.ui.skills
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ActivityPort
 import de.heckenmann.visualagent.protocol.AgentActivity
 import de.heckenmann.visualagent.protocol.SkillCreateResult
@@ -31,6 +35,42 @@ import kotlin.test.assertNotNull
 class ComposeSkillsPanelTest {
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Test
+    fun `narrow skill catalog keeps a usable search field and the create and list actions`() {
+        var created = false
+        var opened: String? = null
+        val skill = SkillSearchResult("first", "Editable checklist", "Example", "now", 1, 0, null)
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(Modifier.size(205.dp, 225.dp)) {
+                    SkillsCatalogContent(
+                        query = "",
+                        skills = listOf(skill),
+                        selectedId = null,
+                        status = "1 skill",
+                        onQueryChanged = {},
+                        onSearch = {},
+                        onCreate = { created = true },
+                        onSelect = { opened = it },
+                    )
+                }
+            }
+        }
+        composeTestRule.onNodeWithText("Search skills").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription("Create skill")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        composeTestRule
+            .onNodeWithText(skill.title)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(true, created)
+        assertEquals(skill.id, opened)
+    }
 
     @Test
     fun `clicking a skill row requests its detail modal`() {

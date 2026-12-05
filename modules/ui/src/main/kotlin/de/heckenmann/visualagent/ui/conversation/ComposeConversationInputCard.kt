@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +45,7 @@ import kotlin.math.min
 /** Renders the conversation composer with the shared message-panel styling. */
 @Composable
 internal fun ConversationInputCard(
-    input: String,
+    input: TextFieldState,
     sending: Boolean,
     isRequestActive: Boolean = false,
     contextReduced: Boolean = false,
@@ -52,7 +53,6 @@ internal fun ConversationInputCard(
     interpolationBusy: Boolean = false,
     interpolating: Boolean = false,
     onInterpolate: () -> Unit = {},
-    onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
     onClear: () -> Unit,
@@ -85,7 +85,6 @@ internal fun ConversationInputCard(
             interpolationBusy = interpolationBusy,
             interpolating = interpolating,
             onInterpolate = onInterpolate,
-            onInputChange = onInputChange,
             onSend = onSend,
             onCancel = onCancel,
             onClear = onClear,

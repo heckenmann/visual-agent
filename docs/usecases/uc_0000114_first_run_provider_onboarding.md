@@ -30,6 +30,10 @@ sub-agent creation and sandboxed server terminal access after the desktop client
 11. The user continues from the optional sub-agent step or skips it and reaches **Terminal Access**. On a supported server, the user may enable the sandboxed terminal by accepting its risks in the [terminal consent flow](uc_0000021_execute_terminal_tool.md).
 12. The user selects **Finish** or **Skip terminal access**. The server marks onboarding completed, and the desktop opens the workspace.
 
+When a wizard step exceeds the available height, its fields and messages scroll with a visible scrollbar.
+Long provider, model and sub-agent lists have their own bounded scroll area. Back and Continue stay
+in the wizard footer, where actions wrap at narrow widths and scroll separately in very short windows.
+
 ## Alternative Flow
 
 ### Provider uses a private CA

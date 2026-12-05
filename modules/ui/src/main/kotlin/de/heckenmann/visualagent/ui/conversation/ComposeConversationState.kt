@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.ui.conversation
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -31,7 +33,24 @@ internal class ConversationUiState(
 ) {
     var history: List<Message> by mutableStateOf(initialHistory.distinctPersistedMessages())
         private set
-    var input by mutableStateOf("")
+    val inputField = TextFieldState()
+    private var handledDraft = ""
+    var input: String
+        get() = inputField.text.toString()
+        set(value) {
+            handledDraft = value
+            if (value == input) return
+            inputField.setTextAndPlaceCursorAtEnd(value)
+        }
+
+    /** Reports the current user edit once, including when a composer action runs before its observer. */
+    fun consumeDraftEdit(): String? {
+        val draft = input
+        if (draft == handledDraft) return null
+        handledDraft = draft
+        return draft
+    }
+
     var status by mutableStateOf("Ready")
     var sending by mutableStateOf(false)
     var editingId: String? by mutableStateOf(null)
@@ -91,6 +110,14 @@ internal class ConversationUiState(
         historyGeneration++
         isLoadingOlder = false
         return ConversationHistoryRequest(historyGeneration, 0)
+    }
+
+    /** Restores the initial snapshot unless a newer history operation has taken ownership. */
+    fun applyInitialHistory(
+        request: ConversationHistoryRequest,
+        messages: List<Message>,
+    ) {
+        if (request.generation == historyGeneration) replaceHistory(messages)
     }
 
     fun applyLatest(

@@ -50,9 +50,10 @@ Destructive UI actions are deliberate and stay inside the Visual Agent workspace
 - Confirm and cancel actions use visible, descriptive text labels.
 - Cancelling a destructive action does not mutate persisted state.
 - Every internal modal uses the common title bar, independently scrollable body, and fixed,
-  right-aligned action footer so that actions remain available for long content.
-- A modal grows with its content until it reaches 80% of the window height; additional content
-  scrolls without moving its footer actions.
+  right-aligned action footer so that actions remain available for long content. Footer actions wrap
+  at narrow widths and scroll separately if they would take up too much of a short dialog.
+- A modal normally grows up to 80% of the available height. In short windows it uses more of the
+  available height so the body remains usable. Overflowing body content shows a scrollbar.
 - All dialog variants use the same upward entry and scale-down exit transition.
 
 The [terminal access confirmation](uc_0000021_execute_terminal_tool.md) reuses the same modal host and scrollable body in Settings and onboarding.

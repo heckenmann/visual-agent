@@ -5,16 +5,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -45,6 +43,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -67,12 +66,12 @@ internal fun ComposeCommandPaletteHost(
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
-    Box(
+    BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxSize()
                 .background(scheme.scrim.copy(alpha = 0xB8 / 255f))
-                .padding(24.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .onPreviewKeyEvent { event ->
                     when {
                         event.type == KeyEventType.KeyDown && event.key == Key.Escape -> {
@@ -92,17 +91,21 @@ internal fun ComposeCommandPaletteHost(
                 .focusable(),
         contentAlignment = Alignment.TopCenter,
     ) {
+        val compact = maxHeight < 420.dp
         Card(
             modifier =
                 Modifier
                     .widthIn(min = 420.dp, max = 680.dp)
-                    .padding(top = 72.dp)
+                    .padding(top = if (compact) 4.dp else 64.dp)
                     .border(1.dp, scheme.tertiary.copy(alpha = 0x66 / 255f), RoundedCornerShape(24.dp)),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh),
             elevation = CardDefaults.cardElevation(defaultElevation = 16.dp),
         ) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                modifier = Modifier.padding(if (compact) 12.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(imageVector = Icons.Filled.Search, contentDescription = null, tint = scheme.tertiary)
                     Text(
@@ -121,11 +124,9 @@ internal fun ComposeCommandPaletteHost(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
+                ScrollableColumn(
+                    scrollbarLabel = "Command results scrollbar",
+                    modifier = Modifier.weight(1f, fill = false),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (matches.isEmpty()) {

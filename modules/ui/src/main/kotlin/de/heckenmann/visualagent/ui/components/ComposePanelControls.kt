@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -197,15 +198,18 @@ internal fun PanelDropdownField(
                     .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)
                     .fillMaxWidth(),
         )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.label) },
-                    onClick = {
-                        onSelected(option.value)
-                        expanded = false
-                    },
-                )
+        val menuScroll = rememberScrollState()
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, scrollState = menuScroll) {
+            ScrollableMenuContent(menuScroll, "$label options scrollbar") {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option.label) },
+                        onClick = {
+                            onSelected(option.value)
+                            expanded = false
+                        },
+                    )
+                }
             }
         }
     }

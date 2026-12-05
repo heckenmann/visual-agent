@@ -1,9 +1,12 @@
 package de.heckenmann.visualagent.ui.files
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
@@ -11,6 +14,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,7 +24,10 @@ import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.WorkspaceDownload
 import de.heckenmann.visualagent.protocol.WorkspaceDownloadState
 import de.heckenmann.visualagent.ui.components.ActionIconButton
+import de.heckenmann.visualagent.ui.components.HorizontalScrollViewport
 import de.heckenmann.visualagent.ui.components.PanelContentCard
+import de.heckenmann.visualagent.ui.components.PanelDropdownField
+import de.heckenmann.visualagent.ui.components.PanelSelectOption
 
 /** Renders clickable workspace breadcrumbs. */
 @Composable
@@ -29,15 +36,50 @@ internal fun WorkspaceBreadcrumbs(
     onNavigate: (String) -> Unit,
 ) {
     val segments = directory.trim('/').split('/').filter(String::isNotBlank)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { onNavigate("") }) { Text("Workspace") }
-        var path = ""
-        segments.forEach { segment ->
-            path = if (path.isBlank()) segment else "$path/$segment"
-            Text("/")
-            val target = path
-            TextButton(onClick = { onNavigate(target) }) { Text(segment) }
+    val scroll = rememberScrollState()
+    HorizontalScrollViewport(scroll, "Workspace path scrollbar") {
+        Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { onNavigate("") }) { Text("Workspace") }
+            var path = ""
+            segments.forEach { segment ->
+                path = if (path.isBlank()) segment else "$path/$segment"
+                Text("/")
+                val target = path
+                TextButton(onClick = { onNavigate(target) }) { Text(segment) }
+            }
         }
+    }
+}
+
+/** Keeps both file filters usable when the browser is narrowed. */
+@Composable
+internal fun WorkspaceFileFilters(
+    query: String,
+    typeFilter: String,
+    compact: Boolean,
+    onQueryChange: (String) -> Unit,
+    onTypeChange: (String) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = { Text("Search files") },
+            singleLine = true,
+            modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f),
+        )
+        PanelDropdownField(
+            label = "Type",
+            selectedValue = typeFilter,
+            options =
+                listOf(
+                    PanelSelectOption(ALL_FILE_TYPES, "All files"),
+                    PanelSelectOption(CANVAS_FILE_TYPE, "Canvas"),
+                    PanelSelectOption(OTHER_FILE_TYPE, "Other"),
+                ),
+            onSelected = onTypeChange,
+            modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(0.55f),
+        )
     }
 }
 

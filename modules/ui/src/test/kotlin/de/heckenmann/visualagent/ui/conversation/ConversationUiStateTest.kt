@@ -1,27 +1,40 @@
-@file:Suppress("ktlint:standard:no-wildcard-imports")
-
 package de.heckenmann.visualagent.ui.conversation
 
-import de.heckenmann.visualagent.ui.agents.*
-import de.heckenmann.visualagent.ui.application.*
-import de.heckenmann.visualagent.ui.canvas.*
-import de.heckenmann.visualagent.ui.components.*
-import de.heckenmann.visualagent.ui.conversation.*
-import de.heckenmann.visualagent.ui.files.*
-import de.heckenmann.visualagent.ui.modal.*
-import de.heckenmann.visualagent.ui.settings.*
-import de.heckenmann.visualagent.ui.status.*
-import de.heckenmann.visualagent.ui.todo.*
-import de.heckenmann.visualagent.ui.workspace.*
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import de.heckenmann.visualagent.protocol.ConversationHistoryPage as ConversationHistoryPage
 import de.heckenmann.visualagent.protocol.ConversationMessage as Message
 
 class ConversationUiStateTest {
+    @Test
+    fun `user edits are consumed once and programmatic replacements are already handled`() {
+        val state = ConversationUiState(emptyList())
+        state.input = "Refined draft"
+
+        assertNull(state.consumeDraftEdit())
+        state.inputField.setTextAndPlaceCursorAtEnd("Edited draft")
+        assertEquals("Edited draft", state.consumeDraftEdit())
+        assertNull(state.consumeDraftEdit())
+        state.inputField.setTextAndPlaceCursorAtEnd("Refined draft")
+        assertEquals("Refined draft", state.consumeDraftEdit())
+    }
+
+    @Test
+    fun `a pending initial load cannot restore history after a reset`() {
+        val state = ConversationUiState(emptyList())
+        val initialRequest = state.beginLatestRequest()
+
+        state.resetHistory(emptyList())
+        state.applyInitialHistory(initialRequest, listOf(message("before-clear")))
+
+        assertTrue(state.history.isEmpty())
+    }
+
     @Test
     fun `latest generation rejects an older page already in flight`() {
         val state = ConversationUiState(listOf(message("recent-1")))

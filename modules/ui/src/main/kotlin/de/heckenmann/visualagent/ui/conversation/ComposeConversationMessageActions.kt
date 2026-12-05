@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.mobilebytelabs.kmptoolkit.clipboard.copyToClipboard
 import de.heckenmann.visualagent.ui.components.ActionIconButton
+import de.heckenmann.visualagent.ui.components.ScrollableMenuContent
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -62,18 +64,21 @@ internal fun conversationMessageActionMenu(
                 onClick = { expanded = true },
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            conversationActionMenuItems(
-                message = message,
-                canEdit = canEdit,
-                canDelete = canDelete,
-                canRetry = canRetry,
-                onCopied = onCopied,
-                onEdit = onEdit,
-                onDelete = onDelete,
-                onRetry = onRetry,
-                dismiss = { expanded = false },
-            )
+        val menuScroll = rememberScrollState()
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, scrollState = menuScroll) {
+            ScrollableMenuContent(menuScroll, "Message actions scrollbar") {
+                conversationActionMenuItems(
+                    message = message,
+                    canEdit = canEdit,
+                    canDelete = canDelete,
+                    canRetry = canRetry,
+                    onCopied = onCopied,
+                    onEdit = onEdit,
+                    onDelete = onDelete,
+                    onRetry = onRetry,
+                    dismiss = { expanded = false },
+                )
+            }
         }
         if (showTimestamp && timestamp != null) conversationTimestampLabel(timestamp)
     }

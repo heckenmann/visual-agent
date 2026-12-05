@@ -2,13 +2,20 @@
 
 package de.heckenmann.visualagent.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
@@ -89,6 +96,45 @@ class ComposeMarkdownRenderTest {
         }
         waitForMarkdownParsing()
         composeTestRule.onNodeWithText("bold and italic").assertExists()
+    }
+
+    @Test
+    fun `a wide table can scroll to the final column in a narrow conversation`() {
+        val markdown = "| First | Second | Last |\n| --- | --- | --- |\n| Entry A | Entry B | Entry C |"
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(Modifier.size(205.dp, 280.dp)) {
+                    ComposeMarkdown(markdown)
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Entry A", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Markdown table scrollbar").assertIsDisplayed().performMouseInput {
+            moveTo(Offset(8f, center.y))
+            press()
+            moveTo(Offset(width - 4f, center.y))
+            release()
+        }
+        composeTestRule.onNodeWithText("Entry C", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the code scrollbar responds to long lines in fenced and indented blocks`() {
+        val source = mutableStateOf("Short code")
+        val prefix = mutableStateOf("    ")
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(Modifier.size(205.dp, 240.dp)) {
+                    ComposeMarkdown(prefix.value + source.value + if (prefix.value.startsWith("~~~")) "\n~~~" else "")
+                }
+            }
+        }
+        composeTestRule.onNodeWithContentDescription("Code block scrollbar").assertDoesNotExist()
+        composeTestRule.runOnIdle { source.value = "long_code_".repeat(18) }
+        composeTestRule.onNodeWithContentDescription("Code block scrollbar").assertIsDisplayed()
+        composeTestRule.runOnIdle { prefix.value = "~~~kotlin\n" }
+        composeTestRule.onNodeWithContentDescription("Code block scrollbar").assertIsDisplayed()
     }
 
     @Test

@@ -1,7 +1,7 @@
 package de.heckenmann.visualagent.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,16 +17,19 @@ internal fun settingsDraftActionRow(
     onReset: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-    ) {
-        resetActionButton(onClick = onReset, enabled = hasUnsavedChanges && !saving)
-        saveActionButton(
-            label = if (saving) "Saving..." else "Save changes",
-            onClick = onSave,
-            enabled =
-                hasUnsavedChanges && !saving && canSave,
-        )
+    ScrollableActionFooter("Settings actions scrollbar") {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            resetActionButton(onClick = onReset, enabled = hasUnsavedChanges && !saving)
+            saveActionButton(
+                label = if (saving) "Saving..." else "Save changes",
+                onClick = onSave,
+                enabled =
+                    hasUnsavedChanges && !saving && canSave,
+            )
+        }
     }
 }

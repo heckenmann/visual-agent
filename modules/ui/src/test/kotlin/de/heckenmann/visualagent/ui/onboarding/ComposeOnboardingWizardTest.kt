@@ -1,5 +1,6 @@
 package de.heckenmann.visualagent.ui.onboarding
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -7,21 +8,26 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ProviderModel
+import de.heckenmann.visualagent.ui.CompletionIdlingResource
 import de.heckenmann.visualagent.ui.awaitCompletion
 import org.junit.Rule
 import org.junit.Test
@@ -73,9 +79,8 @@ class ComposeOnboardingWizardTest {
         }
         composeTestRule
             .onNodeWithText("Created Researcher", substring = true)
-            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
-                assertTrue(scrollBy(0f, 100f))
-            }
+            .performScrollTo()
+            .assertIsDisplayed()
         composeTestRule.onNodeWithText("Continue").assertIsDisplayed()
         composeTestRule.onNodeWithText("Continue").performClick()
         composeTestRule.onNodeWithText("Terminal Access").assertExists()
@@ -174,11 +179,13 @@ class ComposeOnboardingWizardTest {
                             error = "The server could not validate this model. Select another model or retry.",
                             onSelect = { selection.value = it },
                             onRefresh = {},
+                            listHeight = 120.dp,
                         )
                     }
                 }
             }
         }
+        composeTestRule.onNodeWithContentDescription("Models scrollbar").assertIsDisplayed()
         composeTestRule.onNode(hasScrollToIndexAction()).performScrollToIndex(models.lastIndex)
         composeTestRule
             .onNodeWithText(models.last().name)
@@ -187,10 +194,57 @@ class ComposeOnboardingWizardTest {
             .assertIsSelected()
         composeTestRule.onNodeWithText("Search models").performTextReplacement("no matching model")
         composeTestRule.onNodeWithText("No models match your search.").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Models scrollbar").assertDoesNotExist()
         composeTestRule.onNodeWithText("Selected model: ${models.last().name}").assertIsDisplayed()
         composeTestRule.onNodeWithText("Search models").performTextReplacement("LONG-MODEL")
         composeTestRule.onNodeWithText(models.last().name).assertIsDisplayed().assertIsSelected()
         composeTestRule.onNodeWithText("Refresh models").assertIsDisplayed()
         composeTestRule.onNodeWithText("The server could not validate", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `short wizard scrolls to provider credentials without moving the navigation`() {
+        val onboarding = TestOnboardingPort()
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale = 1.4f)) {
+                MaterialTheme {
+                    Box(Modifier.size(340.dp, 350.dp)) {
+                        ComposeOnboardingWizard(onboarding, automatic = false, onFinished = {})
+                    }
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Continue").performClick()
+        composeTestRule.onNodeWithText("Add provider").performScrollTo().performClick()
+        val credentials = composeTestRule.onNodeWithText("API key (optional)")
+        composeTestRule.onNodeWithContentDescription("Onboarding step scrollbar").assertIsDisplayed()
+        credentials.assertIsNotDisplayed().performScrollTo().assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("Back to providers")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        composeTestRule.onNodeWithText("Add provider").assertExists()
+        composeTestRule.onNodeWithText("Continue").assertIsDisplayed()
+    }
+
+    @Test
+    fun `short wizard shows a scrollable skip confirmation over the complete window`() {
+        val finished = CompletionIdlingResource("skip confirmation")
+        val onboarding = TestOnboardingPort()
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(Modifier.size(350.dp, 333.dp)) {
+                    ComposeOnboardingWizard(onboarding, automatic = true, onFinished = finished::complete)
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Skip setup").performClick()
+        composeTestRule.onNodeWithText("Skip provider setup?").assertIsDisplayed()
+        val confirm = composeTestRule.onNode(hasText("Skip setup") and hasAnyAncestor(hasTestTag("Internal modal")))
+        confirm.assertIsDisplayed()
+        composeTestRule.awaitCompletion(finished) { confirm.performClick() }
     }
 }

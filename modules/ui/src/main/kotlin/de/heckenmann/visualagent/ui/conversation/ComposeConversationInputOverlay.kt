@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.ui.conversation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -11,7 +12,7 @@ import de.heckenmann.visualagent.protocol.ConversationInputPlacement
 /** Places the translucent composer over the scrollable message history. */
 @Composable
 internal fun ConversationInputOverlay(
-    input: String,
+    input: TextFieldState,
     sending: Boolean,
     isRequestActive: Boolean,
     contextReduced: Boolean,
@@ -19,7 +20,6 @@ internal fun ConversationInputOverlay(
     interpolationBusy: Boolean = false,
     interpolating: Boolean = false,
     onInterpolate: () -> Unit = {},
-    onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
     onClear: () -> Unit,
@@ -44,7 +44,6 @@ internal fun ConversationInputOverlay(
             interpolationBusy = interpolationBusy,
             interpolating = interpolating,
             onInterpolate = onInterpolate,
-            onInputChange = onInputChange,
             onSend = onSend,
             onCancel = onCancel,
             onClear = onClear,

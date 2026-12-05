@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -35,6 +37,8 @@ import de.heckenmann.visualagent.protocol.ServerDirectoryPickerEntry
 import de.heckenmann.visualagent.ui.components.ActionIconButton
 import de.heckenmann.visualagent.ui.components.PanelContentCard
 import de.heckenmann.visualagent.ui.components.PanelInfoBox
+import de.heckenmann.visualagent.ui.components.VerticalScrollViewport
+import de.heckenmann.visualagent.ui.modal.ModalDialogLayout
 import de.heckenmann.visualagent.ui.modal.modalPrimaryButton
 import de.heckenmann.visualagent.ui.modal.modalSecondaryButton
 import kotlinx.coroutines.Dispatchers
@@ -89,66 +93,75 @@ internal fun ServerDirectoryPicker(
     }
     LaunchedEffect(directoryAccess) { load(null) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PanelInfoBox("Choose a folder owned by the application server. This never grants access to this device.")
-        ServerDirectoryLocationBar(
-            current = current,
-            canGoBack = history.isNotEmpty(),
-            onGoBack = {
-                scope.launch {
-                    val parent = history.lastOrNull()
-                    history = history.dropLast(1)
-                    load(parent)
+    ModalDialogLayout(
+        body = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PanelInfoBox("Choose a folder owned by the application server. This never grants access to this device.")
+                ServerDirectoryLocationBar(
+                    current = current,
+                    canGoBack = history.isNotEmpty(),
+                    onGoBack = {
+                        scope.launch {
+                            val parent = history.lastOrNull()
+                            history = history.dropLast(1)
+                            load(parent)
+                        }
+                    },
+                    onGoToRoots = {
+                        scope.launch {
+                            history = emptyList()
+                            load(null)
+                        }
+                    },
+                )
+                OutlinedTextField(
+                    value = filter,
+                    onValueChange = { filter = it },
+                    label = { Text("Filter folders") },
+                    leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.Search, contentDescription = null) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                val listState = rememberLazyListState()
+                VerticalScrollViewport(rememberScrollbarAdapter(listState), "Folder list scrollbar", Modifier.heightIn(max = 280.dp)) {
+                    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (loading) {
+                            item {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center,
+                                ) { CircularProgressIndicator() }
+                            }
+                        } else if (visibleEntries.isEmpty()) {
+                            item {
+                                PanelInfoBox(
+                                    if (entries.isEmpty()) "This folder has no child folders." else "No folders match the current filter.",
+                                )
+                            }
+                        } else {
+                            items(visibleEntries, key = ServerDirectoryPickerEntry::selectionId) { entry ->
+                                ServerDirectoryRow(entry, onOpen = { open(entry) })
+                            }
+                        }
+                    }
                 }
-            },
-            onGoToRoots = {
-                scope.launch {
-                    history = emptyList()
-                    load(null)
-                }
-            },
-        )
-        OutlinedTextField(
-            value = filter,
-            onValueChange = { filter = it },
-            label = { Text("Filter folders") },
-            leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.Search, contentDescription = null) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (loading) {
-                item { Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() } }
-            } else if (visibleEntries.isEmpty()) {
-                item {
-                    PanelInfoBox(
-                        if (entries.isEmpty()) "This folder has no child folders." else "No folders match the current filter.",
-                    )
-                }
-            } else {
-                items(visibleEntries, key = ServerDirectoryPickerEntry::selectionId) { entry ->
-                    ServerDirectoryRow(entry, onOpen = { open(entry) })
+                failure?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                nextPageToken?.let { token ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        modalSecondaryButton("Load more folders", icon = Icons.Filled.ExpandMore) {
+                            scope.launch { load(current, token, append = true) }
+                        }
+                    }
                 }
             }
-        }
-        failure?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        nextPageToken?.let { token ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                modalSecondaryButton("Load more folders", icon = Icons.Filled.ExpandMore) {
-                    scope.launch { load(current, token, append = true) }
-                }
-            }
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        },
+        footer = {
             modalSecondaryButton("Cancel", onClick = onDismiss)
             modalPrimaryButton("Choose this folder", enabled = current != null) {
                 current?.let(onSelect)
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable

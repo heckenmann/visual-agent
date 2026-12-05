@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -59,6 +60,7 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
+import de.heckenmann.visualagent.ui.components.ScrollableMenuContent
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -162,18 +164,22 @@ internal fun ReorderableListItemScope.DraggableRailButton(
             modifier = Modifier.draggableHandle(dragGestureDetector = dragGestureDetector),
         )
     }
+    val menuScroll = rememberScrollState()
     DropdownMenu(
         expanded = menuExpanded,
         onDismissRequest = { menuExpanded = false },
         modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer),
+        scrollState = menuScroll,
     ) {
-        DropdownMenuItem(
-            text = { Text("Set width…", color = MaterialTheme.colorScheme.onSurface) },
-            onClick = {
-                menuExpanded = false
-                onRequestWidthDialog()
-            },
-        )
+        ScrollableMenuContent(menuScroll, "Panel menu scrollbar") {
+            DropdownMenuItem(
+                text = { Text("Set width…", color = MaterialTheme.colorScheme.onSurface) },
+                onClick = {
+                    menuExpanded = false
+                    onRequestWidthDialog()
+                },
+            )
+        }
     }
 }
 

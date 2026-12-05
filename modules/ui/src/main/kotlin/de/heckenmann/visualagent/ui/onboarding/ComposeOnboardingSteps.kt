@@ -1,8 +1,8 @@
 package de.heckenmann.visualagent.ui.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -17,9 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.CredentialUpdate
 import de.heckenmann.visualagent.protocol.OnboardingProviderDraft
@@ -43,7 +43,7 @@ internal fun OnboardingWelcome() {
 
 /** Renders selection and staged editing of one LLM provider profile. */
 @Composable
-internal fun ColumnScope.OnboardingProviderStep(
+internal fun OnboardingProviderStep(
     profiles: List<OnboardingProviderProfile>,
     selected: OnboardingProviderProfile?,
     customDraft: OnboardingProviderDraft?,
@@ -51,6 +51,7 @@ internal fun ColumnScope.OnboardingProviderStep(
     onSelect: (OnboardingProviderProfile) -> Unit,
     onDraftChange: (OnboardingProviderDraft) -> Unit,
     onCancelDraft: () -> Unit,
+    listHeight: Dp = 280.dp,
     authorizationControls: @Composable (OnboardingProviderDraft) -> Unit = {},
 ) {
     Text("LLM provider", style = MaterialTheme.typography.titleLarge)
@@ -64,7 +65,7 @@ internal fun ColumnScope.OnboardingProviderStep(
         loading -> Text("Loading providers from the Visual Agent server…")
         profiles.isEmpty() -> Text("No provider profile is configured on this server yet.")
         else ->
-            OnboardingChoices(profiles, selected, { it.name }, onSelect, Modifier.weight(1f, fill = false))
+            OnboardingChoices(profiles, selected, { it.name }, onSelect, listHeight, "Providers scrollbar")
     }
     OutlinedButton(
         onClick = {
@@ -148,7 +149,7 @@ private fun OnboardingHttpProviderFields(
 
 /** Renders discovery results and the selected provider model. */
 @Composable
-internal fun ColumnScope.OnboardingModelStep(
+internal fun OnboardingModelStep(
     draft: OnboardingProviderDraft?,
     models: List<ProviderModel>,
     selectedModel: ProviderModel?,
@@ -156,6 +157,7 @@ internal fun ColumnScope.OnboardingModelStep(
     error: String?,
     onSelect: (ProviderModel) -> Unit,
     onRefresh: () -> Unit,
+    listHeight: Dp = 280.dp,
 ) {
     var query by remember(draft?.id) { mutableStateOf("") }
     val filter = query.trim()
@@ -168,23 +170,26 @@ internal fun ColumnScope.OnboardingModelStep(
     if (loading) {
         Text("Discovering models…")
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text("Search models") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedButton(onClick = onRefresh) {
-                Icon(Icons.Filled.Refresh, contentDescription = null)
-                Text("Refresh models", modifier = Modifier.padding(start = 8.dp))
+        BoxWithConstraints {
+            val compact = maxWidth < 360.dp
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text("Search models") },
+                    singleLine = true,
+                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f),
+                )
+                OutlinedButton(onClick = onRefresh) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                    Text("Refresh models", modifier = Modifier.padding(start = 8.dp))
+                }
             }
         }
     }
     when {
         visibleModels.isNotEmpty() ->
-            OnboardingChoices(visibleModels, selectedModel, { it.name }, onSelect, Modifier.weight(1f, fill = false))
+            OnboardingChoices(visibleModels, selectedModel, { it.name }, onSelect, listHeight, "Models scrollbar")
         !loading && models.isNotEmpty() -> Text("No models match your search.")
         !loading && error == null -> Text("No models were found. Refresh after checking the provider.")
     }

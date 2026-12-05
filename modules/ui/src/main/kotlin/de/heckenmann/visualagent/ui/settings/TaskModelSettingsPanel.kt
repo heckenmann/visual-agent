@@ -2,11 +2,8 @@ package de.heckenmann.visualagent.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,10 +23,9 @@ import de.heckenmann.visualagent.protocol.TaskModelAssignment
 import de.heckenmann.visualagent.protocol.capabilitySupport
 import de.heckenmann.visualagent.ui.components.PanelDropdownField
 import de.heckenmann.visualagent.ui.components.PanelInfoBox
-import de.heckenmann.visualagent.ui.components.PanelScrollbarHost
 import de.heckenmann.visualagent.ui.components.PanelSection
 import de.heckenmann.visualagent.ui.components.PanelSelectOption
-import de.heckenmann.visualagent.ui.components.RegisterPanelVerticalScrollbar
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.components.settingsDraftActionRow
 import de.heckenmann.visualagent.ui.components.toUiErrorMessage
 import de.heckenmann.visualagent.ui.workspace.PanelStatus
@@ -103,26 +99,27 @@ internal fun TaskModelSettingsPanel(
     }
 
     Column(Modifier.fillMaxSize()) {
-        PanelScrollbarHost(Modifier.weight(1f).fillMaxWidth()) {
-            val scroll = rememberScrollState()
-            RegisterPanelVerticalScrollbar(scroll)
-            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PanelInfoBox(
-                    "These choices apply globally. Visual Agent automatically assigns an available capable model when none is selected. " +
-                        "Find compatible models in Settings → Providers. " +
-                        "An explicit sub-agent assignment takes precedence. Speech and image generation choices are stored for future execution support.",
-                )
-                taskModelCapabilities.forEach { capability ->
-                    TaskModelAssignmentField(
-                        capability = capability,
-                        profiles = state.profiles,
-                        assignment = state.assignments.firstOrNull { it.capability == capability },
-                        enabled = state.loaded && !state.busy,
-                    ) { assignment ->
-                        state.assignments =
-                            (state.assignments.filterNot { it.capability == capability } + listOfNotNull(assignment))
-                                .sortedBy(TaskModelAssignment::capability)
-                    }
+        ScrollableColumn(
+            "Task model settings scrollbar",
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(12.dp),
+        ) {
+            PanelInfoBox(
+                "These choices apply globally. Visual Agent automatically assigns an available capable model when none is selected. " +
+                    "Find compatible models in Settings → Providers. " +
+                    "An explicit sub-agent assignment takes precedence. Speech and image generation choices are stored for future execution support.",
+            )
+            taskModelCapabilities.forEach { capability ->
+                TaskModelAssignmentField(
+                    capability = capability,
+                    profiles = state.profiles,
+                    assignment = state.assignments.firstOrNull { it.capability == capability },
+                    enabled = state.loaded && !state.busy,
+                ) { assignment ->
+                    state.assignments =
+                        (state.assignments.filterNot { it.capability == capability } + listOfNotNull(assignment))
+                            .sortedBy(TaskModelAssignment::capability)
                 }
             }
         }

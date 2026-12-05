@@ -11,8 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.CertificateTrustPort
@@ -70,6 +72,29 @@ class ComposeCertificateManagementTest {
         compose.onNodeWithText("Remove certificate").performClick()
         waitFor("No additional certificates are trusted.")
         assertNull(port.entry.get())
+    }
+
+    @Test
+    fun `long pasted certificate scrolls inside the input while dialog actions stay reachable`() {
+        val port = TestCertificateTrustPort()
+        val modal = certificateImportModal(port) {}
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.size(420.dp, 430.dp)) {
+                    ComposeModalHost(modal, onDismiss = {})
+                }
+            }
+        }
+
+        val input = compose.onNodeWithText("Public CA certificate (PEM)")
+        input.performScrollTo().performTextReplacement(FIXTURE_PEM)
+        compose.onNodeWithContentDescription("Certificate input scrollbar").assertDoesNotExist()
+        val longPem = "-----BEGIN CERTIFICATE-----\n" + "Zml4dHVyZQ==\n".repeat(25) + "-----END CERTIFICATE-----"
+        input.performTextReplacement(longPem)
+        compose.onNodeWithContentDescription("Certificate input scrollbar", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Trust certificate").assertIsDisplayed()
+        input.performTextReplacement(FIXTURE_PEM)
+        compose.onNodeWithContentDescription("Certificate input scrollbar", useUnmergedTree = true).assertDoesNotExist()
     }
 
     private fun waitFor(label: String) {

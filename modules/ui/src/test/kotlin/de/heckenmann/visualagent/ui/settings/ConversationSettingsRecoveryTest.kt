@@ -15,16 +15,20 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ModelDetails
+import de.heckenmann.visualagent.protocol.ProtocolErrorCategory
+import de.heckenmann.visualagent.protocol.ProtocolOperationException
 import de.heckenmann.visualagent.protocol.ProviderAdapter
 import de.heckenmann.visualagent.protocol.ProviderModel
 import de.heckenmann.visualagent.protocol.ProviderPort
 import de.heckenmann.visualagent.protocol.ProviderProfile
 import de.heckenmann.visualagent.protocol.SettingsPort
 import de.heckenmann.visualagent.protocol.SettingsSnapshot
+import de.heckenmann.visualagent.protocol.UserFacingError
 import de.heckenmann.visualagent.ui.settings.forms.ConversationSettingsPage
 import io.mockk.coEvery
 import io.mockk.every
@@ -113,5 +117,27 @@ class ConversationSettingsRecoveryTest {
         compose.waitUntil { runCatching { compose.onNodeWithText("Local provider").assertExists() }.isSuccess }
         compose.onNodeWithContentDescription("Context length").assertTextContains("8192")
         verify(exactly = 2) { providers.listProviders() }
+    }
+
+    @Test
+    fun `a long catalog failure can scroll without hiding tabs or the context budget field`() {
+        every { providers.listProviders() } throws
+            ProtocolOperationException(
+                UserFacingError(ProtocolErrorCategory.PROVIDER, "Catalog unavailable", "Synthetic unavailable catalog. ".repeat(80)),
+            )
+        coEvery { settings.snapshotAsync() } returns SettingsSnapshot(providerId = "local", modelId = "model")
+        coEvery { providers.modelDetails(any(), any()) } returns ModelDetails("model", "today")
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.width(310.dp).height(290.dp)) {
+                    ConversationSettingsPage(settings, providers, {}, {})
+                }
+            }
+        }
+        compose.waitUntil { runCatching { compose.onNodeWithContentDescription("Retry loading providers").assertExists() }.isSuccess }
+        val context = compose.onNodeWithContentDescription("Context length")
+        context.performScrollTo().assertIsDisplayed().performTextReplacement("8192")
+        compose.onNodeWithText("Conversation").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Settings form scrollbar").assertIsDisplayed()
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Description
@@ -37,7 +36,9 @@ import de.heckenmann.visualagent.protocol.OpenSourceLicensePort
 import de.heckenmann.visualagent.protocol.ProjectMetadata
 import de.heckenmann.visualagent.protocol.ProjectResourceLink
 import de.heckenmann.visualagent.ui.components.ActionIconButton
+import de.heckenmann.visualagent.ui.components.HorizontalScrollViewport
 import de.heckenmann.visualagent.ui.components.NavigationTab
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceBrand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -77,17 +78,20 @@ internal fun AboutPanel(
         }
         Spacer(Modifier.height(12.dp))
         HorizontalDivider()
-        PrimaryScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
-            NavigationTab(
-                selected = selectedTab == OVERVIEW_TAB,
-                onClick = { selectedTab = OVERVIEW_TAB },
-                label = "Overview",
-            )
-            NavigationTab(
-                selected = selectedTab == LICENSES_TAB,
-                onClick = { selectedTab = LICENSES_TAB },
-                label = "Open-source licenses",
-            )
+        val tabScrollState = rememberScrollState()
+        HorizontalScrollViewport(tabScrollState, "About tabs scrollbar") {
+            PrimaryScrollableTabRow(scrollState = tabScrollState, selectedTabIndex = selectedTab, edgePadding = 0.dp) {
+                NavigationTab(
+                    selected = selectedTab == OVERVIEW_TAB,
+                    onClick = { selectedTab = OVERVIEW_TAB },
+                    label = "Overview",
+                )
+                NavigationTab(
+                    selected = selectedTab == LICENSES_TAB,
+                    onClick = { selectedTab = LICENSES_TAB },
+                    label = "Open-source licenses",
+                )
+            }
         }
         Box(Modifier.weight(1f)) {
             when (selectedTab) {
@@ -117,8 +121,9 @@ private fun ProjectOverview(
     onViewLicense: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 12.dp),
+    ScrollableColumn(
+        "About overview scrollbar",
+        Modifier.fillMaxSize().padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(ProjectMetadata.DESCRIPTION, style = MaterialTheme.typography.bodyMedium)

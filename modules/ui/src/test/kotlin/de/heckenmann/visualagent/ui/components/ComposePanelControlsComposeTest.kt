@@ -5,9 +5,12 @@ package de.heckenmann.visualagent.ui.components
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
@@ -21,6 +24,7 @@ import de.heckenmann.visualagent.ui.todo.*
 import de.heckenmann.visualagent.ui.workspace.*
 import org.junit.Rule
 import org.junit.Test
+import kotlin.test.assertEquals
 
 /**
  * Compose tests for the reusable panel control primitives.
@@ -66,5 +70,27 @@ class ComposePanelControlsComposeTest {
         }
         composeTestRule.onNodeWithText("Pick").assertExists()
         composeTestRule.onNodeWithText("Beta").assertExists()
+    }
+
+    @Test
+    fun `overflowing dropdown keeps its scrollbar visible when scrolled to the last option`() {
+        var selected: String? = null
+        composeTestRule.setContent {
+            MaterialTheme {
+                PanelDropdownField(
+                    label = "Pick",
+                    selectedValue = "0",
+                    options = List(48) { PanelSelectOption(it.toString(), "Option $it") },
+                    onSelected = { selected = it },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Pick").performClick()
+        composeTestRule.onNodeWithContentDescription("Pick options scrollbar").assertIsDisplayed()
+        val last = composeTestRule.onNodeWithText("Option 47").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Pick options scrollbar").assertIsDisplayed()
+        last.performClick()
+        assertEquals("47", selected)
     }
 }

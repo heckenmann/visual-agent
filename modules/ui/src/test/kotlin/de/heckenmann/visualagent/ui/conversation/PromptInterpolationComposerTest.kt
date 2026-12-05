@@ -1,5 +1,10 @@
 package de.heckenmann.visualagent.ui.conversation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -14,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ConversationInputPlacement
 import org.junit.Rule
 import org.junit.Test
@@ -31,6 +37,38 @@ class PromptInterpolationComposerTest {
     @Test
     fun `fixed composer animates and can cancel interpolation`() = exercise(true)
 
+    @Test
+    fun `wrapped draft exposes a scrollbar only while the text overflows`() {
+        val width = mutableStateOf(520.dp)
+        val state = TextFieldState("Short draft")
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.size(width.value, 330.dp)) {
+                    ConversationInputCard(
+                        input = state,
+                        sending = false,
+                        onSend = {},
+                        onCancel = {},
+                        onClear = {},
+                        inputPlacement = ConversationInputPlacement.FIXED,
+                        onInputPlacementChange = {},
+                        inputFocusRequester = FocusRequester(),
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithContentDescription("Draft scrollbar").assertDoesNotExist()
+        compose.runOnIdle {
+            width.value = 230.dp
+            state.setTextAndPlaceCursorAtEnd("Draft text wraps at the viewport edge. ".repeat(18))
+        }
+        compose.onNodeWithContentDescription("Draft scrollbar").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Send message").assertIsDisplayed()
+        compose.runOnIdle { state.setTextAndPlaceCursorAtEnd("Short again") }
+        compose.onNodeWithContentDescription("Draft scrollbar").assertDoesNotExist()
+    }
+
     private fun exercise(fixed: Boolean) {
         val active = mutableStateOf(false)
         var requests = 0
@@ -39,7 +77,7 @@ class PromptInterpolationComposerTest {
             MaterialTheme {
                 if (fixed) {
                     ConversationInputOverlay(
-                        input = "draft",
+                        input = rememberTextFieldState("draft"),
                         sending = false,
                         isRequestActive = false,
                         contextReduced = false,
@@ -49,7 +87,6 @@ class PromptInterpolationComposerTest {
                             requests++
                             active.value = true
                         },
-                        onInputChange = {},
                         onSend = {},
                         onCancel = { active.value = false },
                         onClear = {},
@@ -64,7 +101,7 @@ class PromptInterpolationComposerTest {
                     )
                 } else {
                     ConversationInputCard(
-                        input = "draft",
+                        input = rememberTextFieldState("draft"),
                         sending = false,
                         isRequestActive = false,
                         contextReduced = false,
@@ -74,7 +111,6 @@ class PromptInterpolationComposerTest {
                             requests++
                             active.value = true
                         },
-                        onInputChange = {},
                         onSend = {},
                         onCancel = { active.value = false },
                         onClear = {},

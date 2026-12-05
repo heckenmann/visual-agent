@@ -2,12 +2,17 @@ package de.heckenmann.visualagent.ui.settings.certificates
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,6 +31,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.CertificateTrustPort
 import de.heckenmann.visualagent.protocol.TrustedCertificate
+import de.heckenmann.visualagent.ui.components.TextFieldScrollbar
+import de.heckenmann.visualagent.ui.components.VerticalScrollViewport
 import de.heckenmann.visualagent.ui.components.toUiErrorMessage
 import de.heckenmann.visualagent.ui.modal.ComposeConfirmationModal
 import de.heckenmann.visualagent.ui.modal.ComposeContentModal
@@ -63,57 +70,69 @@ internal fun CertificatesPanel(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Trusted certificates", style = MaterialTheme.typography.titleLarge)
-        Text("Changes apply to the connected Visual Agent server. System trust roots and server identity keys are managed separately.")
-        Text("Provider requests use the updated trust store on retry. Restart the server to reload clients that keep TLS connections open.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = !removing, onClick = {
-                modals.request(
-                    certificateImportModal(certificates) {
-                        status = "CA certificate imported."
-                        revision++
-                    },
-                )
-            }) { Text("Import CA certificate") }
-            OutlinedButton(onClick = { revision++ }) { Text("Refresh certificates") }
-        }
-        listError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        status?.let { Text(it) }
-        when {
-            entries == null && listError == null -> Text("Loading trusted certificates…")
-            entries?.isEmpty() == true -> Text("No additional certificates are trusted.")
-        }
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(entries.orEmpty(), key = TrustedCertificate::alias) { certificate ->
-                Text(certificate.endpoint ?: certificate.alias, style = MaterialTheme.typography.titleMedium)
-                Text(certificate.subject)
-                Text(certificate.endpoint?.let { "Server certificate for $it" } ?: "CA certificate")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { modals.request(certificateDetailsModal(certificate)) }) { Text("Inspect") }
-                    OutlinedButton(onClick = { modals.request(certificateExportModal(certificates, certificate)) }) { Text("Export") }
-                    OutlinedButton(
-                        enabled = !removing,
-                        onClick = {
-                            modals.request(
-                                removeCertificateModal(certificate) {
-                                    scope.launch {
-                                        removing = true
-                                        certificateRequest { certificates.removeCertificate(certificate.alias, certificate.sha256) }
-                                            .onSuccess { removed ->
-                                                status =
-                                                    if (removed) {
-                                                        "Certificate removed."
-                                                    } else {
-                                                        "The certificate was removed or changed. Review the current trust store."
-                                                    }
-                                            }.onFailure { status = it.toUiErrorMessage() }
+        val state = rememberLazyListState()
+        VerticalScrollViewport(rememberScrollbarAdapter(state), "Certificates scrollbar") {
+            LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Trusted certificates", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Changes apply to the connected Visual Agent server. System trust roots and server identity keys are managed separately.",
+                        )
+                        Text(
+                            "Provider requests use the updated trust store on retry. Restart the server to reload clients that keep TLS connections open.",
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(enabled = !removing, onClick = {
+                                modals.request(
+                                    certificateImportModal(certificates) {
+                                        status = "CA certificate imported."
                                         revision++
-                                        removing = false
-                                    }
-                                },
-                            )
-                        },
-                    ) { Text("Remove") }
+                                    },
+                                )
+                            }) { Text("Import CA certificate") }
+                            OutlinedButton(onClick = { revision++ }) { Text("Refresh certificates") }
+                        }
+                        listError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        status?.let { Text(it) }
+                        when {
+                            entries == null && listError == null -> Text("Loading trusted certificates…")
+                            entries?.isEmpty() == true -> Text("No additional certificates are trusted.")
+                        }
+                    }
+                }
+
+                items(entries.orEmpty(), key = TrustedCertificate::alias) { certificate ->
+                    Text(certificate.endpoint ?: certificate.alias, style = MaterialTheme.typography.titleMedium)
+                    Text(certificate.subject)
+                    Text(certificate.endpoint?.let { "Server certificate for $it" } ?: "CA certificate")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { modals.request(certificateDetailsModal(certificate)) }) { Text("Inspect") }
+                        OutlinedButton(onClick = { modals.request(certificateExportModal(certificates, certificate)) }) { Text("Export") }
+                        OutlinedButton(
+                            enabled = !removing,
+                            onClick = {
+                                modals.request(
+                                    removeCertificateModal(certificate) {
+                                        scope.launch {
+                                            removing = true
+                                            certificateRequest { certificates.removeCertificate(certificate.alias, certificate.sha256) }
+                                                .onSuccess { removed ->
+                                                    status =
+                                                        if (removed) {
+                                                            "Certificate removed."
+                                                        } else {
+                                                            "The certificate was removed or changed. Review the current trust store."
+                                                        }
+                                                }.onFailure { status = it.toUiErrorMessage() }
+                                            revision++
+                                            removing = false
+                                        }
+                                    },
+                                )
+                            },
+                        ) { Text("Remove") }
+                    }
                 }
             }
         }
@@ -192,15 +211,16 @@ private fun CertificateExportDialog(
         body = {
             Text("Export the public certificate for ${certificate.endpoint ?: certificate.alias} as a PEM file.")
             pem?.let { publicPem ->
+                val pemScroll = rememberScrollState()
                 OutlinedTextField(
-                    value = publicPem,
-                    onValueChange = {},
+                    state = remember(publicPem) { TextFieldState(publicPem) },
+                    scrollState = pemScroll,
                     readOnly = true,
                     label = { Text("PEM certificate") },
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     modifier = Modifier.fillMaxWidth(),
-                    minLines = 4,
-                    maxLines = 12,
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 4, maxHeightInLines = 12),
+                    trailingIcon = { TextFieldScrollbar(pemScroll, "Certificate preview scrollbar") },
                 )
             }
             status?.let { Text(it) }

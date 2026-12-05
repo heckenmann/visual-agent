@@ -20,6 +20,8 @@ internal class PromptInterpolationController(
     private val replaceInput: (String) -> Unit,
     private val send: (String) -> Unit,
     private val onStatus: (String) -> Unit,
+    private val consumeDraftEdit: () -> String? = { null },
+    private val onDraftEdited: (String) -> Unit = {},
 ) {
     private val mutableBusy = MutableStateFlow(false)
 
@@ -62,6 +64,13 @@ internal class PromptInterpolationController(
         preparedText = null
     }
 
+    /** Processes the latest edit once, even when a composer action precedes the snapshot observer. */
+    fun synchronizeDraft() {
+        val draft = consumeDraftEdit() ?: return
+        edited()
+        onDraftEdited(draft)
+    }
+
     /** Rewrites without sending, leaving the result available for review. */
     fun manual() = start(automatic = false)
 
@@ -82,6 +91,7 @@ internal class PromptInterpolationController(
     }
 
     private fun start(automatic: Boolean) {
+        synchronizeDraft()
         if (mutableBusy.value) return
         val original = input()
         if (original.isBlank()) return

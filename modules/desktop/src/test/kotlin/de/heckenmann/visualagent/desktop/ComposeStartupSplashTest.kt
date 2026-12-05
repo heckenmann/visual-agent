@@ -1,15 +1,22 @@
 package de.heckenmann.visualagent.desktop
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.application.StartupStatus
 import org.junit.Rule
 import org.junit.Test
+import kotlin.test.assertEquals
 
 /** Verifies that startup failures and progress states are visible in the desktop splash. */
 class ComposeStartupSplashTest {
@@ -140,5 +147,29 @@ class ComposeStartupSplashTest {
         composeTestRule.runOnIdle { kotlin.test.assertFalse(started) }
         composeTestRule.onNodeWithContentDescription("Local Visual Agent server").performClick()
         composeTestRule.runOnIdle { kotlin.test.assertTrue(started) }
+    }
+
+    @Test
+    fun `compact bookmark list scrolls to the final server while add stays visible`() {
+        var edited: DesktopServerBookmark? = null
+        val bookmarks = List(20) { index -> DesktopServerBookmark("server-$index", "Server $index", "grpcs://server.example:7443") }
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(Modifier.size(360.dp, 245.dp)) {
+                    ComposeStartupServerBookmarks(
+                        DesktopServerBookmarkLoadResult.Loaded(DesktopServerBookmarkState(visualAgentServerBookmarks = bookmarks)),
+                        onStartLocal = {},
+                        onCreateServer = {},
+                        onEditServer = { edited = it },
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Server list scrollbar").assertIsDisplayed()
+        composeTestRule.onNode(hasScrollToIndexAction()).performScrollToIndex(bookmarks.size + 1)
+        composeTestRule.onNodeWithText(bookmarks.last().name).assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Add server").assertIsDisplayed()
+        assertEquals(bookmarks.last(), edited)
     }
 }

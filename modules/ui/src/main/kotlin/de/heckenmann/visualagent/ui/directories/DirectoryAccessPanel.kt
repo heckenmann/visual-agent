@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.ui.directories
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import de.heckenmann.visualagent.ui.components.ActionIconButton
 import de.heckenmann.visualagent.ui.components.PanelContentCard
 import de.heckenmann.visualagent.ui.components.PanelInfoBox
 import de.heckenmann.visualagent.ui.components.PanelSection
+import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.modal.ComposeConfirmationModal
 import de.heckenmann.visualagent.ui.modal.ComposeContentModal
 import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
@@ -74,7 +76,7 @@ fun DirectoryAccessPanel(
         Unit
     }
     LaunchedEffect(directoryAccess) { refresh() }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    ScrollableColumn("Directory access scrollbar", verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PanelSection("Grant directory access") {
             PanelInfoBox(
                 "Choose where the directory is located. The filesystem owner validates every later operation.",
@@ -234,7 +236,7 @@ private fun GrantRow(
         OutlinedTextField(name, { name = it }, label = { Text("Display name") }, modifier = Modifier.fillMaxWidth())
         Text("Access mode", style = MaterialTheme.typography.labelLarge)
         DirectoryAccessModeSelector(mode, onModeChange = { mode = it })
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {

@@ -1,6 +1,7 @@
 package de.heckenmann.visualagent.ui.onboarding
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -30,12 +31,11 @@ class ComposeOnboardingAgentStepTest {
                 Column {
                     OnboardingAgentStep(
                         agents = emptyList(),
-                        description = DEFAULT_RESEARCHER_REQUEST,
+                        description = rememberTextFieldState(DEFAULT_RESEARCHER_REQUEST),
                         creating = false,
                         resultMessage = null,
                         error = null,
                         availability = availability,
-                        onDescriptionChange = {},
                         onCreate = {},
                         onSelectModel = { selectedAnotherModel = true },
                     )
@@ -57,12 +57,11 @@ class ComposeOnboardingAgentStepTest {
                 Column {
                     OnboardingAgentStep(
                         agents = emptyList(),
-                        description = DEFAULT_RESEARCHER_REQUEST,
+                        description = rememberTextFieldState(DEFAULT_RESEARCHER_REQUEST),
                         creating = false,
                         resultMessage = "Here are some suggestions.",
                         error = error,
                         availability = OnboardingAgentCreationAvailability(available = true),
-                        onDescriptionChange = {},
                         onCreate = {},
                         onSelectModel = {},
                     )
