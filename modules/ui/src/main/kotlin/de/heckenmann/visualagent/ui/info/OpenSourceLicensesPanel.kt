@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
@@ -96,6 +97,8 @@ internal fun OpenSourceLicensesContent(
             },
         )
     val selected = matchingDocuments.firstOrNull { it.path == selectedPath } ?: matchingDocuments.firstOrNull()
+    val listState = rememberLazyListState()
+    val documentScroll = rememberScrollState()
     val list: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
             OutlinedTextField(
@@ -111,7 +114,6 @@ internal fun OpenSourceLicensesContent(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            val listState = rememberLazyListState()
             VerticalScrollViewport(rememberScrollbarAdapter(listState), "License list scrollbar", Modifier.fillMaxSize()) {
                 LazyColumn(Modifier.fillMaxSize(), state = listState) {
                     items(matchingDocuments, key = { it.path }) { document ->
@@ -161,7 +163,7 @@ internal fun OpenSourceLicensesContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                    ScrollableColumn("License text scrollbar", Modifier.weight(1f)) {
+                    ScrollableColumn("License text scrollbar", Modifier.weight(1f), scrollState = documentScroll) {
                         SelectionContainer {
                             Text(
                                 selected.text,
