@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Recover a published release only from a fully verified tag-push workflow run.
+# Recover missing assets on a published release from a verified tag-push run.
+# The run must have failed only at attachment after its required jobs passed.
 set -euo pipefail
 
 source_run_id="${SOURCE_RUN_ID:?Expected the completed release workflow run ID}"
@@ -101,38 +102,6 @@ jq -e --arg tag "$RELEASE_TAG" --argjson prerelease "$prerelease" \
   exit 1
 }
 
-remote_assets="$(gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets?per_page=100")"
-missing=()
-placeholders=()
-while IFS= read -r file; do
-  name="$(basename "$file")"
-  records="$(jq -c --arg name "$name" '[.[][] | select(.name == $name)]' <<< "$remote_assets")"
-  count="$(jq length <<< "$records")"
-  if [[ "$count" == 0 ]]; then
-    missing+=("$file")
-    continue
-  fi
-  [[ "$count" == 1 ]] || { echo "Duplicate published asset: $name" >&2; exit 1; }
-  if id="$(jq -er '.[0] | select(.state == "starter" and .size == 0) | .id' <<< "$records")"; then
-    placeholders+=("$id")
-    missing+=("$file")
-    continue
-  fi
-  size="$(stat -c '%s' "$file")"
-  digest="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
-  jq -e --argjson size "$size" --arg digest "$digest" \
-    '.[0].state == "uploaded" and .[0].size == $size and .[0].digest == $digest' <<< "$records" >/dev/null || {
-    echo "Published asset differs from this verified build; refusing to replace it: $name" >&2
-    exit 1
-  }
-done < <(find "$assets_dir" -maxdepth 1 -type f -print | sort)
-
-if ((${#missing[@]})); then
-  check_tag
-  for id in "${placeholders[@]}"; do
-    gh api -X DELETE "repos/$GH_REPO/releases/assets/$id"
-  done
-  gh release upload "$RELEASE_TAG" "${missing[@]}" --repo "$GH_REPO"
-fi
-gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets?per_page=100" | bash scripts/release-tools.sh verify-assets --assets "$assets_dir" --uploaded
+source scripts/upload-missing-release-assets.sh
+upload_missing_release_assets "$assets_dir" "$release_id" check_tag "$(jq -r '.immutable // false' <<< "$release")"
 printf 'Published release %s has all twelve verified assets.\n' "$RELEASE_TAG"

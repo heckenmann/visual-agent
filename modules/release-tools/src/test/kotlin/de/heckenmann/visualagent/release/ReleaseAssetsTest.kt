@@ -88,7 +88,7 @@ class ReleaseAssetsTest {
     fun `draft attachment verifies before upload and never publishes`() {
         val repository = Path.of(System.getProperty("release.tools.repository"))
         val script = Files.readString(repository.resolve("scripts/attach-release-draft.sh"))
-        assertTrue(script.indexOf("scripts/release-tools.sh verify-assets") < script.indexOf("gh release upload"))
+        assertTrue(script.indexOf("scripts/release-tools.sh verify-assets") < script.indexOf("upload_missing_release_assets \""))
         assertTrue(script.contains("--draft"))
         assertTrue(!script.contains("draft=false"))
         assertTrue(!script.contains("release-approvals.json"))

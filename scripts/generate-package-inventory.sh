@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Write an inventory of packaged files and list embedded native libraries,
+# fonts, and license notices found inside the package's JARs.
 set -euo pipefail
 
 package_root="${1:?package root is required}"

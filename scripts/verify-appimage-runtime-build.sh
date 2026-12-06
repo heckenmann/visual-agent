@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Rebuild the checksum-pinned AppImage runtime in Docker and verify that it is
+# a static x86-64 executable with the expected help and version output.
 
 set -euo pipefail
 

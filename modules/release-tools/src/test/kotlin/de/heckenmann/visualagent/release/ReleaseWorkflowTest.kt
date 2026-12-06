@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.release
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.DisabledOnOs
@@ -89,7 +91,7 @@ class ReleaseWorkflowTest {
         }
         val log = fixture.log()
         assertEquals(1, Regex("release create").findAll(log).count())
-        assertEquals(2, Regex("release upload").findAll(log).count())
+        assertEquals(1, Regex("release upload").findAll(log).count())
         ReleaseAssets.requiredNames.forEach { assertTrue(log.contains(fixture.assets.resolve(it).toString())) }
         assertTrue(log.contains("--draft --prerelease=false"))
         assertTrue(log.contains("--title v1.2.3 --generate-notes"))
@@ -106,19 +108,50 @@ class ReleaseWorkflowTest {
     }
 
     @Test
-    fun `existing draft title changes without replacing notes`() {
-        val result = fixture.run(overrides = arrayOf("EXISTING" to "draft", "RELEASE_TITLE" to "Visual Agent v1.2.3"))
-        assertEquals(0, result.first, result.second)
-        assertTrue(fixture.log().contains("api --method PATCH repos/owner/repo/releases/7 -f name=v1.2.3 --silent"))
-        assertFalse(fixture.log().contains("body="))
-        assertFalse(fixture.log().contains("release create"))
+    fun `published stable releases and prereleases get verified files without metadata changes`() {
+        for ((tag, preview) in listOf("v1.2.3" to "false", "v1.2.3-beta.1" to "true")) {
+            val result =
+                fixture.run(
+                    overrides = arrayOf("EXISTING" to "published", "RELEASE_TAG" to tag, "PREVIEW" to preview),
+                )
+            assertEquals(0, result.first, result.second)
+        }
+        assertEquals(1, Regex("release upload").findAll(fixture.log()).count())
+        for (forbidden in listOf("release create", "release edit", "PATCH", "--clobber")) {
+            assertFalse(fixture.log().contains(forbidden))
+        }
     }
 
     @Test
-    fun `published release and API failures prevent writes`() {
-        for (existing in listOf("published", "error")) {
-            assertTrue(fixture.run(overrides = arrayOf("EXISTING" to existing)).first != 0)
-        }
+    fun `publication racing draft creation reuses the release`() {
+        val result = fixture.run(overrides = arrayOf("PUBLISH_DURING_CREATE" to "true"))
+        assertEquals(0, result.first, result.second)
+        assertTrue(fixture.log().contains("release upload v1.2.3"))
+        assertFalse(fixture.log().contains("--clobber"))
+    }
+
+    @Test
+    fun `published retry uploads missing files only`() {
+        val name = "visual-agent-windows.msi"
+        val existing = Files.readString(root.resolve("uploaded.json"))
+        val partial =
+            Json
+                .parseToJsonElement(existing)
+                .jsonArray
+                .first()
+                .jsonArray
+                .first { it.toString().contains(name) }
+        val result = fixture.run(overrides = arrayOf("EXISTING" to "published", "INITIAL_ASSETS" to "[[$partial]]"))
+        assertEquals(0, result.first, result.second)
+        val upload = fixture.log().lineSequence().single { it.startsWith("release upload ") }
+        assertFalse(upload.contains(name))
+        assertTrue(upload.contains(".deb"))
+    }
+
+    @Test
+    fun `immutable incomplete releases and API errors prevent writes`() {
+        assertTrue(fixture.run(overrides = arrayOf("EXISTING" to "published", "IMMUTABLE" to "true")).first != 0)
+        assertTrue(fixture.run(overrides = arrayOf("EXISTING" to "error")).first != 0)
         assertFalse(fixture.log().contains("release upload"))
         assertFalse(fixture.log().contains("release create"))
     }
