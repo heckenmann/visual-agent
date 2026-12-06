@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -272,7 +271,7 @@ internal fun ComposeSplitWorkspace(
                     label = "workspace scrollbar visibility",
                 ) {
                     HorizontalScrollbar(
-                        adapter = rememberScrollbarAdapter(horizontalScrollState),
+                        adapter = rememberWorkspaceScrollbarAdapter(horizontalScrollState, windows, widthsById),
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("workspace-horizontal-scrollbar"),
                         style =
                             ScrollbarStyle(
