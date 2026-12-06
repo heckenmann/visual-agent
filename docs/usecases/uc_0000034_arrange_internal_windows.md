@@ -16,7 +16,7 @@ Desktop user.
 ## Main Flow
 
 1. The user opens a panel from the left navigation rail.
-2. The panel appears as a card in the horizontal workspace row.
+2. The panel appears as a card in the horizontal workspace row. The row scrolls only far enough to reveal it; if it is wider than the viewport, the row reveals its leading edge.
 3. The Compose shell lays out visible panels in the user-defined order, each panel using its own stored preferred width.
 4. All visible panels are placed side by side in the user-defined order, each using its own stored preferred width.
 5. The user drags a panel by its header to reorder the row.
