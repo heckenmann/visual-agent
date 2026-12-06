@@ -137,7 +137,8 @@ private suspend fun LazyListState.positionWorkspacePanel(
 internal val LazyListLayoutInfo.workspaceStartOffset: Int
     get() = viewportStartOffset + beforeContentPadding
 
-private fun Density.workspacePanelChromePx(isLast: Boolean): Int =
+/** Returns the combined measured width of a pane's resizer and its trailing gap. */
+internal fun Density.workspacePanelChromePx(isLast: Boolean): Int =
     WORKSPACE_PANEL_RESIZER_WIDTH.dp.roundToPx() + workspacePanelTrailingGapPx(isLast)
 
 /** Fits the card and its chrome into the measured viewport, using the normal resize limits. */

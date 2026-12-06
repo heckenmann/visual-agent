@@ -133,6 +133,9 @@ internal fun ComposeSplitWorkspace(
                     fitPanelId = fitPanelId,
                     onFitComplete = { id -> if (fitPanelId == id) fitPanelId = null },
                 )
+            val positioningOrDragging =
+                positioningPanel || activeResizePanelId != null || reorderableState.isAnyItemDragging
+            PreserveWorkspaceReorderViewport(windows, widthsById, horizontalScrollState, positioningOrDragging)
             val panelHeight =
                 (viewport.height - (2 * WORKSPACE_PANEL_GAP)).coerceAtLeast(0)
             LaunchedEffect(activeResizePanelId, activePreviewWidth, viewport.width) {
@@ -182,8 +185,7 @@ internal fun ComposeSplitWorkspace(
                                         scrollState = horizontalScrollState,
                                         enabled = workspaceEdgeScrollingEnabled && canScroll,
                                         panelOrder = visibleWindows.map { it.id },
-                                        interactionBlocked =
-                                            positioningPanel || activeResizePanelId != null || reorderableState.isAnyItemDragging,
+                                        interactionBlocked = positioningOrDragging,
                                         isClosing = { panelServices.lifecycle.closing },
                                     ),
                                 ).onPointerEvent(PointerEventType.Scroll) { event ->

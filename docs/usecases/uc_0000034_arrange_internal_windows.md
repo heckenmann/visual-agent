@@ -81,6 +81,7 @@ The user can keep multiple panels visible and ordered for the current task witho
 - Each visible panel can be hidden from its own panel header or the rail.
 - Dragging a panel header reorders the user-defined panel order with an animated settle.
 - Dragging a rail button vertically reorders the user-defined panel order with an animated preview and settle.
+- Reordering already visible panels from the rail or layout tool preserves the horizontal viewport offset instead of following the former first panel.
 - Cancelling a rail drag preserves panel order and visibility. A completed drag preserves visibility and the new order is restored after restart.
 - Reordering from either location updates the other view with an animated transition.
 - Opening and hiding panels uses a smooth horizontal expand/collapse and fade transition.
