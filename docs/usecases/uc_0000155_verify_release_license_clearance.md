@@ -1,9 +1,10 @@
-# UC 0000155: Prepare a Verified Draft Release
+# UC 0000155: Prepare Verified Release Files
 
 ## Goal
 
-Prepare a draft with all twelve recipient files after a version tag push. The
-maintainer publishes the completed draft through GitHub. See the [release guide](../releases.md).
+Attach all twelve verified recipient files after creation of a version tag.
+Maintainers can publish after draft preparation, or publish a mutable release
+while creating its new tag in GitHub and let the build attach the files.
 
 ## Preconditions
 
@@ -12,19 +13,19 @@ maintainer publishes the completed draft through GitHub. See the [release guide]
 
 ## Main Flow
 
-1. The draft job checks that the remote tag still resolves to the exact build commit.
+1. The attachment job checks that the remote tag still resolves to the exact build commit.
 2. It downloads the ten packages and two recipient archives from this same run.
 3. It rejects missing, empty, extra, linked, corrupt or review-only recipient files.
-4. It creates a draft or reuses the existing matching draft, setting its title to the exact tag. Prerelease flags must match the SemVer prerelease suffix; build metadata alone does not indicate a prerelease.
-5. It uploads only the twelve verified files, replacing those names on retry while preserving notes and unrelated assets.
+4. It creates a draft if no release exists, or reuses the matching draft or published release without changing the existing title or notes. Prerelease flags must match the SemVer prerelease suffix; build metadata alone does not indicate a prerelease.
+5. It adds only missing verified files and preserves matching existing files and unrelated assets. Conflicting files stop attachment without being replaced.
 6. It reads all pages of uploaded asset metadata and compares the twelve files' states, sizes, and SHA-256 digests with the build. Missing, partial, duplicate or changed uploads fail the job.
-7. The maintainer inspects the completed draft and clicks **Publish release** on GitHub. Automation never publishes it.
+7. For a draft, the maintainer inspects the files and clicks **Publish release**. A mutable release may already be public. An immutable release needs all assets before publication. Automation never publishes.
 
 ## Failure Flow
 
-Failed required jobs prevent draft attachment. Tag movement, a commit outside
-`master`, invalid assets, API failures, or an already published release stop the
-standard draft operation. If the only failed job is the published-release guard,
+Failed required jobs prevent attachment. Tag movement, a commit outside
+master, invalid assets, API failures, or conflicting release classification
+stop attachment. If an older run failed only at the former draft-only guard,
 the maintainer may dispatch **Recover verified assets for published release** with
 the source run ID. That Action accepts only a completed tag-push run where source,
 quality, packaging, legal/source-material and smoke jobs all succeeded and the
@@ -49,4 +50,5 @@ artifacts remain available. The tag must still point to the verified commit in
 - `scripts/verify-release-ref.sh`
 - `scripts/attach-release-draft.sh`
 - `scripts/attach-published-release-assets.sh`
+- `scripts/upload-missing-release-assets.sh`
 - `scripts/release-tools.sh` (`verify-assets`, built by `:release-tools:installDist`)

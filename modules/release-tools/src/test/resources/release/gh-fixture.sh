@@ -17,7 +17,9 @@ case "$*" in
     fi ;;
   "api --paginate "*"/releases?per_page=100"*)
     [[ "$EXISTING" != error ]] || exit 43
-    if [[ "$EXISTING" != none || -f "$FIXTURE/created" ]]; then echo '{"id":7,"tag_name":"v1.2.3"}'; fi ;;
+    if [[ "$EXISTING" != none || -f "$FIXTURE/created" ]]; then
+      jq -n --arg tag "$RELEASE_TAG" '{id:7,tag_name:$tag}'
+    fi ;;
   "api "*"/commits/"*) echo "$TAG_COMMIT" ;;
   "api "*"/compare/"*) echo "$RELATION" ;;
   "api --paginate --slurp "*) cat "$FIXTURE/uploaded.json" ;;
@@ -27,12 +29,17 @@ case "$*" in
       jq -n --arg tag "$RELEASE_TAG" '{id:7,tag_name:$tag}'
     fi ;;
   "api "*"/releases/7")
-    draft=true; [[ "$EXISTING" != published ]] || draft=false
-    jq -n --arg tag "$RELEASE_TAG" --arg title "${RELEASE_TITLE:-$RELEASE_TAG}" --argjson draft "$draft" --argjson preview "$PREVIEW" \
-      '{id:7,name:$title,tag_name:$tag,draft:$draft,prerelease:$preview,body:"Maintainer notes",assets:[{name:"extra.txt"}]}' ;;
+    draft=true; [[ "$EXISTING" != published && ! -f "$FIXTURE/published" ]] || draft=false
+    jq -n --arg tag "$RELEASE_TAG" --arg title "${RELEASE_TITLE:-$RELEASE_TAG}" --argjson draft "$draft" --argjson preview "$PREVIEW" --argjson immutable "${IMMUTABLE:-false}" \
+      '{id:7,name:$title,tag_name:$tag,draft:$draft,prerelease:$preview,immutable:$immutable,body:"Maintainer notes",assets:[{name:"extra.txt"}]}' ;;
   "api --method PATCH "*) ;;
   "api -X DELETE repos/owner/repo/releases/assets/41") ;;
-  "release create "*) touch "$FIXTURE/created" ;;
+  "release create "*)
+    touch "$FIXTURE/created"
+    if [[ "${PUBLISH_DURING_CREATE:-false}" == true ]]; then
+      touch "$FIXTURE/published"
+      exit 1
+    fi ;;
   "release view "*) echo 7 ;;
   "release upload "*) touch "$FIXTURE/uploaded-release" ;;
   "run view "*) cat "$FIXTURE/failure.log" ;;
