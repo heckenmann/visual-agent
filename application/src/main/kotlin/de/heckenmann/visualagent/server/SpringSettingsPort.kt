@@ -112,6 +112,7 @@ class SpringSettingsPort(
             uiScalePercent = settings.uiScalePercent?.coerceIn(UI_SCALE_PERCENT_RANGE)
             showPanelLabels = settings.showPanelLabels
             autoRevealWorkspacePanels = settings.autoRevealWorkspacePanels
+            workspaceEdgeScrollingEnabled = settings.workspaceEdgeScrollingEnabled
             contextLength = settings.contextLength
             loadLimit = settings.loadLimit
             maxParallelSubAgents = settings.maxParallelSubAgents
@@ -146,6 +147,7 @@ private fun AppConfigBean.toProtocol(providerCatalog: ProviderCatalogService): S
         uiScalePercent = uiScalePercent,
         showPanelLabels = showPanelLabels,
         autoRevealWorkspacePanels = autoRevealWorkspacePanels,
+        workspaceEdgeScrollingEnabled = workspaceEdgeScrollingEnabled,
         contextLength = contextLength,
         loadLimit = loadLimit,
         maxParallelSubAgents = maxParallelSubAgents,

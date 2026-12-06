@@ -60,6 +60,22 @@ class ConversationInputPlacementTest {
     }
 
     @Test
+    fun `workspace edge scrolling defaults to enabled and restores an explicit opt out`() {
+        val store = InMemoryPreferenceStore()
+        val config = AppConfigBean(store)
+        AppConfigPersistenceBinder(store, config, "./data/visual-agent.db").bind()
+        assertEquals(true, config.workspaceEdgeScrollingEnabled)
+
+        config.workspaceEdgeScrollingEnabled = false
+        config.save()
+
+        val restored = AppConfigBean(store)
+        AppConfigPersistenceBinder(store, restored, "./data/visual-agent.db").bind()
+        assertEquals(false, restored.workspaceEdgeScrollingEnabled)
+        assertEquals(true, restored.autoRevealWorkspacePanels)
+    }
+
+    @Test
     fun `saving panel labels writes only its preference`() {
         val store = InMemoryPreferenceStore()
         val config = AppConfigBean(store)

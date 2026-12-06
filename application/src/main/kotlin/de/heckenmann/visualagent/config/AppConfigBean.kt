@@ -38,6 +38,9 @@ class AppConfigBean(
 
     /** Whether opening a workspace panel automatically scrolls it into view. */
     var autoRevealWorkspacePanels: Boolean = true
+
+    /** Whether hovering near a horizontal workspace edge scrolls the panel row. */
+    var workspaceEdgeScrollingEnabled: Boolean = true
     var conversationInputPlacement: ConversationInputPlacement = ConversationInputPlacement.CONVERSATION_MESSAGE
     var browserDefault: String = "firefox"
     override var contextLength: Int = 4096
@@ -174,6 +177,7 @@ class AppConfigBean(
         preferenceStore.setPreference(KEY_UI_SHOW_PANEL_LABELS, showPanelLabels.toString())
         preferenceStore.setPreference(KEY_UI_CONVERSATION_INPUT_PLACEMENT, conversationInputPlacement.name)
         preferenceStore.setPreference(KEY_UI_AUTO_REVEAL_WORKSPACE_PANELS, autoRevealWorkspacePanels.toString())
+        preferenceStore.setPreference(KEY_UI_WORKSPACE_EDGE_SCROLLING, workspaceEdgeScrollingEnabled.toString())
         preferenceStore.setPreference(KEY_BROWSER_DEFAULT, browserDefault)
         preferenceStore.setPreference(KEY_SESSION_CONTEXT_LENGTH, contextLength.toString())
         preferenceStore.setPreference(KEY_SESSION_LOAD_LIMIT, loadLimit.toString())
@@ -220,6 +224,7 @@ class AppConfigBean(
             KEY_UI_SCALE_PERCENT to (uiScalePercent?.toString() ?: UI_SCALE_AUTOMATIC),
             KEY_UI_SHOW_PANEL_LABELS to showPanelLabels.toString(),
             KEY_UI_AUTO_REVEAL_WORKSPACE_PANELS to autoRevealWorkspacePanels.toString(),
+            KEY_UI_WORKSPACE_EDGE_SCROLLING to workspaceEdgeScrollingEnabled.toString(),
             KEY_UI_CONVERSATION_INPUT_PLACEMENT to conversationInputPlacement.name,
             KEY_BROWSER_DEFAULT to browserDefault,
             KEY_SESSION_CONTEXT_LENGTH to contextLength.toString(),
@@ -256,6 +261,7 @@ class AppConfigBean(
         internal const val KEY_UI_SCALE_PERCENT = "ui.scale.percent"
         internal const val KEY_UI_SHOW_PANEL_LABELS = "ui.navigation.show.panel.labels"
         internal const val KEY_UI_AUTO_REVEAL_WORKSPACE_PANELS = "ui.workspace.auto.reveal.panels"
+        internal const val KEY_UI_WORKSPACE_EDGE_SCROLLING = "ui.workspace.edge.scrolling"
         internal const val KEY_UI_CONVERSATION_INPUT_PLACEMENT = "ui.conversation.input.placement"
         internal const val KEY_BROWSER_DEFAULT = "browser.default"
         internal const val KEY_SESSION_CONTEXT_LENGTH = "session.context.length"

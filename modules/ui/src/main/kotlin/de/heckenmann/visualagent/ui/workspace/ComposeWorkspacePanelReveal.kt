@@ -29,7 +29,7 @@ internal fun PositionWorkspacePanels(
     autoReveal: Boolean,
     fitPanelId: String?,
     onFitComplete: (String) -> Unit,
-) {
+): Boolean {
     val visibleIds = windows.filter { it.visible }.map { it.id }
     val observed = remember { WorkspacePanelVisibilityHistory(visibleIds.toSet()) }
     var pendingId by remember { mutableStateOf<String?>(null) }
@@ -42,9 +42,9 @@ internal fun PositionWorkspacePanels(
         if (fitPanelId != null && (newlyVisible != null || fitPanelId !in visibleIds)) onFitComplete(fitPanelId)
     }
 
-    val id = fitPanelId ?: pendingId?.takeIf { autoReveal } ?: return
+    val id = fitPanelId ?: pendingId?.takeIf { autoReveal } ?: return false
     val isFit = fitPanelId != null
-    val width = widthsById[id] ?: return
+    val width = widthsById[id] ?: return false
     val index = windows.indexOfFirst { it.id == id }
     val density = LocalDensity.current
     val panelWidth = with(density) { width.dp.roundToPx() }
@@ -67,6 +67,7 @@ internal fun PositionWorkspacePanels(
             pendingId = null
         }
     }
+    return true
 }
 
 private class WorkspacePanelVisibilityHistory(

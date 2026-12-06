@@ -23,6 +23,7 @@ internal fun AppConfigBean.applySettingsSection(
             uiScalePercent = settings.uiScalePercent?.coerceIn(50..200)
             showPanelLabels = settings.showPanelLabels
             autoRevealWorkspacePanels = settings.autoRevealWorkspacePanels
+            workspaceEdgeScrollingEnabled = settings.workspaceEdgeScrollingEnabled
         }
         SettingsSection.CONVERSATION -> {
             require(settings.promptInterpolationProviderId.isBlank() == settings.promptInterpolationModelId.isBlank()) {
@@ -88,6 +89,7 @@ private fun SettingsSection.preferenceKeys(): Set<String> =
                 AppConfigBean.KEY_UI_SCALE_PERCENT,
                 AppConfigBean.KEY_UI_SHOW_PANEL_LABELS,
                 AppConfigBean.KEY_UI_AUTO_REVEAL_WORKSPACE_PANELS,
+                AppConfigBean.KEY_UI_WORKSPACE_EDGE_SCROLLING,
             )
         SettingsSection.CONVERSATION ->
             setOf(
