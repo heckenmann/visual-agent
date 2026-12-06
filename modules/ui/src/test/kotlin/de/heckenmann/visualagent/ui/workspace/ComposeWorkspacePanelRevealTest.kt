@@ -123,6 +123,28 @@ class ComposeWorkspacePanelRevealTest {
         assertFullyVisible("target")
     }
 
+    @Test
+    fun `disabled reveal preserves the viewport and enabling it affects future panel openings only`() {
+        val existing = listOf(panel("a"), panel("b"), panel("c"))
+        val target = panel("target", visible = false)
+        val opened = existing + target.copy(visible = true)
+        autoReveal = false
+        workspace(existing + target)
+        val start = bounds("a").left.value
+
+        update(opened)
+        assertEquals(start, bounds("a").left.value, 1f)
+
+        compose.runOnIdle { autoReveal = true }
+        compose.waitForIdle()
+        assertEquals(start, bounds("a").left.value, 1f)
+
+        update(existing + target)
+        update(opened)
+        assertFullyVisible("target")
+    }
+
+    private var autoReveal by mutableStateOf(true)
     private var windows by mutableStateOf(emptyList<ComposeWorkspaceWindow>())
 
     private fun workspace(initial: List<ComposeWorkspaceWindow>) {
@@ -138,6 +160,7 @@ class ComposeWorkspacePanelRevealTest {
                         onResizeWindow = { _, _ -> },
                         minPanelWidth = ComposeWorkspaceWindowBounds.MIN_WIDTH,
                         viewport = ComposeWorkspaceViewport(700, 600),
+                        autoRevealWorkspacePanels = autoReveal,
                     )
                 }
             }

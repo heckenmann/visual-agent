@@ -39,6 +39,22 @@ class ComposeAppearanceSettingsSectionTest {
     }
 
     @Test
+    fun `workspace reveal checkbox can be turned off and on`() {
+        var settings by mutableStateOf(SettingsSnapshot())
+        composeTestRule.setContent {
+            MaterialTheme {
+                AppearanceSettingsSection(snapshot = settings, onChange = { settings = it })
+            }
+        }
+
+        val checkbox = composeTestRule.onNodeWithContentDescription("Automatically reveal opened panels")
+        checkbox.performClick()
+        composeTestRule.runOnIdle { assertEquals(false, settings.autoRevealWorkspacePanels) }
+        checkbox.performClick()
+        composeTestRule.runOnIdle { assertEquals(true, settings.autoRevealWorkspacePanels) }
+    }
+
+    @Test
     fun `appearance settings explain every editable setting`() {
         composeTestRule.setContent {
             MaterialTheme {
@@ -46,7 +62,7 @@ class ComposeAppearanceSettingsSectionTest {
             }
         }
 
-        listOf("Font size", "UI scale", "Theme", "Show panel labels").forEach { label ->
+        listOf("Font size", "UI scale", "Theme", "Show panel labels", "Automatically reveal opened panels").forEach { label ->
             composeTestRule.onNodeWithContentDescription("$label information").assertExists()
         }
     }

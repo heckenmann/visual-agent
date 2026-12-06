@@ -45,6 +45,21 @@ class ConversationInputPlacementTest {
     }
 
     @Test
+    fun `workspace reveal defaults to enabled and restores an explicit opt out`() {
+        val store = InMemoryPreferenceStore()
+        val config = AppConfigBean(store)
+        AppConfigPersistenceBinder(store, config, "./data/visual-agent.db").bind()
+        assertEquals(true, config.autoRevealWorkspacePanels)
+
+        config.autoRevealWorkspacePanels = false
+        config.save()
+
+        val restored = AppConfigBean(store)
+        AppConfigPersistenceBinder(store, restored, "./data/visual-agent.db").bind()
+        assertEquals(false, restored.autoRevealWorkspacePanels)
+    }
+
+    @Test
     fun `saving panel labels writes only its preference`() {
         val store = InMemoryPreferenceStore()
         val config = AppConfigBean(store)

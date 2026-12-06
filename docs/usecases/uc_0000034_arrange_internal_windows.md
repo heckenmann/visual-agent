@@ -16,7 +16,7 @@ Desktop user.
 ## Main Flow
 
 1. The user opens a panel from the left navigation rail.
-2. The panel appears as a card in the horizontal workspace row. The row scrolls only far enough to reveal it; if it is wider than the viewport, the row reveals its leading edge.
+2. The panel appears as a card in the horizontal workspace row. By default, the row scrolls only far enough to reveal it; if it is wider than the viewport, the row reveals its leading edge.
 3. The Compose shell lays out visible panels in the user-defined order, each panel using its own stored preferred width.
 4. All visible panels are placed side by side in the user-defined order, each using its own stored preferred width.
 5. The user drags a panel by its header to reorder the row.
@@ -35,6 +35,8 @@ Desktop user.
 17. The Compose shell exposes panel order, visibility, and preferred width through the workspace layout service.
 
 ## Result
+
+Under **Settings → Appearance**, the user can turn off **Automatically reveal opened panels** and save. This applies immediately, is remembered after restart, and does not change manual scrolling or scroll assistance while resizing. Re-enabling it applies to future panel openings.
 
 The user can keep multiple panels visible and ordered for the current task without overlap, with each panel keeping its own width across reordering.
 

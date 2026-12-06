@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -76,9 +77,15 @@ class ComposeProtocolSettingsPanelTest {
         composeTestRule.setContent { MaterialTheme { settingsPanel(settings, {}) } }
         composeTestRule.waitUntil { runCatching { composeTestRule.onNodeWithText("Font size").assertExists() }.isSuccess }
         composeTestRule.onNodeWithText("Font size").performTextReplacement("18")
+        composeTestRule.onNodeWithContentDescription("Automatically reveal opened panels").performClick()
+        verify(exactly = 0) { settings.saveSection(any(), any()) }
         composeTestRule.onNodeWithText("Save changes").performClick()
         composeTestRule.waitUntil {
-            runCatching { verify(exactly = 1) { settings.saveSection(SettingsSection.APPEARANCE, current.copy(fontSize = 18)) } }.isSuccess
+            runCatching {
+                verify(exactly = 1) {
+                    settings.saveSection(SettingsSection.APPEARANCE, current.copy(fontSize = 18, autoRevealWorkspacePanels = false))
+                }
+            }.isSuccess
         }
         verify(exactly = 0) { settings.save(any()) }
     }
