@@ -11,6 +11,11 @@ The single editable source is
 The icon uses Material3 dark primary **#D0BCFF** over dark surface **#141218**.
 The same dark tile works with light/dark UI themes and OS backgrounds.
 
+The splash and workspace header paint this bundled SVG directly using the
+Compose Desktop SVG painter, which renders at the current pixel size. The
+layout stays at 80 dp for the splash artwork and 40 dp for the workspace
+logo. Native window and launcher icons still use the generated outputs below.
+
 ## Build-generated icon assets
 
 ```bash
@@ -28,8 +33,8 @@ Files are written below `build/generated/branding/` at the repository root:
 
 | Generated path | Consumers |
 | --- | --- |
-| `ui/icons/visual-agent.png` | Workspace header, `AppIdentity`, Linux launcher and AppImage |
-| `compose/drawable/visual_agent.png` | Splash and Compose native window icons |
+| `ui/icons/visual-agent.png` | `AppIdentity`, Linux launcher and AppImage |
+| `compose/drawable/visual_agent.png` | Compose native window icons |
 | `packaging/visual-agent.ico` | Windows EXE/MSI icon, 16, 24, 32, 48, 64, 128, 256 px |
 | `packaging/visual-agent.icns` | macOS bundle and Dock icon, 16 to 1024 px |
 

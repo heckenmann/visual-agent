@@ -69,4 +69,5 @@ The user sees the Visual Agent main window and can interact with chat, session s
 - The matching executable JAR starts with `java -jar` on its target platform and Java 24.
 - Native packaging uses the same Java 24 toolchain as compilation and tests, regardless of the JVM running Gradle. The bundled runtime, `keytool`, and installer `jpackage` tools come from that toolchain; package verification checks the runtime's declared Java version.
 - The splash, workspace header, native windows, and packaged launchers display the F2 Facette identity from the existing icon resources; see `docs/branding.md` for the SVG source and automatically generated Gradle assets.
+- The splash and workspace header keep their logical logo size and render the canonical artwork at 100%, 150%, and 200% display scales without resampling a fixed bitmap.
 - The Gradle desktop run task can resolve native icon locations during configuration before branding generation runs. Its native application dependency generates the actual assets before launch; package CI also verifies the run task graph with `:desktop:run --dry-run`.
