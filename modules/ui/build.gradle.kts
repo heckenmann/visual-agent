@@ -53,7 +53,9 @@ compose.resources {
 
 tasks.test {
     useJUnitPlatform()
-    // The full offscreen Compose suite and its JVM instrumentation exceed Gradle's default test heap.
+    // Bound the lifetime of offscreen Compose and MockK state retained by a test JVM.
+    // Run each batch in a fresh process without dropping tests or parallelizing the UI worker.
+    forkEvery = 16
     maxHeapSize = "1536m"
     filter {
         isFailOnNoMatchingTests = false
