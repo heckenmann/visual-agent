@@ -1,8 +1,8 @@
 package de.heckenmann.visualagent.desktop
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,13 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import de.heckenmann.visualagent.AppIdentity
-import de.heckenmann.visualagent.desktop.generated.resources.Res
-import de.heckenmann.visualagent.desktop.generated.resources.visual_agent
+import de.heckenmann.visualagent.ui.application.ComposeApplicationLogo
 import de.heckenmann.visualagent.ui.application.StartupPhase
 import de.heckenmann.visualagent.ui.application.StartupStatus
 import de.heckenmann.visualagent.ui.components.ScrollableColumn
-import org.jetbrains.compose.resources.painterResource
 
 private val SplashContentShape = RoundedCornerShape(28.dp)
 private val SplashStatusShape = RoundedCornerShape(18.dp)
@@ -110,6 +107,23 @@ internal fun ComposeStartupSplashPresentation(
     }
 }
 
+/** Draws the splash badge with the original 92 dp frame and 80 dp artwork. */
+@Composable
+internal fun ComposeSplashBrandMark() {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.size(92.dp),
+        shape = SplashIconShape,
+        color = colors.surfaceContainer.copy(alpha = 0.72f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
+        shadowElevation = 2.dp,
+    ) {
+        Box(Modifier.fillMaxSize().padding(6.dp)) {
+            ComposeApplicationLogo(Modifier.fillMaxSize())
+        }
+    }
+}
+
 @Composable
 private fun SplashHero(modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -117,19 +131,7 @@ private fun SplashHero(modifier: Modifier) {
         modifier = modifier,
         verticalArrangement = Arrangement.Center,
     ) {
-        Surface(
-            modifier = Modifier.size(92.dp),
-            shape = SplashIconShape,
-            color = colors.surfaceContainer.copy(alpha = 0.72f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
-            shadowElevation = 2.dp,
-        ) {
-            Image(
-                painter = painterResource(Res.drawable.visual_agent),
-                contentDescription = AppIdentity.DISPLAY_NAME,
-                modifier = Modifier.padding(6.dp),
-            )
-        }
+        ComposeSplashBrandMark()
         Spacer(Modifier.height(28.dp))
         Text(
             text = "Visual Agent",

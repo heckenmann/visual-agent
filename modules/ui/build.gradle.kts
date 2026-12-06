@@ -23,6 +23,7 @@ repositories {
 dependencies {
     implementation(project(":protocol"))
     implementation(compose.desktop.currentOs)
+    implementation(libs.compose.components.resources)
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.cmp.clipboard)
@@ -43,6 +44,11 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.compose.ui.test.junit4.desktop)
+}
+
+compose.resources {
+    // The SVG is a JVM classpath resource; only the decoder is used here.
+    generateResClass = never
 }
 
 tasks.test {
