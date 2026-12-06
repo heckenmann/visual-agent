@@ -273,6 +273,7 @@ fun VisualAgentComposeApp(
                                             onResizeWindow = resizeWindow,
                                             minPanelWidth = minPanelWidth,
                                             viewport = viewport,
+                                            autoRevealWorkspacePanels = settings.autoRevealWorkspacePanels,
                                             modifier =
                                                 Modifier
                                                     .weight(1f)

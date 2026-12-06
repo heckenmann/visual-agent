@@ -68,6 +68,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
  * @param onResizeWindow Callback that receives an updated preferred width for a panel
  * @param minPanelWidth Minimum width for each panel in density-independent units
  * @param viewport Available workspace dimensions used by resizer math
+ * @param autoRevealWorkspacePanels Whether to scroll newly opened panels into view
  * @param modifier Modifier applied to the workspace root
  *
  * Use cases: UC-0000034, UC-0000035, UC-0000036.
@@ -83,6 +84,7 @@ internal fun ComposeSplitWorkspace(
     minPanelWidth: Int,
     viewport: ComposeWorkspaceViewport,
     modifier: Modifier = Modifier,
+    autoRevealWorkspacePanels: Boolean = true,
 ) {
     val visibleWindows = windows.filter { it.visible }
     val windowsState = rememberUpdatedState(windows)
@@ -120,7 +122,9 @@ internal fun ComposeSplitWorkspace(
             val rowWidth = workspaceRowWidth(visibleWindows.map { widthsById.getValue(it.id) })
             val canScroll = rowWidth > viewport.width
             val activePreviewWidth = activeResizePanelId?.let(previewWidths::get)
-            RevealNewWorkspacePanel(windows, widthsById, horizontalScrollState)
+            if (autoRevealWorkspacePanels) {
+                RevealNewWorkspacePanel(windows, widthsById, horizontalScrollState)
+            }
             val panelHeight =
                 (viewport.height - (2 * WORKSPACE_PANEL_GAP)).coerceAtLeast(0)
             LaunchedEffect(activeResizePanelId, activePreviewWidth, viewport.width) {
