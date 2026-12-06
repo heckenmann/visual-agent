@@ -52,6 +52,12 @@ internal fun AppearanceSettingsSection(
             onCheckedChange = { onChange(snapshot.copy(autoRevealWorkspacePanels = it)) },
             information = "Scrolls the workspace to bring a newly opened panel into view.",
         )
+        PanelCheckbox(
+            label = "Scroll near workspace edges",
+            checked = snapshot.workspaceEdgeScrollingEnabled,
+            onCheckedChange = { onChange(snapshot.copy(workspaceEdgeScrollingEnabled = it)) },
+            information = "Scrolls the workspace when the pointer hovers near its left or right edge.",
+        )
     }
 }
 

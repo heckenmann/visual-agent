@@ -55,6 +55,21 @@ class ComposeAppearanceSettingsSectionTest {
     }
 
     @Test
+    fun `edge scrolling can be disabled independently from auto reveal`() {
+        var settings by mutableStateOf(SettingsSnapshot())
+        composeTestRule.setContent {
+            MaterialTheme {
+                AppearanceSettingsSection(snapshot = settings, onChange = { settings = it })
+            }
+        }
+        composeTestRule.onNodeWithContentDescription("Scroll near workspace edges").performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(false, settings.workspaceEdgeScrollingEnabled)
+            assertEquals(true, settings.autoRevealWorkspacePanels)
+        }
+    }
+
+    @Test
     fun `appearance settings explain every editable setting`() {
         composeTestRule.setContent {
             MaterialTheme {
@@ -62,7 +77,14 @@ class ComposeAppearanceSettingsSectionTest {
             }
         }
 
-        listOf("Font size", "UI scale", "Theme", "Show panel labels", "Automatically reveal opened panels").forEach { label ->
+        listOf(
+            "Font size",
+            "UI scale",
+            "Theme",
+            "Show panel labels",
+            "Automatically reveal opened panels",
+            "Scroll near workspace edges",
+        ).forEach { label ->
             composeTestRule.onNodeWithContentDescription("$label information").assertExists()
         }
     }

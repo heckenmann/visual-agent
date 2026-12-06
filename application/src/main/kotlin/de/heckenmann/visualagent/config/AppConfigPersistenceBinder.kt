@@ -40,6 +40,9 @@ class AppConfigPersistenceBinder(
         appConfigBean.autoRevealWorkspacePanels =
             preferenceStore.getPreference(AppConfigBean.KEY_UI_AUTO_REVEAL_WORKSPACE_PANELS)?.toBooleanStrictOrNull()
                 ?: appConfigBean.autoRevealWorkspacePanels
+        appConfigBean.workspaceEdgeScrollingEnabled =
+            preferenceStore.getPreference(AppConfigBean.KEY_UI_WORKSPACE_EDGE_SCROLLING)?.toBooleanStrictOrNull()
+                ?: appConfigBean.workspaceEdgeScrollingEnabled
         appConfigBean.conversationInputPlacement =
             ConversationInputPlacement.fromString(
                 preferenceStore.getPreference(AppConfigBean.KEY_UI_CONVERSATION_INPUT_PLACEMENT),

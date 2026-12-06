@@ -28,7 +28,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -69,6 +68,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
  * @param minPanelWidth Minimum width for each panel in density-independent units
  * @param viewport Available workspace dimensions used by resizer math
  * @param autoRevealWorkspacePanels Whether to scroll newly opened panels into view
+ * @param workspaceEdgeScrollingEnabled Whether hovering at an edge scrolls the workspace
  * @param modifier Modifier applied to the workspace root
  *
  * Use cases: UC-0000034, UC-0000035, UC-0000036.
@@ -85,6 +85,7 @@ internal fun ComposeSplitWorkspace(
     viewport: ComposeWorkspaceViewport,
     modifier: Modifier = Modifier,
     autoRevealWorkspacePanels: Boolean = true,
+    workspaceEdgeScrollingEnabled: Boolean = true,
 ) {
     val visibleWindows = windows.filter { it.visible }
     val windowsState = rememberUpdatedState(windows)
@@ -123,14 +124,18 @@ internal fun ComposeSplitWorkspace(
             val rowWidth = workspaceRowWidth(visibleWindows.map { widthsById.getValue(it.id) })
             val canScroll = rowWidth > viewport.width
             val activePreviewWidth = activeResizePanelId?.let(previewWidths::get)
-            PositionWorkspacePanels(
-                windows = windows,
-                widthsById = widthsById,
-                scrollState = horizontalScrollState,
-                autoReveal = autoRevealWorkspacePanels,
-                fitPanelId = fitPanelId,
-                onFitComplete = { id -> if (fitPanelId == id) fitPanelId = null },
-            )
+            val positioningPanel =
+                PositionWorkspacePanels(
+                    windows = windows,
+                    widthsById = widthsById,
+                    scrollState = horizontalScrollState,
+                    autoReveal = autoRevealWorkspacePanels,
+                    fitPanelId = fitPanelId,
+                    onFitComplete = { id -> if (fitPanelId == id) fitPanelId = null },
+                )
+            val positioningOrDragging =
+                positioningPanel || activeResizePanelId != null || reorderableState.isAnyItemDragging
+            PreserveWorkspaceReorderViewport(windows, widthsById, horizontalScrollState, positioningOrDragging)
             val panelHeight =
                 (viewport.height - (2 * WORKSPACE_PANEL_GAP)).coerceAtLeast(0)
             LaunchedEffect(activeResizePanelId, activePreviewWidth, viewport.width) {
@@ -175,7 +180,15 @@ internal fun ComposeSplitWorkspace(
                             Modifier
                                 .fillMaxSize()
                                 .testTag("workspace-viewport")
-                                .onPointerEvent(PointerEventType.Scroll) { event ->
+                                .then(
+                                    workspaceEdgeScrollModifier(
+                                        scrollState = horizontalScrollState,
+                                        enabled = workspaceEdgeScrollingEnabled && canScroll,
+                                        panelOrder = visibleWindows.map { it.id },
+                                        interactionBlocked = positioningOrDragging,
+                                        isClosing = { panelServices.lifecycle.closing },
+                                    ),
+                                ).onPointerEvent(PointerEventType.Scroll) { event ->
                                     if (event.changes.any { it.isConsumed }) return@onPointerEvent
                                     val change = event.changes.firstOrNull()
                                     val scrollDelta = change?.scrollDelta
@@ -248,19 +261,8 @@ internal fun ComposeSplitWorkspace(
                             }
                         }
                     }
-                    if (canScroll) {
-                        ScrollArrow(
-                            direction = -1,
-                            scrollState = horizontalScrollState,
-                            isClosing = { panelServices.lifecycle.closing },
-                            modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp),
-                        )
-                        ScrollArrow(
-                            direction = 1,
-                            scrollState = horizontalScrollState,
-                            isClosing = { panelServices.lifecycle.closing },
-                            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
-                        )
+                    if (workspaceEdgeScrollingEnabled && canScroll) {
+                        WorkspaceEdgeIndicators(horizontalScrollState)
                     }
                 }
                 AnimatedVisibility(

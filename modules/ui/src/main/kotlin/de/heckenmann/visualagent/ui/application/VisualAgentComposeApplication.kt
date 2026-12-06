@@ -274,6 +274,7 @@ fun VisualAgentComposeApp(
                                             minPanelWidth = minPanelWidth,
                                             viewport = viewport,
                                             autoRevealWorkspacePanels = settings.autoRevealWorkspacePanels,
+                                            workspaceEdgeScrollingEnabled = settings.workspaceEdgeScrollingEnabled,
                                             modifier =
                                                 Modifier
                                                     .weight(1f)

@@ -28,11 +28,18 @@ Desktop user.
 10. The user can hide a panel from either the left rail or the panel header close icon button.
 11. Panel width changes interpolate smoothly to the new preferred width instead of jumping to the target size.
 12. Opening or hiding a panel animates its horizontal expansion or collapse and fades the panel content in or out.
-13. When the combined panel widths exceed the viewport, the user can scroll horizontally with a horizontal mouse wheel, the on-screen scroll arrows, or the horizontal scrollbar.
+13. When the combined panel widths exceed the viewport, the user can scroll horizontally with a horizontal wheel or trackpad, or use the horizontal scrollbar. With edge scrolling enabled, hovering near either edge also scrolls continuously. The arrows are visual cues, not buttons.
 14. Scrollable panel bodies use a shared vertical scrollbar in the common panel chrome; the canvas remains free of a generic vertical scrollbar because it has direct surface interactions.
 15. Panel cards use consistent spacing, rounded chrome, subtle borders, and compact headers whose identity and action icons use the active theme's secondary accent.
 16. Both the rail and the workspace row call the same reorder callback so the user-defined order stays synchronized.
 17. The Compose shell exposes panel order, visibility, and preferred width through the workspace layout service.
+
+## Scroll Near Workspace Edges
+
+1. Move the mouse into the left or right edge zone of the workspace. The zone is 56 dp wide, reduced in narrow viewports to keep the two sides separate. Moving up to 8 dp beyond the entry threshold keeps motion from flickering.
+2. Movement accelerates toward the edge, from 48 to at most 420 dp per second. It stops at a content boundary, when the pointer leaves, when a gesture owns the interaction, when the window loses focus, or during shutdown.
+3. Opening, fitting, or reordering panels takes priority, including reorders from the rail or workspace layout tool. Hover does not resume at the same edge until the pointer leaves that edge and returns.
+4. **Settings → Appearance → Scroll near workspace edges** is on by default and can be turned off and saved independently of automatic panel reveal. The choice survives restart. Manual scroll alternatives remain available.
 
 ## Fit a Panel to the Workspace
 
@@ -74,6 +81,7 @@ The user can keep multiple panels visible and ordered for the current task witho
 - Each visible panel can be hidden from its own panel header or the rail.
 - Dragging a panel header reorders the user-defined panel order with an animated settle.
 - Dragging a rail button vertically reorders the user-defined panel order with an animated preview and settle.
+- Reordering already visible panels from the rail or layout tool preserves the horizontal viewport offset instead of following the former first panel.
 - Cancelling a rail drag preserves panel order and visibility. A completed drag preserves visibility and the new order is restored after restart.
 - Reordering from either location updates the other view with an animated transition.
 - Opening and hiding panels uses a smooth horizontal expand/collapse and fade transition.
@@ -84,7 +92,7 @@ The user can keep multiple panels visible and ordered for the current task witho
 - Dragging a resizer on any panel's right edge, including the rightmost panel, changes only that panel's width and shifts all panels to the right instead of shrinking a neighbour; the resizer shows a visible three-bar grip.
 - Panel width changes can be made through a slider reachable from the rail button context menu.
 - Fit is adjacent to Close and resizes only its panel to the usable viewport. It aligns the panel at the leading inset and remains available when automatic reveal is off.
-- Horizontal scrolling works through horizontal mouse wheels, on-screen scroll arrows, and the horizontal scrollbar when the row overflows.
+- Horizontal wheel, trackpad, and scrollbar remain usable for an overflowing row. Edge hover is optional, does not capture clicks, and yields to explicit panel positioning and gestures.
 - Visible panels do not overlap.
 - Large panel contents remain scrollable without expensive desktop chrome effects being recalculated.
 - Scrollable panel bodies register their adapters with the shared workspace-panel scrollbar host instead of rendering separate scrollbars.

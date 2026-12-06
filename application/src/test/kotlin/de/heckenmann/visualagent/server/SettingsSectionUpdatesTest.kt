@@ -39,9 +39,15 @@ class SettingsSectionUpdatesTest {
         config.openAiApiKey = "synthetic-do-not-persist"
         config.automaticUpdatesEnabled = false
         assertTrue(port.snapshot().autoRevealWorkspacePanels)
+        assertTrue(port.snapshot().workspaceEdgeScrollingEnabled)
         port.saveSection(
             SettingsSection.APPEARANCE,
-            SettingsSnapshot(fontSize = 18, contextLength = 4096, autoRevealWorkspacePanels = false),
+            SettingsSnapshot(
+                fontSize = 18,
+                contextLength = 4096,
+                autoRevealWorkspacePanels = false,
+                workspaceEdgeScrollingEnabled = false,
+            ),
         )
         assertEquals(65536, config.contextLength)
         assertEquals("Newer instruction", config.userModelInstruction)
@@ -49,6 +55,8 @@ class SettingsSectionUpdatesTest {
         assertEquals(18, config.fontSize)
         assertEquals(false, port.snapshot().autoRevealWorkspacePanels)
         assertEquals("false", store.values["ui.workspace.auto.reveal.panels"])
+        assertEquals(false, port.snapshot().workspaceEdgeScrollingEnabled)
+        assertEquals("false", store.values["ui.workspace.edge.scrolling"])
         assertEquals(
             setOf(
                 "ui.theme.mode",
@@ -56,6 +64,7 @@ class SettingsSectionUpdatesTest {
                 "ui.scale.percent",
                 "ui.navigation.show.panel.labels",
                 "ui.workspace.auto.reveal.panels",
+                "ui.workspace.edge.scrolling",
             ),
             store.values.keys,
         )

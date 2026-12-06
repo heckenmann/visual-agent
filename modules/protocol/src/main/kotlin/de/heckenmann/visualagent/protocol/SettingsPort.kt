@@ -82,6 +82,7 @@ data class SettingsSnapshot(
     val includePrereleaseUpdates: Boolean = false,
     val maxAgentTurns: Int = DEFAULT_MAX_AGENT_TURNS,
     val autoRevealWorkspacePanels: Boolean = true,
+    val workspaceEdgeScrollingEnabled: Boolean = true,
 )
 
 /**
