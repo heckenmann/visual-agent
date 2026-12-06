@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Recover a published release only from a fully verified tag-push workflow run.
+# Recover missing assets on a published release from a verified tag-push run.
+# The run must have failed only at attachment after its required jobs passed.
 set -euo pipefail
 
 source_run_id="${SOURCE_RUN_ID:?Expected the completed release workflow run ID}"

@@ -1,4 +1,5 @@
 #!/bin/sh
+# Launch the bundled Visual Agent from the AppImage and mark its package type.
 set -eu
 
 app_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)

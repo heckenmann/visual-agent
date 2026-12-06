@@ -1,4 +1,6 @@
 #!/bin/sh
+# Test-only replacement for Docker. Produces a fake AppImage runtime to
+# exercise the release checks without building or running containers.
 set -eu
 if [ "$1" = build ]; then exit 0; fi
 [ "$1" = run ]

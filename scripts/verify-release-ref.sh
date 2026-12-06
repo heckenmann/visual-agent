@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Validate before building and again before writing a draft. Never move a tag.
+# Check that the release event created a v-prefixed SemVer tag pointing to
+# the expected build commit on master. Never create or move a tag.
 set -euo pipefail
 numeric='(0|[1-9][0-9]*)'
 identifier='(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'

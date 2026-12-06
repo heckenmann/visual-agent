@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Native smoke must work with the packaged runtime alone, without Kotlin or system Java.
+# Launch a packaged Linux or macOS app and check its readiness and data output.
+# Use only the bundled runtime; no Kotlin compiler or system Java is needed.
 set -euo pipefail
 
 # Keep failures visible to CI; callers return immediately so the EXIT trap owns cleanup.

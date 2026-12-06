@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Source from either verified release flow. Never overwrite an uploaded file.
+# Shared helper for normal release attachment and manual recovery.
+# Upload only missing files and verify their size and SHA-256 on GitHub.
+# Never overwrite an uploaded file.
 upload_missing_release_assets() {
   local assets_dir="$1" release_id="$2" verify_ref="$3" immutable="$4"
   local remote_assets file name records count id size digest

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Called only after all required jobs pass. Never publish or rewrite a release.
+# Attach verified files after the required release jobs pass.
+# Reuse a matching draft or published release, or create a draft if none exists.
+# Never publish a release or rewrite its metadata.
 set -euo pipefail
 assets_dir="${1:?Expected recipient asset directory}"
 source scripts/upload-missing-release-assets.sh

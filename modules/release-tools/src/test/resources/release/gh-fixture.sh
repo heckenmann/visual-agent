@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Test-only replacement for the GitHub CLI. Never calls GitHub.
+# Logs commands and returns fixture data to simulate releases and uploads.
 set -eu
 printf '%s\n' "$*" >> "$FIXTURE/log"
 case "$*" in
