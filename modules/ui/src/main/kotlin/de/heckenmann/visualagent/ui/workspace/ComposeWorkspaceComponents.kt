@@ -120,6 +120,7 @@ internal fun ComposeSplitWorkspace(
             val rowWidth = workspaceRowWidth(visibleWindows.map { widthsById.getValue(it.id) })
             val canScroll = rowWidth > viewport.width
             val activePreviewWidth = activeResizePanelId?.let(previewWidths::get)
+            RevealNewWorkspacePanel(windows, widthsById, horizontalScrollState)
             val panelHeight =
                 (viewport.height - (2 * WORKSPACE_PANEL_GAP)).coerceAtLeast(0)
             LaunchedEffect(activeResizePanelId, activePreviewWidth, viewport.width) {
