@@ -53,6 +53,8 @@ compose.resources {
 
 tasks.test {
     useJUnitPlatform()
+    // The full offscreen Compose suite and its JVM instrumentation exceed Gradle's default test heap.
+    maxHeapSize = "1536m"
     filter {
         isFailOnNoMatchingTests = false
     }
