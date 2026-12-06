@@ -46,6 +46,12 @@ internal fun AppearanceSettingsSection(
             onCheckedChange = { onChange(snapshot.copy(showPanelLabels = it)) },
             information = "Shows or hides labels in the workspace navigation rail.",
         )
+        PanelCheckbox(
+            label = "Automatically reveal opened panels",
+            checked = snapshot.autoRevealWorkspacePanels,
+            onCheckedChange = { onChange(snapshot.copy(autoRevealWorkspacePanels = it)) },
+            information = "Scrolls the workspace to bring a newly opened panel into view.",
+        )
     }
 }
 

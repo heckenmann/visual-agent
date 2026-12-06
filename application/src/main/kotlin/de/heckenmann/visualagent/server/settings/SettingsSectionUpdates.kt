@@ -22,6 +22,7 @@ internal fun AppConfigBean.applySettingsSection(
             fontSize = settings.fontSize
             uiScalePercent = settings.uiScalePercent?.coerceIn(50..200)
             showPanelLabels = settings.showPanelLabels
+            autoRevealWorkspacePanels = settings.autoRevealWorkspacePanels
         }
         SettingsSection.CONVERSATION -> {
             require(settings.promptInterpolationProviderId.isBlank() == settings.promptInterpolationModelId.isBlank()) {
@@ -86,6 +87,7 @@ private fun SettingsSection.preferenceKeys(): Set<String> =
                 AppConfigBean.KEY_UI_FONT_SIZE,
                 AppConfigBean.KEY_UI_SCALE_PERCENT,
                 AppConfigBean.KEY_UI_SHOW_PANEL_LABELS,
+                AppConfigBean.KEY_UI_AUTO_REVEAL_WORKSPACE_PANELS,
             )
         SettingsSection.CONVERSATION ->
             setOf(

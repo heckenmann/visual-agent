@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -121,20 +122,32 @@ class ComposeMarkdownRenderTest {
 
     @Test
     fun `the code scrollbar responds to long lines in fenced and indented blocks`() {
-        val source = mutableStateOf("Short code")
-        val prefix = mutableStateOf("    ")
+        val markdown = mutableStateOf("    Short code")
         composeTestRule.setContent {
             MaterialTheme {
                 Box(Modifier.size(205.dp, 240.dp)) {
-                    ComposeMarkdown(prefix.value + source.value + if (prefix.value.startsWith("~~~")) "\n~~~" else "")
+                    ComposeMarkdown(markdown.value)
                 }
             }
         }
+        composeTestRule.onNodeWithText("Short code", substring = true).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Code block scrollbar").assertDoesNotExist()
-        composeTestRule.runOnIdle { source.value = "long_code_".repeat(18) }
-        composeTestRule.onNodeWithContentDescription("Code block scrollbar").assertIsDisplayed()
-        composeTestRule.runOnIdle { prefix.value = "~~~kotlin\n" }
-        composeTestRule.onNodeWithContentDescription("Code block scrollbar").assertIsDisplayed()
+
+        composeTestRule.runOnIdle { markdown.value = "    " + "long_indented_code_".repeat(18) }
+        assertCodeScrollbarAfterLayout("long_indented_code_")
+
+        composeTestRule.runOnIdle { markdown.value = "~~~kotlin\n" + "long_fenced_code_".repeat(18) + "\n~~~" }
+        assertCodeScrollbarAfterLayout("long_fenced_code_")
+    }
+
+    private fun assertCodeScrollbarAfterLayout(code: String) {
+        val scrollbar = hasContentDescription("Code block scrollbar")
+        // The overflow affordance is added after text layout updates the scroll range.
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodes(hasText(code, substring = true)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() &&
+                composeTestRule.onAllNodes(scrollbar).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
+        }
+        composeTestRule.onNode(scrollbar).assertIsDisplayed()
     }
 
     @Test

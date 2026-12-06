@@ -37,6 +37,9 @@ class AppConfigPersistenceBinder(
         appConfigBean.showPanelLabels =
             preferenceStore.getPreference(AppConfigBean.KEY_UI_SHOW_PANEL_LABELS)?.toBooleanStrictOrNull()
                 ?: appConfigBean.showPanelLabels
+        appConfigBean.autoRevealWorkspacePanels =
+            preferenceStore.getPreference(AppConfigBean.KEY_UI_AUTO_REVEAL_WORKSPACE_PANELS)?.toBooleanStrictOrNull()
+                ?: appConfigBean.autoRevealWorkspacePanels
         appConfigBean.conversationInputPlacement =
             ConversationInputPlacement.fromString(
                 preferenceStore.getPreference(AppConfigBean.KEY_UI_CONVERSATION_INPUT_PLACEMENT),

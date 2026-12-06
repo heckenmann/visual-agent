@@ -111,6 +111,7 @@ class SpringSettingsPort(
             fontSize = settings.fontSize
             uiScalePercent = settings.uiScalePercent?.coerceIn(UI_SCALE_PERCENT_RANGE)
             showPanelLabels = settings.showPanelLabels
+            autoRevealWorkspacePanels = settings.autoRevealWorkspacePanels
             contextLength = settings.contextLength
             loadLimit = settings.loadLimit
             maxParallelSubAgents = settings.maxParallelSubAgents
@@ -144,6 +145,7 @@ private fun AppConfigBean.toProtocol(providerCatalog: ProviderCatalogService): S
         fontSize = fontSize,
         uiScalePercent = uiScalePercent,
         showPanelLabels = showPanelLabels,
+        autoRevealWorkspacePanels = autoRevealWorkspacePanels,
         contextLength = contextLength,
         loadLimit = loadLimit,
         maxParallelSubAgents = maxParallelSubAgents,

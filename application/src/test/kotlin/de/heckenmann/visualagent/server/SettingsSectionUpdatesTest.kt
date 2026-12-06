@@ -38,12 +38,27 @@ class SettingsSectionUpdatesTest {
         config.userModelInstruction = "Newer instruction"
         config.openAiApiKey = "synthetic-do-not-persist"
         config.automaticUpdatesEnabled = false
-        port.saveSection(SettingsSection.APPEARANCE, SettingsSnapshot(fontSize = 18, contextLength = 4096))
+        assertTrue(port.snapshot().autoRevealWorkspacePanels)
+        port.saveSection(
+            SettingsSection.APPEARANCE,
+            SettingsSnapshot(fontSize = 18, contextLength = 4096, autoRevealWorkspacePanels = false),
+        )
         assertEquals(65536, config.contextLength)
         assertEquals("Newer instruction", config.userModelInstruction)
         assertEquals(false, config.automaticUpdatesEnabled)
         assertEquals(18, config.fontSize)
-        assertEquals(setOf("ui.theme.mode", "ui.font.size", "ui.scale.percent", "ui.navigation.show.panel.labels"), store.values.keys)
+        assertEquals(false, port.snapshot().autoRevealWorkspacePanels)
+        assertEquals("false", store.values["ui.workspace.auto.reveal.panels"])
+        assertEquals(
+            setOf(
+                "ui.theme.mode",
+                "ui.font.size",
+                "ui.scale.percent",
+                "ui.navigation.show.panel.labels",
+                "ui.workspace.auto.reveal.panels",
+            ),
+            store.values.keys,
+        )
         verify(exactly = 0) { catalog.setActiveSelection(any(), any()) }
     }
 
