@@ -89,11 +89,79 @@ class ComposeWorkspacePanelFitTest {
         }
     }
 
+    @Test
+    fun `a new panel opened after scrolling away from an unfinished fit is revealed`() {
+        val hidden = panel("new").copy(visible = false)
+        val initial = listOf(hidden, panel("a"), panel("b"), panel("c"), panel("d"), panel("e"))
+        workspace(initial, autoReveal = true)
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithContentDescription("Fit b panel to workspace width").performClick()
+            compose.mainClock.advanceTimeBy(48)
+            compose.onNodeWithTag("workspace-horizontal-list").performScrollToIndex(5)
+            compose.mainClock.advanceTimeBy(400)
+            compose.onNodeWithTag("workspace-panel-content-b").assertDoesNotExist()
+            compose.runOnIdle { windows = listOf(hidden.copy(visible = true)) + windows.drop(1) }
+            compose.mainClock.advanceTimeBy(400)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        assertRevealed("new")
+    }
+
+    @Test
+    fun `opening another panel during fit scrolls to the newly opened panel instead`() {
+        val incoming = panel("new").copy(visible = false)
+        workspace(listOf(panel("a"), panel("b"), panel("c"), incoming), autoReveal = true)
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithContentDescription("Fit b panel to workspace width").performClick()
+            compose.mainClock.advanceTimeBy(48)
+            compose.runOnIdle { windows = windows.dropLast(1) + incoming.copy(visible = true) }
+            compose.mainClock.advanceTimeBy(400)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        assertRevealed("new")
+        compose.runOnIdle { assertEquals(listOf("b" to 656), resizeCalls) }
+    }
+
+    @Test
+    fun `a fit scrolled out of view does not snap back when another panel closes`() {
+        val initial = listOf("a", "b", "c", "d", "e", "f", "g").map { panel(it) }
+        workspace(initial)
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithContentDescription("Fit b panel to workspace width").performClick()
+            compose.mainClock.advanceTimeBy(48)
+            compose.onNodeWithTag("workspace-horizontal-list").performScrollToIndex(6)
+            compose.mainClock.advanceTimeBy(400)
+            compose.onNodeWithTag("workspace-panel-content-b").assertDoesNotExist()
+            compose.runOnIdle { windows = windows.map { if (it.id == "f") it.copy(visible = false) else it } }
+            compose.mainClock.advanceTimeBy(400)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.onNodeWithTag("workspace-panel-content-b").assertDoesNotExist()
+        assertRevealed("g")
+    }
+
+    private fun assertRevealed(id: String) {
+        compose.waitForIdle()
+        val view = compose.onNodeWithTag("workspace-horizontal-list").getUnclippedBoundsInRoot()
+        val panel = bounds(id)
+        assertTrue(panel.left >= view.left - 1.dp, "Panel starts outside viewport: $panel in $view")
+        assertTrue(panel.right <= view.right + 1.dp, "Panel ends outside viewport: $panel in $view")
+    }
+
     private var measuredWidth by mutableStateOf(700)
     private var windows by mutableStateOf(emptyList<ComposeWorkspaceWindow>())
     private val resizeCalls = mutableListOf<Pair<String, Int>>()
 
-    private fun workspace(initial: List<ComposeWorkspaceWindow>) {
+    private fun workspace(
+        initial: List<ComposeWorkspaceWindow>,
+        autoReveal: Boolean = false,
+    ) {
         windows = initial
         compose.setContent {
             MaterialTheme {
@@ -110,7 +178,7 @@ class ComposeWorkspacePanelFitTest {
                         minPanelWidth = ComposeWorkspaceWindowBounds.MIN_WIDTH,
                         // The Fit action must use the actual measured row, not this window-size estimate.
                         viewport = ComposeWorkspaceViewport(920, 600),
-                        autoRevealWorkspacePanels = false,
+                        autoRevealWorkspacePanels = autoReveal,
                     )
                 }
             }

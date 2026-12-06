@@ -36,9 +36,10 @@ internal fun PositionWorkspacePanels(
     SideEffect {
         // A hide-only update must not discard a reveal for a panel that is still open.
         // If several panels open together, use the last one in workspace order.
-        val newlyVisible = observed.update(visibleIds)
-        pendingId = if (autoReveal && fitPanelId == null) newlyVisible ?: pendingId?.takeIf { it in visibleIds } else null
-        if (fitPanelId != null && fitPanelId !in visibleIds) onFitComplete(fitPanelId)
+        val newlyVisible = observed.update(visibleIds).takeIf { autoReveal }
+        pendingId = newlyVisible ?: pendingId?.takeIf { autoReveal && fitPanelId == null && it in visibleIds }
+        // Opening a different panel is a newer navigation action than finishing an earlier Fit.
+        if (fitPanelId != null && (newlyVisible != null || fitPanelId !in visibleIds)) onFitComplete(fitPanelId)
     }
 
     val id = fitPanelId ?: pendingId?.takeIf { autoReveal } ?: return
@@ -51,9 +52,15 @@ internal fun PositionWorkspacePanels(
         with(density) {
             workspacePanelChromePx(id == visibleIds.last())
         }
-    LaunchedEffect(id, index, panelWidth, chromeWidth, visibleIds, scrollState, isFit) {
+    val expectedItemSizes =
+        with(density) {
+            widthsById.mapValues { (panelId, width) ->
+                width.dp.roundToPx() + workspacePanelChromePx(panelId == visibleIds.last())
+            }
+        }
+    LaunchedEffect(id, index, panelWidth, chromeWidth, expectedItemSizes, scrollState, isFit) {
         withFrameNanos { }
-        scrollState.positionWorkspacePanel(id, index, panelWidth, chromeWidth, visibleIds.toSet(), isFit)
+        scrollState.positionWorkspacePanel(id, index, panelWidth, chromeWidth, expectedItemSizes, isFit)
         if (isFit) {
             onFitComplete(id)
         } else if (pendingId == id) {
@@ -77,17 +84,18 @@ private suspend fun LazyListState.positionWorkspacePanel(
     index: Int,
     panelWidth: Int,
     chromeWidth: Int,
-    visibleIds: Set<String>,
+    expectedItemSizes: Map<String, Int>,
     alignToLeadingEdge: Boolean,
 ) {
     val initial = layoutInfo
     if (initial.viewportEndOffset <= initial.viewportStartOffset) return
     if (initial.visibleItemsInfo.none { it.key == id }) {
+        // Fit starts from a rendered header. If the panel has left view, do not pull it back.
+        if (alignToLeadingEdge) return
         val towardEnd = index > firstVisibleItemIndex
         val fits = panelWidth <= initial.viewportEndOffset - initial.viewportStartOffset
         val desiredStart =
             when {
-                alignToLeadingEdge -> initial.workspaceStartOffset
                 towardEnd && fits -> initial.viewportEndOffset - panelWidth
                 else -> initial.viewportStartOffset
             }
@@ -97,11 +105,17 @@ private suspend fun LazyListState.positionWorkspacePanel(
     val delta =
         snapshotFlow {
             val layout = layoutInfo
-            val item = layout.visibleItemsInfo.firstOrNull { it.key == id } ?: return@snapshotFlow null
+            // The user can scroll the fitted panel out of view during its width animation.
+            val item = layout.visibleItemsInfo.firstOrNull { it.key == id } ?: return@snapshotFlow if (alignToLeadingEdge) 0 else null
             // Wait for the width expansion, not a time delay. These widths are rounded separately.
             if (abs(item.size - panelWidth - chromeWidth) > 1) return@snapshotFlow null
-            // A closing predecessor still occupies space and will move the target as it shrinks.
-            if (layout.visibleItemsInfo.any { it.index < item.index && it.size > 0 && it.key !in visibleIds }) {
+            // A closing or resizing predecessor can still move the target after its own animation ends.
+            val unstablePredecessor =
+                layout.visibleItemsInfo.any { predecessor ->
+                    val expectedSize = (predecessor.key as? String)?.let(expectedItemSizes::get) ?: 0
+                    predecessor.index < item.index && abs(predecessor.size - expectedSize) > 1
+                }
+            if (unstablePredecessor) {
                 return@snapshotFlow null
             }
             if (alignToLeadingEdge) {

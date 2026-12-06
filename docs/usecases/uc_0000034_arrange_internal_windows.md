@@ -39,6 +39,7 @@ Desktop user.
 1. Choose **Fit** immediately to the left of **Close** in any panel header.
 2. The workspace grows or shrinks that panel to the current usable width, accounting for the row spacing and resizer and respecting the normal width limits. It scrolls the panel to the leading workspace inset where possible.
 3. Other panels keep their order, visibility, and preferred widths. The selected width is stored just like a manual resize. Fit is a one-shot action; after changing the window size, choose Fit again to recalculate.
+4. If the user scrolls the fitted panel out of view, it does not pull the workspace back. With automatic reveal enabled, opening another panel takes priority over unfinished Fit positioning.
 
 ## Result
 
