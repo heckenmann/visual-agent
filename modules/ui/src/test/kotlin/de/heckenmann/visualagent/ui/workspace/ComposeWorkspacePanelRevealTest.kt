@@ -124,6 +124,28 @@ class ComposeWorkspacePanelRevealTest {
     }
 
     @Test
+    fun `reveal waits for a preceding panel to finish closing`() {
+        val first = panel("first")
+        val second = panel("second")
+        val target = panel("target", width = 680, visible = false)
+        val trailing = panel("trailing")
+        workspace(listOf(first, second, target, trailing))
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.runOnIdle { windows = listOf(first, second, target.copy(visible = true), trailing) }
+            compose.mainClock.advanceTimeBy(160)
+            compose.runOnIdle { windows = listOf(first, second.copy(visible = false), target.copy(visible = true), trailing) }
+            compose.mainClock.advanceTimeBy(400)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.waitForIdle()
+
+        assertFullyVisible("target")
+        assertEquals(viewport().right.value, bounds("target").right.value, 1f)
+    }
+
+    @Test
     fun `disabled reveal preserves the viewport and enabling it affects future panel openings only`() {
         val existing = listOf(panel("a"), panel("b"), panel("c"))
         val target = panel("target", visible = false)

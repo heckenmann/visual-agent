@@ -43,9 +43,9 @@ internal fun RevealNewWorkspacePanel(
             WORKSPACE_PANEL_RESIZER_WIDTH.dp.roundToPx() +
                 workspacePanelTrailingGapPx(id == visibleIds.last())
         }
-    LaunchedEffect(id, index, panelWidth, chromeWidth, scrollState) {
+    LaunchedEffect(id, index, panelWidth, chromeWidth, visibleIds, scrollState) {
         withFrameNanos { }
-        scrollState.revealWorkspacePanel(id, index, panelWidth, chromeWidth)
+        scrollState.revealWorkspacePanel(id, index, panelWidth, chromeWidth, visibleIds.toSet())
         if (pendingId == id) pendingId = null
     }
 }
@@ -65,6 +65,7 @@ private suspend fun LazyListState.revealWorkspacePanel(
     index: Int,
     panelWidth: Int,
     chromeWidth: Int,
+    visibleIds: Set<String>,
 ) {
     val initial = layoutInfo
     if (initial.viewportEndOffset <= initial.viewportStartOffset) return
@@ -81,6 +82,10 @@ private suspend fun LazyListState.revealWorkspacePanel(
             val item = layout.visibleItemsInfo.firstOrNull { it.key == id } ?: return@snapshotFlow null
             // Wait for the width expansion, not a time delay. These widths are rounded separately.
             if (abs(item.size - panelWidth - chromeWidth) > 1) return@snapshotFlow null
+            // A closing predecessor still occupies space and will move the target as it shrinks.
+            if (layout.visibleItemsInfo.any { it.index < item.index && it.size > 0 && it.key !in visibleIds }) {
+                return@snapshotFlow null
+            }
             workspacePanelRevealDelta(
                 panelStart = item.offset,
                 panelWidth = item.size - chromeWidth,
