@@ -181,6 +181,7 @@ internal fun ComposeSplitWorkspace(
                                     workspaceEdgeScrollModifier(
                                         scrollState = horizontalScrollState,
                                         enabled = workspaceEdgeScrollingEnabled && canScroll,
+                                        panelOrder = visibleWindows.map { it.id },
                                         interactionBlocked =
                                             positioningPanel || activeResizePanelId != null || reorderableState.isAnyItemDragging,
                                         isClosing = { panelServices.lifecycle.closing },

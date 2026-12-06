@@ -38,7 +38,7 @@ Desktop user.
 
 1. Move the mouse into the left or right edge zone of the workspace. The zone is 56 dp wide, reduced in narrow viewports to keep the two sides separate. Moving up to 8 dp beyond the entry threshold keeps motion from flickering.
 2. Movement accelerates toward the edge, from 48 to at most 420 dp per second. It stops at a content boundary, when the pointer leaves, when a gesture owns the interaction, when the window loses focus, or during shutdown.
-3. Opening or fitting a panel takes priority. Hover does not resume at the same edge until the pointer leaves that edge and returns.
+3. Opening, fitting, or reordering panels takes priority, including reorders from the rail or workspace layout tool. Hover does not resume at the same edge until the pointer leaves that edge and returns.
 4. **Settings → Appearance → Scroll near workspace edges** is on by default and can be turned off and saved independently of automatic panel reveal. The choice survives restart. Manual scroll alternatives remain available.
 
 ## Fit a Panel to the Workspace

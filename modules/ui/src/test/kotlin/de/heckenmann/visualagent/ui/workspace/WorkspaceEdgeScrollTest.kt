@@ -192,6 +192,39 @@ class WorkspaceEdgeScrollTest {
         assertEquals(initialBounds, card.getUnclippedBoundsInRoot())
     }
 
+    @Test
+    fun `reordering suspends a stationary edge and reentry resumes at the slow rate`() {
+        workspace(listOf("a", "b", "c", "d", "e").map(::panel))
+        compose.mainClock.autoAdvance = false
+        val inset = with(compose.density) { 52.dp.toPx() }
+
+        fun slowEdge() = viewport().performMouseInput { moveTo(Offset(right - inset, center.y)) }
+        val card = compose.onNodeWithTag("workspace-panel-content-b")
+        val initial = card.getUnclippedBoundsInRoot().left
+        slowEdge()
+        advance(300)
+        assertTrue(card.getUnclippedBoundsInRoot().left < initial)
+
+        // A reorder from the rail changes layout without moving the mouse over the workspace.
+        compose.runOnIdle { workspacePanels = workspacePanels.take(2) + workspacePanels.drop(2).reversed() }
+        advance(400)
+        val settled = card.getUnclippedBoundsInRoot().left
+        advance(400)
+        assertEquals(settled, card.getUnclippedBoundsInRoot().left)
+
+        viewport().performMouseInput { moveTo(center) }
+        slowEdge()
+        var previous = settled
+        repeat(24) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            val current = card.getUnclippedBoundsInRoot().left
+            assertTrue(previous - current in 0.dp..3.dp, "Unexpected per-frame movement: ${previous - current}")
+            previous = current
+        }
+        assertTrue(settled - previous in 10.dp..26.dp)
+    }
+
     private var workspacePanels by mutableStateOf(emptyList<ComposeWorkspaceWindow>())
 
     private fun workspace(initial: List<ComposeWorkspaceWindow>) {
@@ -241,7 +274,11 @@ class WorkspaceEdgeScrollTest {
                                 Modifier
                                     .size(480.dp, 130.dp)
                                     .testTag("workspace-viewport")
-                                    .then(workspaceEdgeScrollModifier(state, enabled, interactionBlocked = false) { lifecycle.closing }),
+                                    .then(
+                                        workspaceEdgeScrollModifier(state, enabled, emptyList(), interactionBlocked = false) {
+                                            lifecycle.closing
+                                        },
+                                    ),
                         ) {
                             items(items) { Box(Modifier.size(240.dp, 120.dp)) }
                         }

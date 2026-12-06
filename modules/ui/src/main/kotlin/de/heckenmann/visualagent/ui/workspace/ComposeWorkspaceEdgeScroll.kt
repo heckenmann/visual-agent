@@ -88,6 +88,7 @@ internal fun workspaceEdgeSpeed(
 internal fun workspaceEdgeScrollModifier(
     scrollState: LazyListState,
     enabled: Boolean,
+    panelOrder: List<String>,
     interactionBlocked: Boolean,
     isClosing: () -> Boolean,
 ): Modifier {
@@ -100,17 +101,20 @@ internal fun workspaceEdgeScrollModifier(
     var previousEdge by remember { mutableStateOf<WorkspaceEdge?>(null) }
     var suspendedEdge by remember { mutableStateOf<WorkspaceEdge?>(null) }
     var mousePressed by remember { mutableStateOf(false) }
+    var previousPanelOrder by remember { mutableStateOf(panelOrder) }
+    val blocked = interactionBlocked || previousPanelOrder != panelOrder
     val zonePx = with(density) { edgeZoneWidth.toPx() }
     val exitPx = with(density) { edgeExitBand.toPx() }
     val hover = pointerX?.let { workspaceHoverEdge(it, width, zonePx, exitPx, previousEdge) }
-    val edge = hover.takeIf { enabled && focused && !mousePressed && !interactionBlocked && it != suspendedEdge }
+    val edge = hover.takeIf { enabled && focused && !mousePressed && !blocked && it != suspendedEdge }
     SideEffect {
         previousEdge = hover
+        previousPanelOrder = panelOrder
         if (!focused || !enabled) {
             pointerX = null
             suspendedEdge = null
             mousePressed = false
-        } else if (interactionBlocked && hover != null) {
+        } else if (blocked && hover != null) {
             // Changes to the layout can redispatch a stationary mouse; require leaving its edge before resuming.
             suspendedEdge = hover
         }
@@ -122,8 +126,8 @@ internal fun workspaceEdgeScrollModifier(
         if (edge == null) 0f else workspaceEdgeSpeed(distance, zonePx.coerceAtMost(width / 4f)) * density.density,
     )
     val canMove = if (edge == WorkspaceEdge.LEFT) scrollState.canScrollBackward else scrollState.canScrollForward
-    LaunchedEffect(scrollState, edge, interactionBlocked, canMove) {
-        if (edge == null || interactionBlocked || !canMove || latestClosing()) return@LaunchedEffect
+    LaunchedEffect(scrollState, edge, canMove) {
+        if (edge == null || !canMove || latestClosing()) return@LaunchedEffect
         var previousFrame = withFrameNanos { it }
         while (isActive) {
             val now = withFrameNanos { it }
@@ -144,7 +148,7 @@ internal fun workspaceEdgeScrollModifier(
         mousePressed = mouse.pressed
         pointerX = mouse.position.x
         val suspended = suspendedEdge
-        if (!interactionBlocked &&
+        if (!blocked &&
             suspended != null &&
             workspaceHoverEdge(mouse.position.x, width, zonePx, exitPx, suspended) != suspended
         ) {
