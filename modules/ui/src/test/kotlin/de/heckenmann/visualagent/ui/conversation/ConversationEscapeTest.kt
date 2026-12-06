@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
+import de.heckenmann.visualagent.protocol.ActivityPort
 import de.heckenmann.visualagent.protocol.CancellationToken
 import de.heckenmann.visualagent.protocol.ConversationHistoryPage
 import de.heckenmann.visualagent.protocol.ConversationInputPlacement
@@ -33,8 +34,10 @@ import de.heckenmann.visualagent.protocol.ConversationPreferences
 import de.heckenmann.visualagent.protocol.ConversationStreamRequest
 import de.heckenmann.visualagent.protocol.ConversationStreamResult
 import de.heckenmann.visualagent.protocol.ConversationStreamUpdate
+import de.heckenmann.visualagent.protocol.ConversationSuggestionPort
 import de.heckenmann.visualagent.protocol.SettingsPort
 import de.heckenmann.visualagent.protocol.SettingsSnapshot
+import de.heckenmann.visualagent.protocol.TodoPort
 import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
 import de.heckenmann.visualagent.ui.status.InFlightStateHolder
 import io.mockk.coEvery
@@ -142,6 +145,10 @@ class ConversationEscapeTest {
             mockk<SettingsPort>(relaxed = true) {
                 coEvery { snapshotAsync() } returns SettingsSnapshot(followUpSuggestionsEnabled = false)
             }
+        // Keep the mocks stable across recompositions; creating them in setContent multiplies MockK work.
+        val activityPort = mockk<ActivityPort>(relaxed = true)
+        val todoPort = mockk<TodoPort>(relaxed = true)
+        val suggestionPort = mockk<ConversationSuggestionPort>(relaxed = true)
         compose.setContent {
             MaterialTheme {
                 ComposerEscapeTracking {
@@ -157,10 +164,10 @@ class ConversationEscapeTest {
                             ConversationPanel(
                                 modalRequester = ComposeModalRequester { },
                                 inFlight = activity,
-                                activityPort = mockk(relaxed = true),
-                                todoPort = mockk(relaxed = true),
+                                activityPort = activityPort,
+                                todoPort = todoPort,
                                 conversationPort = foreground,
-                                suggestionPort = mockk(relaxed = true),
+                                suggestionPort = suggestionPort,
                                 settingsPort = settings,
                             )
                         }
