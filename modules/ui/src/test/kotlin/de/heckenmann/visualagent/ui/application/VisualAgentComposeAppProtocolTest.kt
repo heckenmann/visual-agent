@@ -3,6 +3,8 @@ package de.heckenmann.visualagent.ui.application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
@@ -48,6 +51,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.Rule
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -148,6 +152,36 @@ class VisualAgentComposeAppProtocolTest {
                 composeTestRule.onNodeWithContentDescription(action).performScrollTo().assertIsDisplayed()
             }
         }
+    }
+
+    @Test
+    fun `fit saves only the chosen panel width and a recreated workspace restores it`() {
+        val port = protocolPort()
+        val initial =
+            listOf(LayoutWindowState("chat", preferredWidth = 320.0), LayoutWindowState("todos", order = 1, preferredWidth = 300.0))
+        val saved = AtomicReference<List<LayoutWindowState>>(initial)
+        val layout = port.layout
+        every { layout.applyWindowStates(any(), false) } answers { saved.set(firstArg()) }
+        val restored = mutableStateOf<List<LayoutWindowState>?>(null)
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(Modifier.size(900.dp, 600.dp)) {
+                    key(restored.value != null) {
+                        VisualAgentComposeApp(ComposeApplicationDependencies(port), {}, restored.value ?: initial)
+                    }
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Fit Conversation panel to workspace width").performClick()
+        composeTestRule.waitUntil(10_000) { saved.get().first { it.id == "chat" }.preferredWidth > 320.0 }
+        val panel = composeTestRule.onNodeWithTag("workspace-panel-content-chat")
+        val fittedWidth = panel.getUnclippedBoundsInRoot().let { it.right - it.left }
+        val persisted = saved.get()
+        assertEquals(300.0, persisted.first { it.id == "todos" }.preferredWidth)
+
+        composeTestRule.runOnIdle { restored.value = persisted }
+        assertEquals(fittedWidth, panel.getUnclippedBoundsInRoot().let { it.right - it.left })
     }
 
     @Test

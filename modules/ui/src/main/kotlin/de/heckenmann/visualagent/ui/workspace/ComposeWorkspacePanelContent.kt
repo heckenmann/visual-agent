@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WidthFull
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DividerDefaults
@@ -50,6 +51,7 @@ internal fun ReorderableCollectionItemScope.SplitPanelContent(
     isDragging: Boolean,
     width: Int,
     onCloseWindow: () -> Unit,
+    onFitWindow: () -> Unit,
     minPanelWidth: Int,
     modifier: Modifier,
 ) {
@@ -119,6 +121,7 @@ internal fun ReorderableCollectionItemScope.SplitPanelContent(
                 primary = primary,
                 onOpenSettings = onOpenSettings,
                 onClose = onCloseWindow,
+                onFit = onFitWindow,
             )
             HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.25f))
             Box(
@@ -139,6 +142,7 @@ private fun ReorderableCollectionItemScope.SplitPanelHeader(
     window: ComposeWorkspaceWindow,
     primary: Boolean,
     onOpenSettings: (() -> Unit)?,
+    onFit: () -> Unit,
     onClose: () -> Unit,
 ) {
     Row(
@@ -168,7 +172,7 @@ private fun ReorderableCollectionItemScope.SplitPanelHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        workspacePanelHeaderActions(window.title, primary, onOpenSettings, onClose)
+        workspacePanelHeaderActions(window.title, primary, onOpenSettings, onFit, onClose)
     }
 }
 
@@ -208,12 +212,13 @@ internal fun PanelHeaderIdentityIcon(
     }
 }
 
-/** Renders the settings and close actions for one workspace panel header. */
+/** Renders the optional settings action, then Fit and Close, for one workspace panel header. */
 @Composable
 internal fun workspacePanelHeaderActions(
     panelTitle: String,
     primary: Boolean,
     onOpenSettings: (() -> Unit)?,
+    onFit: () -> Unit,
     onClose: () -> Unit,
 ) {
     val buttonSize = if (primary) 28.dp else 26.dp
@@ -228,6 +233,14 @@ internal fun workspacePanelHeaderActions(
             tint = MaterialTheme.colorScheme.secondary,
         )
     }
+    ActionIconButton(
+        icon = Icons.Filled.WidthFull,
+        description = "Fit $panelTitle panel to workspace width",
+        onClick = onFit,
+        modifier = Modifier.size(buttonSize),
+        iconSize = iconSize,
+        tint = MaterialTheme.colorScheme.secondary,
+    )
     ActionIconButton(
         icon = Icons.Filled.Close,
         description = "Close $panelTitle panel",

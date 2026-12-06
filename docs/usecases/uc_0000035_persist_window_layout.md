@@ -15,7 +15,7 @@ Desktop user.
 
 ## Main Flow
 
-1. The user opens, hides, or reorders workspace panels from the rail or the workspace row, or resizes the main application window.
+1. The user opens, hides, reorders, manually resizes, or fits a workspace panel, or resizes the main application window.
 2. The main window size, panel visibility, user-defined order, and preferred panel widths are captured.
 3. Layout state is persisted through the workspace layout service on a background
    dispatcher. Updates are processed sequentially; geometry-only updates do not
@@ -55,7 +55,7 @@ The user's preferred main window size, panel set, panel order, and persisted pan
 - Splash geometry is never used for main-window restoration.
 - Restored panels use persisted IDs.
 - Restored panels preserve user-defined order.
-- Restored panels preserve user- or model-defined preferred sizes.
+- Restored panels preserve user- or model-defined preferred sizes. A width produced by Fit is stored as a preferred size, not as a mode that tracks window sizing.
 - Panels hidden before shutdown stay hidden after restart.
 - Missing panels or invalid stored bounds do not prevent startup.
 - Restored panels are always placed inside the visible horizontal workspace row.

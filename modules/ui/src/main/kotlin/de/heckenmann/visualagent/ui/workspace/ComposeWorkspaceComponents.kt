@@ -91,6 +91,7 @@ internal fun ComposeSplitWorkspace(
     val resizeUpdatedState = rememberUpdatedState(onResizeWindow)
     var previewWidths by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var activeResizePanelId by remember { mutableStateOf<String?>(null) }
+    var fitPanelId by remember { mutableStateOf<String?>(null) }
     val horizontalScrollState = rememberLazyListState()
     val scrollScope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -122,9 +123,14 @@ internal fun ComposeSplitWorkspace(
             val rowWidth = workspaceRowWidth(visibleWindows.map { widthsById.getValue(it.id) })
             val canScroll = rowWidth > viewport.width
             val activePreviewWidth = activeResizePanelId?.let(previewWidths::get)
-            if (autoRevealWorkspacePanels) {
-                RevealNewWorkspacePanel(windows, widthsById, horizontalScrollState)
-            }
+            PositionWorkspacePanels(
+                windows = windows,
+                widthsById = widthsById,
+                scrollState = horizontalScrollState,
+                autoReveal = autoRevealWorkspacePanels,
+                fitPanelId = fitPanelId,
+                onFitComplete = { id -> if (fitPanelId == id) fitPanelId = null },
+            )
             val panelHeight =
                 (viewport.height - (2 * WORKSPACE_PANEL_GAP)).coerceAtLeast(0)
             LaunchedEffect(activeResizePanelId, activePreviewWidth, viewport.width) {
@@ -203,6 +209,7 @@ internal fun ComposeSplitWorkspace(
                                     isLast = window.id == visibleWindows.lastOrNull()?.id,
                                     onPreviewWidthChanged = { next ->
                                         activeResizePanelId = window.id
+                                        fitPanelId = null
                                         previewWidths = previewWidths + (window.id to next)
                                     },
                                     onWidthCommitted = { next ->
@@ -219,6 +226,22 @@ internal fun ComposeSplitWorkspace(
                                         }
                                     },
                                     onCloseWindow = { onToggleWindow(window.id) },
+                                    onFitWindow = {
+                                        val layout = horizontalScrollState.layoutInfo
+                                        val availablePx = layout.viewportEndOffset - layout.workspaceStartOffset
+                                        if (availablePx > 0) {
+                                            val width =
+                                                density.workspaceFitWidth(
+                                                    availablePx = availablePx,
+                                                    isLast = window.id == visibleWindows.lastOrNull()?.id,
+                                                    minPanelWidth = minPanelWidth,
+                                                )
+                                            if (width != window.preferredWidth) {
+                                                resizeUpdatedState.value.invoke(window.id, width)
+                                            }
+                                            fitPanelId = window.id
+                                        }
+                                    },
                                     minPanelWidth = minPanelWidth,
                                     rowHeight = panelHeight,
                                 )

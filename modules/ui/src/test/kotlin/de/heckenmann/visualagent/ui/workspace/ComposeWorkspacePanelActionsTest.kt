@@ -7,9 +7,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import org.junit.Rule
 import org.junit.Test
@@ -21,24 +23,33 @@ class ComposeWorkspacePanelActionsTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun `settings and close actions invoke their handlers`() {
+    fun `settings fit and close actions invoke their handlers in header order`() {
         var settingsOpened = false
         var panelClosed = false
+        var panelFitted = false
         composeTestRule.setContent {
             MaterialTheme {
-                workspacePanelHeaderActions(
-                    panelTitle = "Files",
-                    primary = false,
-                    onOpenSettings = { settingsOpened = true },
-                    onClose = { panelClosed = true },
-                )
+                Row {
+                    workspacePanelHeaderActions(
+                        panelTitle = "Files",
+                        primary = false,
+                        onOpenSettings = { settingsOpened = true },
+                        onFit = { panelFitted = true },
+                        onClose = { panelClosed = true },
+                    )
+                }
             }
         }
 
-        composeTestRule
-            .onNodeWithContentDescription("Conversation settings")
-            .performSemanticsAction(SemanticsActions.OnClick) { it() }
-        composeTestRule.onNodeWithContentDescription("Close Files panel").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        val settings = composeTestRule.onNodeWithContentDescription("Conversation settings")
+        val fit = composeTestRule.onNodeWithContentDescription("Fit Files panel to workspace width")
+        val close = composeTestRule.onNodeWithContentDescription("Close Files panel")
+        assertTrue(settings.getUnclippedBoundsInRoot().right <= fit.getUnclippedBoundsInRoot().left)
+        assertTrue(fit.getUnclippedBoundsInRoot().right <= close.getUnclippedBoundsInRoot().left)
+        settings.performClick()
+        fit.performClick()
+        close.performClick()
+        assertTrue(panelFitted)
 
         assertTrue(settingsOpened)
         assertTrue(panelClosed)
@@ -49,11 +60,12 @@ class ComposeWorkspacePanelActionsTest {
         var closed = false
         composeTestRule.setContent {
             MaterialTheme {
-                workspacePanelHeaderActions("Canvas", false, onOpenSettings = null, onClose = { closed = true })
+                workspacePanelHeaderActions("Canvas", false, onOpenSettings = null, onFit = {}, onClose = { closed = true })
             }
         }
 
         composeTestRule.onNodeWithContentDescription("Conversation settings").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Fit Canvas panel to workspace width").assertExists()
         composeTestRule.onNodeWithContentDescription("Close Canvas panel").performSemanticsAction(SemanticsActions.OnClick) { it() }
 
         assertTrue(closed)
@@ -76,7 +88,7 @@ class ComposeWorkspacePanelActionsTest {
                             ),
                         primary = false,
                     )
-                    workspacePanelHeaderActions("Files", false, onOpenSettings = {}, onClose = {})
+                    workspacePanelHeaderActions("Files", false, onOpenSettings = {}, onFit = {}, onClose = {})
                 }
             }
         }
@@ -84,6 +96,7 @@ class ComposeWorkspacePanelActionsTest {
         listOf(
             composeTestRule.onNodeWithTag("workspace-panel-identity-icon"),
             composeTestRule.onNodeWithContentDescription("Conversation settings"),
+            composeTestRule.onNodeWithContentDescription("Fit Files panel to workspace width"),
             composeTestRule.onNodeWithContentDescription("Close Files panel"),
         ).forEach { node ->
             val pixels = node.captureToImage().toPixelMap()
