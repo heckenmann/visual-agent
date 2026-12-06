@@ -34,6 +34,12 @@ Desktop user.
 16. Both the rail and the workspace row call the same reorder callback so the user-defined order stays synchronized.
 17. The Compose shell exposes panel order, visibility, and preferred width through the workspace layout service.
 
+## Fit a Panel to the Workspace
+
+1. Choose **Fit** immediately to the left of **Close** in any panel header.
+2. The workspace grows or shrinks that panel to the current usable width, accounting for the row spacing and resizer and respecting the normal width limits. It scrolls the panel to the leading workspace inset where possible.
+3. Other panels keep their order, visibility, and preferred widths. The selected width is stored just like a manual resize. Fit is a one-shot action; after changing the window size, choose Fit again to recalculate.
+
 ## Result
 
 Under **Settings → Appearance**, the user can turn off **Automatically reveal opened panels** and save. This applies immediately, is remembered after restart, and does not change manual scrolling or scroll assistance while resizing. Re-enabling it applies to future panel openings.
@@ -41,6 +47,8 @@ Under **Settings → Appearance**, the user can turn off **Automatically reveal 
 The user can keep multiple panels visible and ordered for the current task without overlap, with each panel keeping its own width across reordering.
 
 ## Tool Calls
+
+- Fit has no tool call.
 
 - `workspace:layout get` returns the current horizontal row state (panel IDs, `order`, `visible`, `preferredWidth`).
 - `workspace:layout set` updates panel `order`, `visible`, and `preferredWidth` from a model request.
@@ -74,6 +82,7 @@ The user can keep multiple panels visible and ordered for the current task witho
 - Panel widths are attached to the panel identity, not to its position; reordering does not change panel widths.
 - Dragging a resizer on any panel's right edge, including the rightmost panel, changes only that panel's width and shifts all panels to the right instead of shrinking a neighbour; the resizer shows a visible three-bar grip.
 - Panel width changes can be made through a slider reachable from the rail button context menu.
+- Fit is adjacent to Close and resizes only its panel to the usable viewport. It aligns the panel at the leading inset and remains available when automatic reveal is off.
 - Horizontal scrolling works through horizontal mouse wheels, on-screen scroll arrows, and the horizontal scrollbar when the row overflows.
 - Visible panels do not overlap.
 - Large panel contents remain scrollable without expensive desktop chrome effects being recalculated.
