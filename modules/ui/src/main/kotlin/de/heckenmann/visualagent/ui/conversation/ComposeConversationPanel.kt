@@ -43,7 +43,7 @@ internal typealias ConversationScrollStateObserver = (ConversationUiState, LazyL
 /**
  * Conversation panel with message history, streaming input, message queue, and todo actions.
  *
- * Use cases: UC-0000002, UC-0000003, UC-0000004, UC-0000005, UC-0000045, UC-0000046, UC-0000049, UC-0000071.
+ * Use cases: UC-0000002, UC-0000003, UC-0000004, UC-0000005, UC-0000045, UC-0000046, UC-0000049, UC-0000071, UC-0000077.
  */
 @Composable
 internal fun ConversationPanel(
@@ -181,10 +181,16 @@ internal fun ConversationPanel(
     val onInputPlacementChange =
         conversationInputPlacementChange(scope, conversationPort, listState) { placement -> inputPlacement = placement }
     val onComposerSend: () -> Unit = interpolation::submit
+    val cancelForeground = { cancelForegroundResponse(activeToken, suggestionController::onUserInteraction) }
     val onComposerCancel: () -> Unit = {
-        suggestionController.onUserInteraction()
-        if (interpolation.busy.value) interpolation.cancel() else activeToken?.cancel()
+        if (interpolation.busy.value) {
+            suggestionController.onUserInteraction()
+            interpolation.cancel()
+        } else {
+            cancelForeground()
+        }
     }
+    val onComposerEscape = { dismissSuggestionOrCancelResponse(suggestionController, cancelForeground) }
     ConversationPanelProviders(
         conversationPort,
         clientImagePort,
@@ -217,6 +223,7 @@ internal fun ConversationPanel(
                                 onInterpolate = interpolation::manual,
                                 onSend = onComposerSend,
                                 onCancel = onComposerCancel,
+                                onEscape = onComposerEscape,
                                 onClear = clearConversation,
                                 inputPlacement = inputPlacement,
                                 onInputPlacementChange = onInputPlacementChange,
@@ -247,6 +254,7 @@ internal fun ConversationPanel(
                         onInterpolate = interpolation::manual,
                         onSend = onComposerSend,
                         onCancel = onComposerCancel,
+                        onEscape = onComposerEscape,
                         onClear = clearConversation,
                         inputPlacement = inputPlacement,
                         onInputPlacementChange = onInputPlacementChange,

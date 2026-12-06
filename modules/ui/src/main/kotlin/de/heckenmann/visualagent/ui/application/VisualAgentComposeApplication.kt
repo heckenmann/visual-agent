@@ -2,7 +2,6 @@ package de.heckenmann.visualagent.ui.application
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -179,7 +178,7 @@ fun VisualAgentComposeApp(
         VisualAgentTheme(darkTheme, settings.fontSize) {
             WorkspaceArtifactNavigation(activateWindow, darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    ComposerEscapeTracking(Modifier.fillMaxSize()) {
                         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                             val stage =
                                 LayoutSize(

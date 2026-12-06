@@ -2,7 +2,7 @@
 
 ## Goal
 
-Allow the user to interrupt a running main-agent stream and keep the partial response in the conversation history.
+Allow the user to interrupt a foreground main-agent request, including streaming or waiting on a model or tool, and keep any partial response in the conversation history.
 
 ## Primary Actor
 
@@ -11,14 +11,14 @@ Desktop user.
 ## Preconditions
 
 - The conversation panel is visible.
-- The main agent is currently streaming a response.
+- The Conversation panel has a foreground main-agent request in progress.
 
 ## Main Flow
 
 1. The user sends a message to the main agent.
 2. The conversation panel creates a [CancellationToken] for the request and starts streaming.
 3. While streaming, the send button is replaced by a cancel button.
-4. The user clicks the cancel button.
+4. The user clicks **Cancel response** or presses **Escape** while the Conversation message input has focus. Escape works with either composer placement.
 5. The UI calls [CancellationToken.cancel] on the active token.
 6. The provider and tool-calling loop check the token between chunks and throw [CancellationException].
 7. [AgentManagerConversationOps.streamMessage] catches the exception, appends ` (cancelled)` to the partial assistant text, persists it, and updates the history.
@@ -26,7 +26,7 @@ Desktop user.
 
 ## Result
 
-The user regains control immediately and the conversation keeps whatever the model had generated so far.
+The user regains control immediately and the conversation keeps whatever the model had generated so far. The unsent draft and queue remain intact, and independent background todos and sub-agents continue.
 
 ## Tool Calls
 
@@ -46,7 +46,9 @@ The user regains control immediately and the conversation keeps whatever the mod
 ## Acceptance Criteria
 
 - A cancel button is visible while the main agent is streaming.
-- Clicking it stops the stream and removes the in-flight indicator for that request.
+- Clicking it or pressing Escape in the focused message input uses the same foreground cancellation path and clears only that request’s indicator.
+- Escape outside the composer, or without an active foreground request, does not cancel work. Held Escape does not cancel subsequent requests.
+- The IME, focused modal/menu controls, and a visible composer suggestion retain Escape priority. The shortcut does not modify or send the draft.
 - The partial assistant message is kept and marked with ` (cancelled)`.
 - `./gradlew ktlintCheck check test` passes.
 - `jacocoTestCoverageVerification` (≥ 0.80 LINE) continues to pass.
