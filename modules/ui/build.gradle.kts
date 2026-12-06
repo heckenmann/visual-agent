@@ -53,6 +53,10 @@ compose.resources {
 
 tasks.test {
     useJUnitPlatform()
+    // Bound the lifetime of offscreen Compose and MockK state retained by a test JVM.
+    // Run each batch in a fresh process without dropping tests or parallelizing the UI worker.
+    forkEvery = 16
+    maxHeapSize = "1536m"
     filter {
         isFailOnNoMatchingTests = false
     }

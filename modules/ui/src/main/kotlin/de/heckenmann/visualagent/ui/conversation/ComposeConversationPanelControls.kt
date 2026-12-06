@@ -30,6 +30,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -39,6 +42,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -100,6 +104,7 @@ internal fun ConversationInputArea(
     onInterpolate: () -> Unit = {},
     onSend: () -> Unit,
     onCancel: () -> Unit,
+    onEscape: () -> Boolean = { false },
     onClear: () -> Unit,
     inputPlacement: ConversationInputPlacement = ConversationInputPlacement.CONVERSATION_MESSAGE,
     onInputPlacementChange: (ConversationInputPlacement) -> Unit = {},
@@ -159,6 +164,9 @@ internal fun ConversationInputArea(
             Text(interpolationNotice, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp))
         }
         val draftScroll = rememberScrollState()
+        val trackedEscape = LocalComposerEscapeKey.current
+        val escapeKey = trackedEscape ?: remember { ComposerEscapeKey() }
+        var inputFocused by remember { mutableStateOf(false) }
         OutlinedTextField(
             state = input,
             scrollState = draftScroll,
@@ -202,8 +210,13 @@ internal fun ConversationInputArea(
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp)
                     .focusRequester(inputFocusRequester)
-                    .onFocusChanged { onFocusChanged(it.isFocused) }
+                    .onFocusChanged {
+                        inputFocused = it.isFocused
+                        if (!it.isFocused && trackedEscape == null) escapeKey.observeRelease()
+                        onFocusChanged(it.isFocused)
+                    }.onKeyEvent { event -> inputFocused && escapeKey.handle(event, input.composition != null, onEscape) }
                     .onPreviewKeyEvent { event ->
+                        if (trackedEscape == null) escapeKey.observe(event)
                         if (event.type == KeyEventType.KeyDown && event.key == Key.Enter && !event.isShiftPressed) {
                             if (!interpolationBusy) onSend()
                             true
