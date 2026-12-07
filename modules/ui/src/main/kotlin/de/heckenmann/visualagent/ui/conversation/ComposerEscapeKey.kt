@@ -16,6 +16,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalWindowInfo
 import de.heckenmann.visualagent.protocol.CancellationToken
 
 internal val LocalComposerEscapeKey = staticCompositionLocalOf<ComposerEscapeKey?> { null }
@@ -26,7 +27,7 @@ internal fun ComposerEscapeTracking(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val key = remember { ComposerEscapeKey() }
+    val key = remember(LocalWindowInfo.current.isWindowFocused) { ComposerEscapeKey() }
     CompositionLocalProvider(LocalComposerEscapeKey provides key) {
         Box(
             modifier =

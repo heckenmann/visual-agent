@@ -5,11 +5,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -95,6 +99,38 @@ class ConversationEscapeTest {
         assertTrue(key.dispatchPress(reserved = false, onEscape = cancel))
         key.observeRelease()
         assertEquals(1, calls)
+    }
+
+    @Test
+    fun `first Escape after release in another window is fresh`() {
+        val focused = mutableStateOf(true)
+        val window =
+            object : WindowInfo {
+                override val isWindowFocused: Boolean get() = focused.value
+            }
+        lateinit var tracker: ComposerEscapeKey
+        compose.setContent {
+            CompositionLocalProvider(LocalWindowInfo provides window) {
+                ComposerEscapeTracking { tracker = checkNotNull(LocalComposerEscapeKey.current) }
+            }
+        }
+        var calls = 0
+        val press = {
+            tracker.observePress()
+            tracker.dispatchPress(false) {
+                calls++
+                true
+            }
+        }
+        compose.runOnIdle {
+            press()
+            focused.value = false
+        }
+        compose.runOnIdle { focused.value = true }
+        compose.runOnIdle {
+            press()
+            assertEquals(2, calls)
+        }
     }
 
     private fun exerciseForeground(
@@ -194,13 +230,14 @@ class ConversationEscapeTest {
         field.performKeyInput { pressKey(Key.Enter) }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Queued (1)").fetchSemanticsNodes().size == 1 }
         field.performTextInput("Keep this draft")
+        compose.mainClock.autoAdvance = false
         field.performKeyInput { pressKey(Key.Escape) }
         compose.waitUntil(10_000) {
             history.get().size == 2 &&
                 activity.state.value.streamingRequestIds
                     .isEmpty()
         }
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(300)
         field.performKeyInput { pressKey(Key.Escape) }
         assertEquals("Keep this draft", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
         compose.onNodeWithText("Queued follow-up").assertExists()
