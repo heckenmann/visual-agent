@@ -79,7 +79,7 @@ The user can keep multiple panels visible and ordered for the current task witho
 - Selected navigation buttons and user conversation cards use the same
   theme-derived user-message panel color, with theme-derived foreground and accent colors.
 - Each visible panel can be hidden from its own panel header or the rail.
-- Dragging a panel header reorders the user-defined panel order with an animated settle.
+- Dragging a panel header reorders the user-defined panel order with an animated settle. The header and rail grip show the move cursor, and width resize targets show the horizontal resize cursor.
 - Dragging a rail button vertically reorders the user-defined panel order with an animated preview and settle.
 - Reordering already visible panels from the rail or layout tool preserves the horizontal viewport offset instead of following the former first panel.
 - Cancelling a rail drag preserves panel order and visibility. A completed drag preserves visibility and the new order is restored after restart.
