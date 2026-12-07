@@ -110,3 +110,7 @@ The app-server protocol supports request-scoped `dynamicTools`, `thread/inject_i
 - [Codex app-server thread protocol](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/src/protocol/v2/thread.rs)
 - [Codex app-server RPC definitions](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/src/protocol/common.rs)
 - [OpenAI tool and streaming reference](https://developers.openai.com/api/reference/cli/resources/responses/methods/create)
+
+## Request time
+
+The app-server thread receives the request's current local time with an explicit UTC offset in `developerInstructions`. Existing `baseInstructions` remain separate. The timestamp is not written to turn inputs or replayed dialogue. This also applies to the app-server vision path.

@@ -11,6 +11,7 @@ import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import org.springframework.ai.chat.messages.SystemMessage
 import org.springframework.ai.chat.messages.UserMessage
 import org.springframework.ai.chat.model.ChatModel
 import org.springframework.ai.chat.prompt.Prompt
@@ -235,7 +236,10 @@ class OllamaClientModelSelectionTest {
 
                 val response = client.visionReactive(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47), "describe").awaitSingle()
 
-                val message = promptSlot.captured.instructions.single() as UserMessage
+                val instructions = promptSlot.captured.instructions
+                val message = instructions.filterIsInstance<UserMessage>().single()
+                val system = instructions.filterIsInstance<SystemMessage>().single()
+                assertTrue(system.text.orEmpty().startsWith("Current date and time: "))
                 assertEquals("image description", response.message.content)
                 assertEquals("describe", message.text)
                 assertEquals(1, message.media.size)

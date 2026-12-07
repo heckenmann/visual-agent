@@ -44,3 +44,7 @@ The application can run local or remote Ollama-backed sessions.
 - Ollama base URL and optional bearer key are honored.
 - Base provider errors are converted to useful user-facing failures.
 - Tool callbacks are request-scoped.
+
+## Request time
+
+Chat, streaming, and vision requests include one explicit local date and time with a UTC offset in system context. Tool-enabled and tool-free requests share this behavior; tool rounds and unknown-tool recovery retain the time of the same logical request. Embeddings and connectivity/discovery operations do not receive it.

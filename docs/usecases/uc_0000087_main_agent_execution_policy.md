@@ -58,3 +58,7 @@ The main agent reliably delegates work that requires tools it does not have, sea
 ## Task-contract integration
 
 Optional persisted task contracts, capability routing, scoped execution and evidence-backed acceptance are specified in [UC-0000149](uc_0000149_execute_task_contracts.md). Legacy description-only tasks retain their existing behavior. Contracted tasks carry the immutable revision through worker/reviewer requests and durable attempt records; editing scope invalidates stale completion. Existing Todo/Conversation details distinguish attempts, unchecked evidence and accepted output. No implicit agent creation or dependency scheduling is added.
+
+## Request time
+
+The provider boundary captures the application's current local date, time, and UTC offset when it constructs a logical model request. The value is rendered as one system/developer instruction (for example `Current date and time: 2026-08-27T15:42:00+02:00`) and budgeted before transport. Internal tool rounds and provider recovery for the same request retain it; a new request captures a new value. The instruction is not stored in dialogue, and embeddings, discovery, and connectivity probes do not receive it.

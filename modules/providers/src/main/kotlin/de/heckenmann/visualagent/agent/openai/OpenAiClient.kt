@@ -137,6 +137,7 @@ class OpenAiClient(
                         .call(
                             Prompt(
                                 listOf(
+                                    promptFactory.visionTimeMessage(),
                                     UserMessage
                                         .builder()
                                         .text(prompt)

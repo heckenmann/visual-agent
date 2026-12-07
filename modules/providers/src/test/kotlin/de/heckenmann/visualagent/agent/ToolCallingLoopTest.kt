@@ -1,5 +1,6 @@
 package de.heckenmann.visualagent.agent
 
+import de.heckenmann.visualagent.agent.openai.OpenAiPromptFactory
 import de.heckenmann.visualagent.agent.provider.ProviderToolCallbacks
 import de.heckenmann.visualagent.agent.provider.ProviderUserFacingException
 import io.mockk.every
@@ -8,6 +9,7 @@ import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.springframework.ai.chat.messages.AssistantMessage
+import org.springframework.ai.chat.messages.SystemMessage
 import org.springframework.ai.chat.messages.UserMessage
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata
 import org.springframework.ai.chat.metadata.ChatResponseMetadata
@@ -18,6 +20,9 @@ import org.springframework.ai.tool.ToolCallback
 import org.springframework.ai.tool.definition.ToolDefinition
 import org.springframework.ai.tool.metadata.ToolMetadata
 import reactor.test.StepVerifier
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -45,8 +50,12 @@ class ToolCallingLoopTest {
     fun `run executes tool call and sends result back to model`() {
         val chatModel = mockk<ChatModel>()
         val tool = CountingTool()
-        val prompt = Prompt(listOf(UserMessage("call the tool")))
-        every { chatModel.call(any<Prompt>()) }
+        val clock = ModelPromptTime(Clock.fixed(Instant.parse("2026-08-27T13:42:00Z"), ZoneOffset.UTC))
+        val prompt =
+            OpenAiPromptFactory(TestToolRegistry(), modelPromptTime = clock)
+                .buildPrompt(ChatRequestContext(listOf(Message("user", "call the tool"))), "unit")
+        val sent = mutableListOf<Prompt>()
+        every { chatModel.call(capture(sent)) }
             .returnsMany(
                 springToolResponse("unit", toolName = "count_tool", arguments = "{}", callId = "call-1"),
                 springResponse("unit", "done after tool"),
@@ -56,6 +65,8 @@ class ToolCallingLoopTest {
 
         assertEquals("done after tool", response.message.content)
         assertEquals(1, tool.callCount)
+        val times = sent.map { it.instructions.filterIsInstance<SystemMessage>().map { message -> message.text } }
+        assertEquals(List(2) { listOf("Current date and time: 2026-08-27T13:42:00+00:00") }, times)
     }
 
     @Test

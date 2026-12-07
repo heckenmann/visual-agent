@@ -4,6 +4,7 @@ import de.heckenmann.visualagent.agent.ChatRequestContext
 import de.heckenmann.visualagent.agent.ChatResponse
 import de.heckenmann.visualagent.agent.Message
 import de.heckenmann.visualagent.agent.ModelDetails
+import de.heckenmann.visualagent.agent.ModelPromptTime
 import de.heckenmann.visualagent.agent.ProviderFinishReason
 import de.heckenmann.visualagent.agent.ProviderResponseContentNormalizer
 import de.heckenmann.visualagent.agent.ProviderResponseMetadata
@@ -28,10 +29,6 @@ import kotlinx.coroutines.reactor.mono
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.springframework.ai.chat.messages.AssistantMessage
-import org.springframework.ai.chat.messages.SystemMessage
-import org.springframework.ai.chat.messages.UserMessage
-import org.springframework.ai.chat.prompt.Prompt
 import org.springframework.stereotype.Component
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
@@ -45,6 +42,7 @@ class CodexCliProvider internal constructor(
     private val modelCatalog: CodexModelCatalog,
     private val contextBudgeter: RequestContextBudgeter = RequestContextBudgeter(),
     private val workingDirectory: ProviderWorkingDirectory = ProviderWorkingDirectory { Path.of(System.getProperty("user.dir")) },
+    private val modelPromptTime: ModelPromptTime = ModelPromptTime(),
 ) : ProfiledProviderAdapter {
     override val adapter: ProviderAdapter = ProviderAdapter.CODEX_CLI
 
@@ -71,7 +69,7 @@ class CodexCliProvider internal constructor(
                 )
             val response =
                 chatModel
-                    .completeReactive(budgetPlan.request.toPrompt(), request.cancellationToken)
+                    .completeReactive(budgetPlan.request.toCodexPrompt(), request.cancellationToken)
                     .awaitSingle()
             ChatResponse(
                 model = response.metadata.model.takeIf(String::isNotBlank) ?: model,
@@ -102,7 +100,7 @@ class CodexCliProvider internal constructor(
                 request.showReasoningSummary(),
                 budgetPlan.request.responseSchema,
                 recordToolTurn = { turn -> recordToolTurn(turn, request) },
-            ).streamReactive(budgetPlan.request.toPrompt(), request.cancellationToken)
+            ).streamReactive(budgetPlan.request.toCodexPrompt(), request.cancellationToken)
                 .map { chunk ->
                     ChatResponse(
                         model = chunk.metadata.model.takeIf(String::isNotBlank) ?: resolved.model,
@@ -134,7 +132,7 @@ class CodexCliProvider internal constructor(
                     model,
                     emptyList(),
                     workingDirectory.get(),
-                ).completeVisionReactive(image, prompt).awaitSingle()
+                ).completeVisionReactive(image, prompt, developerInstruction = modelPromptTime.systemInstruction()).awaitSingle()
             ChatResponse(
                 model = response.metadata.model.takeIf(String::isNotBlank) ?: model,
                 message = response.toCodexProviderMessage(),
@@ -178,17 +176,6 @@ class CodexCliProvider internal constructor(
                 detail = "$reason Install it or select another provider in Session settings.",
                 retryable = false,
             ),
-        )
-
-    private fun ChatRequestContext.toPrompt(): Prompt =
-        Prompt(
-            messages.map { message ->
-                when (message.role) {
-                    "system" -> SystemMessage(message.content)
-                    "assistant" -> AssistantMessage(message.content)
-                    else -> UserMessage(message.content)
-                }
-            },
         )
 
     private fun ChatRequestContext.workingDirectory(): Path =
@@ -236,14 +223,16 @@ class CodexCliProvider internal constructor(
         toolRuntimeGuidance: String,
     ): de.heckenmann.visualagent.agent.ContextBudgetPlan {
         val budgetRequest = request.copy(responseSchema = request.nativeResponseSchema(protocolSupportsSchema = true))
+        val promptMessages =
+            listOf(codexTimeBudgetMessage(modelPromptTime.systemInstruction(request))) + request.messages
         val definitions = callbacks.map { it.toProviderDefinition() }
         val helpDefinition = definitions.firstOrNull { it.name == TOOL_HELP_FUNCTION }
         if (helpDefinition == null) {
             val messages =
                 if (callbacks.isEmpty()) {
-                    request.messages
+                    promptMessages
                 } else {
-                    listOf(Message("system", "Tool timeout contract: $toolRuntimeGuidance")) + request.messages
+                    listOf(Message("system", "Tool timeout contract: $toolRuntimeGuidance")) + promptMessages
                 }
             val budgeted = contextBudgeter.fit(budgetRequest, messages, definitions)
             return de.heckenmann.visualagent.agent.ContextBudgetPlan(
@@ -258,9 +247,9 @@ class CodexCliProvider internal constructor(
         val allNames = definitions.map { it.name }.distinct().sorted()
         return contextBudgeter.fitWithToolFallback(
             request = budgetRequest,
-            fallbackMessages = toolGuardMessages(listOf(TOOL_HELP_FUNCTION), toolRuntimeGuidance) + request.messages,
+            fallbackMessages = toolGuardMessages(listOf(TOOL_HELP_FUNCTION), toolRuntimeGuidance) + promptMessages,
             fallbackTools = listOf(helpDefinition),
-            fullMessages = toolGuardMessages(allNames, toolRuntimeGuidance) + request.messages,
+            fullMessages = toolGuardMessages(allNames, toolRuntimeGuidance) + promptMessages,
             fullTools = definitions,
         )
     }

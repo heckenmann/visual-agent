@@ -39,7 +39,7 @@ class OllamaClient(
     private val serverTrustManagerProvider: ServerTrustManagerProvider? = null,
 ) : LLMProvider {
     private val logger = KotlinLogging.logger {}
-    private val auxiliary = OllamaClientAuxiliary(chatModel, ollamaApi, appConfig)
+    private val auxiliary = OllamaClientAuxiliary(chatModel, ollamaApi, appConfig) { promptFactory.currentTimeInstruction() }
     private val ops = OllamaClientOps(ollamaApi, appConfig, ::profileApi)
 
     internal fun getModelCapabilitiesReactive(profile: ProviderProfile): Mono<Map<String, Set<String>>> =
@@ -49,7 +49,8 @@ class OllamaClient(
 
     override fun chatReactive(request: ChatRequestContext): Mono<ChatResponse> {
         val selectedModel = request.model ?: appConfig.ollamaModel
-        val prompt = promptFactory.buildPrompt(request, selectedModel)
+        val timed = promptFactory.captureTime(request)
+        val prompt = promptFactory.buildPrompt(timed, selectedModel)
         val allowedFunctionNames = promptFactory.allowedFunctionNames(prompt)
         val selectedCallbacks = promptFactory.callbacks(prompt)
         return Mono
@@ -82,7 +83,7 @@ class OllamaClient(
                             OllamaToollessChat.execute(
                                 ollamaApi = ollamaApiFor(request),
                                 promptFactory = promptFactory,
-                                request = request,
+                                request = timed,
                                 selectedModel = selectedModel,
                             )
                         }.subscribeOn(Schedulers.boundedElastic())
@@ -93,7 +94,7 @@ class OllamaClient(
                 } else if (isMissingFunctionCallbackError(error)) {
                     Mono
                         .fromCallable {
-                            recoverUnknownTool(request, selectedModel, allowedFunctionNames, error)
+                            recoverUnknownTool(timed, selectedModel, allowedFunctionNames, error)
                         }.subscribeOn(Schedulers.boundedElastic())
                 } else {
                     Mono.error(buildDetailedProviderError(error))
@@ -105,7 +106,8 @@ class OllamaClient(
 
     override fun streamReactive(request: ChatRequestContext): Flux<ChatResponse> {
         val selectedModel = request.model ?: appConfig.ollamaModel
-        val prompt = promptFactory.buildPrompt(request, selectedModel)
+        val timed = promptFactory.captureTime(request)
+        val prompt = promptFactory.buildPrompt(timed, selectedModel)
         val allowedFunctionNames = promptFactory.allowedFunctionNames(prompt)
         val supportsTools = request.supportsToolCalling()
         val toolCallbacks = if (!supportsTools) emptyList() else promptFactory.callbacks(prompt)
@@ -117,7 +119,7 @@ class OllamaClient(
                         .streamReactive(
                             ollamaApi = ollamaApiFor(request),
                             promptFactory = promptFactory,
-                            request = request,
+                            request = timed,
                             selectedModel = selectedModel,
                         )
                 } else {
@@ -144,7 +146,7 @@ class OllamaClient(
                     else ->
                         Mono
                             .fromCallable {
-                                recoverUnknownTool(request, selectedModel, allowedFunctionNames, error)
+                                recoverUnknownTool(timed, selectedModel, allowedFunctionNames, error)
                             }.subscribeOn(Schedulers.boundedElastic())
                             .flux()
                 }

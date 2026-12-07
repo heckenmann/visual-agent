@@ -41,3 +41,7 @@ The user can chat through OpenAI-compatible model endpoints.
 - API keys are sent only as provider credentials.
 - Quota/auth/model errors are surfaced clearly.
 - OpenAI-compatible model responses are normalized.
+
+## Request time
+
+Chat, streaming, and vision include an ISO 8601 date and time with explicit UTC offset as a system instruction. It is not part of user content or persisted history. Tool rounds preserve it without adding it again.
