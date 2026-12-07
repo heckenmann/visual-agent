@@ -147,13 +147,19 @@ class ConversationEscapeTest {
                     backgroundCancellations.incrementAndGet()
                 }
 
-                override suspend fun interpolate(draft: String, token: CancellationToken): String = error("Unexpected interpolation")
+                override suspend fun interpolate(
+                    draft: String,
+                    token: CancellationToken,
+                ): String = error("Unexpected interpolation")
 
                 override suspend fun resolveImage(source: String): ConversationImageResolution = error("Unexpected image")
 
                 override fun deleteMessage(id: String): Boolean = error("Unexpected deletion")
 
-                override fun updateMessage(id: String, content: String): Boolean = error("Unexpected update")
+                override fun updateMessage(
+                    id: String,
+                    content: String,
+                ): Boolean = error("Unexpected update")
 
                 override suspend fun clearAndCreateWelcome(onCleared: suspend () -> Unit): Nothing = error("Unexpected clear")
 
