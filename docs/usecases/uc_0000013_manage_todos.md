@@ -71,7 +71,7 @@ Todos stay synchronized between UI, database, and agent context.
 - The one-line preview measures the available text width, keeps the newest response suffix visible at the right edge, and recalculates that suffix when the user resizes the Todo panel.
 - Start and stop actions never change or restart todos that are already `COMPLETED`.
 - Stopping a todo releases its agent assignment as part of the stop operation; late cleanup from the cancelled processor cannot clear a newer todo assignment.
-- Todos can be reordered by dragging the row drag handle.
+- Todos can be reordered by dragging the row drag handle. Only the handle shows a move cursor, not the surrounding Todo content.
 - A combined edit emits one persisted state transition and one todo change event.
 - Terminal review is triggered only after a real non-terminal to terminal transition;
   later metadata edits do not retrigger it.

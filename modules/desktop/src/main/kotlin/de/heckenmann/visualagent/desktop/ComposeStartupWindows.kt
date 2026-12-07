@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import de.heckenmann.visualagent.ui.application.StartupPhase
 import de.heckenmann.visualagent.ui.application.StartupStatus
 import de.heckenmann.visualagent.ui.application.VisualAgentComposeApp
 import de.heckenmann.visualagent.ui.application.WorkspaceLayoutPersistenceCoordinator
+import de.heckenmann.visualagent.ui.components.LocalManipulationPointerIcons
 import de.heckenmann.visualagent.ui.onboarding.ComposeOnboardingWizard
 import de.heckenmann.visualagent.ui.workspace.VisualAgentTheme
 import kotlinx.coroutines.launch
@@ -218,13 +220,15 @@ internal fun ComposeMainWindow(
                     .info(DesktopStartupSmokeSupport.READY_LOG_MARKER)
             }
         }
-        VisualAgentComposeApp(
-            deps = dependencies,
-            onCloseApplication = requestClose,
-            persistedWindows = persistedWindows,
-            onRunOnboarding = onRunOnboarding,
-            layoutPersistence = layoutPersistence,
-        )
+        CompositionLocalProvider(LocalManipulationPointerIcons provides desktopManipulationPointerIcons) {
+            VisualAgentComposeApp(
+                deps = dependencies,
+                onCloseApplication = requestClose,
+                persistedWindows = persistedWindows,
+                onRunOnboarding = onRunOnboarding,
+                layoutPersistence = layoutPersistence,
+            )
+        }
     }
 }
 

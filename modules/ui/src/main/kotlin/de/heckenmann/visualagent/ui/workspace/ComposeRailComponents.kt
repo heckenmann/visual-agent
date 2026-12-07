@@ -47,8 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -108,6 +106,7 @@ internal fun ReorderableListItemScope.DraggableRailButton(
                 .fillMaxWidth()
                 .offset { IntOffset(0, verticalOffset.value.roundToInt()) }
                 .alpha(if (isDragging) 0.85f else 1f)
+                .manipulationCursor(ManipulationCursor.RESIZE_HORIZONTAL)
                 .pointerInput(window.id, onWidthChange) {
                     detectDragGestures(
                         onDragEnd = { horizontalOffset = 0f },
@@ -195,7 +194,7 @@ private fun RailDragHandle(
             modifier
                 .width(RAIL_DRAG_HANDLE_WIDTH)
                 .fillMaxHeight()
-                .pointerHoverIcon(PointerIcon.Hand)
+                .manipulationCursor(ManipulationCursor.MOVE)
                 .semantics(mergeDescendants = true) { contentDescription = "Drag ${window.title}" },
         contentAlignment = Alignment.Center,
     ) {
