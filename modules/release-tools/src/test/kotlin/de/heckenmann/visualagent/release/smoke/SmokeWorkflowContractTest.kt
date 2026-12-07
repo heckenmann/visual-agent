@@ -27,7 +27,7 @@ class SmokeWorkflowContractTest {
             assertTrue(contracts.contains(it))
         }
         assertTrue(workflow.contains("ZULU_JDK_VERSION: \"27.0.1.0.3+1\""))
-        assertTrue(jobs.getValue("test").contains("timeout-minutes: 15"))
+        assertTrue(jobs.getValue("test").contains("timeout-minutes: 30"))
     }
 
     @Test
