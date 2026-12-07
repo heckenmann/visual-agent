@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 import org.springframework.ai.content.Media
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
+import java.time.OffsetDateTime
 
 /**
  * LLM provider interface for chat, streaming, vision, and embedding capabilities.
@@ -255,6 +256,8 @@ data class ChatRequestContext(
     val responseSchema: ResponseSchema? = null,
     val additionalInputTokens: Int = 0,
     val maxAgentTurns: Int = DEFAULT_MAX_AGENT_TURNS,
+    /** Runtime-only provider context, retained while rebuilding this logical request. */
+    val modelPromptTime: OffsetDateTime? = null,
 )
 
 /** Describes whether assembling a request omitted conversation history or ordinary tool schemas. */

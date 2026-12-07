@@ -166,3 +166,7 @@ account/API-key inference was not authorized and is not claimed as verified.
 Headless Compose-v2 button tests cover simulated authorization success, cancellation,
 local sign-out with unconfirmed remote revocation, and hidden OAuth actions in API-key
 mode. Their protocol and browser collaborators are synthetic; they never log in.
+
+## Request time
+
+The stateless request includes one current offset timestamp as provider system/developer context while leaving existing base system instructions and role-preserving replay unchanged. A tool continuation retains the timestamp for that logical request.

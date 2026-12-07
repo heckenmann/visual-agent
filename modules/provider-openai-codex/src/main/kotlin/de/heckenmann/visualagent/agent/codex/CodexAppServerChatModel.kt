@@ -11,6 +11,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.springframework.ai.chat.messages.AssistantMessage
+import org.springframework.ai.chat.messages.UserMessage
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata
 import org.springframework.ai.chat.metadata.ChatResponseMetadata
 import org.springframework.ai.chat.model.ChatModel
@@ -49,7 +50,12 @@ internal class CodexAppServerChatModel(
         image: ByteArray,
         prompt: String,
         cancellationToken: CancellationToken? = null,
-    ): reactor.core.publisher.Mono<SpringChatResponse> = collectComplete(streamReactiveInternal(Prompt(prompt), cancellationToken, image))
+        developerInstruction: String? = null,
+    ): reactor.core.publisher.Mono<SpringChatResponse> {
+        val messages = developerInstruction?.let { listOf(codexTimeSystemMessage(it), UserMessage(prompt)) }
+        val modelPrompt = messages?.let { Prompt(it) } ?: Prompt(prompt)
+        return collectComplete(streamReactiveInternal(modelPrompt, cancellationToken, image))
+    }
 
     /** Streams native assistant deltas as a Reactor stream. */
     fun streamReactive(

@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.agent.codexdirect
 
 import de.heckenmann.visualagent.agent.ChatRequestContext
 import de.heckenmann.visualagent.agent.Message
+import de.heckenmann.visualagent.agent.ModelPromptTime
 import de.heckenmann.visualagent.agent.ProviderReplayCodec
 import de.heckenmann.visualagent.agent.ReactiveResponsesToolLoop
 import de.heckenmann.visualagent.agent.metrics.ResponsesExecutionMetrics
@@ -29,6 +30,9 @@ import org.springframework.web.reactive.function.client.WebClient
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
@@ -63,12 +67,13 @@ class DirectStatelessHistoryTest {
                 every { models.open("synthetic", "selected") } answers {
                     DirectResponsesModelLease(fixture.model, mockk(), mockk(), {})
                 }
+                val clock = ModelPromptTime(Clock.fixed(Instant.parse("2026-08-27T13:42:00Z"), ZoneOffset.UTC))
                 val provider =
                     CodexDirectProvider(
                         mockk(),
                         credentials,
                         models,
-                        OpenAiPromptFactory(tools),
+                        OpenAiPromptFactory(tools, modelPromptTime = clock),
                         ReactiveResponsesToolLoop(tools, metrics = ResponsesExecutionMetrics(metrics)),
                         WebClient.create(),
                     )
@@ -124,7 +129,20 @@ class DirectStatelessHistoryTest {
                             ?.jsonPrimitive
                             ?.content,
                     )
-                    val messages = input.filter { it["role"] != null }
+                    val developer = input.single { it["role"]?.jsonPrimitive?.content == "developer" }
+                    val developerText = developer.getValue("content")
+                    val time =
+                        if (developerText is JsonArray) {
+                            developerText
+                                .single()
+                                .jsonObject
+                                .getValue("text")
+                                .jsonPrimitive.content
+                        } else {
+                            developerText.jsonPrimitive.content
+                        }
+                    assertEquals("Current date and time: 2026-08-27T13:42:00+00:00", time)
+                    val messages = input.filter { it["role"]?.jsonPrimitive?.content in setOf("user", "assistant") }
                     assertEquals(listOf("user", "assistant", "user"), messages.map { it.getValue("role").jsonPrimitive.content })
                     assertEquals(
                         listOf("Prior question", "Prior answer", "Current question"),

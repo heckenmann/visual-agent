@@ -3,6 +3,7 @@ package de.heckenmann.visualagent.agent.ollama
 import de.heckenmann.visualagent.agent.ChatRequestContext
 import de.heckenmann.visualagent.agent.ContextPolicyMetadata
 import de.heckenmann.visualagent.agent.Message
+import de.heckenmann.visualagent.agent.ModelPromptTime
 import de.heckenmann.visualagent.agent.RequestContextBudgeter
 import de.heckenmann.visualagent.agent.ToolDefinition
 import de.heckenmann.visualagent.agent.ToolId
@@ -28,7 +29,13 @@ import org.springframework.ai.chat.messages.Message as SpringMessage
 class OllamaPromptFactory(
     private val toolRegistry: ProviderToolCallbacks,
     private val contextBudgeter: RequestContextBudgeter = RequestContextBudgeter(),
+    private val modelPromptTime: ModelPromptTime = ModelPromptTime(),
 ) {
+    /** Supplies system context for native vision requests. */
+    internal fun currentTimeInstruction(): String = modelPromptTime.systemInstruction()
+
+    internal fun captureTime(request: ChatRequestContext): ChatRequestContext = modelPromptTime.capture(request)
+
     /** Returns the exact callbacks selected for the built prompt's context budget. */
     fun callbacks(prompt: Prompt): List<ToolCallback> = (prompt.options as? ToolCallingChatOptions)?.toolCallbacks.orEmpty()
 
@@ -63,6 +70,7 @@ class OllamaPromptFactory(
         request: ChatRequestContext,
         selectedModel: String,
     ): Prompt {
+        val promptMessages = modelPromptTime.messages(request)
         val schema = request.nativeResponseSchema()
         val budgetRequest = request.copy(responseSchema = schema)
         val supportsTools = request.supportsToolCalling()
@@ -91,9 +99,9 @@ class OllamaPromptFactory(
             } else {
                 contextBudgeter.fitWithToolFallback(
                     request = budgetRequest,
-                    fallbackMessages = toolNameGuardMessage(listOf(TOOL_HELP_FUNCTION)) + request.messages,
+                    fallbackMessages = toolNameGuardMessage(listOf(TOOL_HELP_FUNCTION)) + promptMessages,
                     fallbackTools = listOf(helpDefinition),
-                    fullMessages = toolNameGuardMessage(exactFunctionNames) + request.messages,
+                    fullMessages = toolNameGuardMessage(exactFunctionNames) + promptMessages,
                     fullTools = definitions,
                 )
             }
@@ -101,7 +109,7 @@ class OllamaPromptFactory(
             plan?.request
                 ?: contextBudgeter.fit(
                     budgetRequest,
-                    toolNameGuardMessage(exactFunctionNames) + request.messages,
+                    toolNameGuardMessage(exactFunctionNames) + promptMessages,
                     definitions,
                 )
         val selectedCallbacks = callbacks.filter { plan == null || it.toolDefinition.name() in plan.toolNames }

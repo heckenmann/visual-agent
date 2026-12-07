@@ -1,6 +1,7 @@
 package de.heckenmann.visualagent.agent
 
 import de.heckenmann.visualagent.agent.provider.ProviderRuntimeConfig
+import org.springframework.ai.chat.messages.SystemMessage
 import org.springframework.ai.chat.messages.UserMessage
 import org.springframework.ai.chat.model.ChatModel
 import org.springframework.ai.chat.prompt.Prompt
@@ -20,6 +21,7 @@ internal class OllamaClientAuxiliary(
     private val chatModel: ChatModel,
     private val ollamaApi: OllamaApi,
     private val appConfig: ProviderRuntimeConfig,
+    private val currentTimeInstruction: () -> String,
 ) {
     /**
      * Sends an image and a prompt to the vision-capable chat model.
@@ -40,6 +42,7 @@ internal class OllamaClientAuxiliary(
                     selectedChatModel.call(
                         Prompt(
                             listOf(
+                                SystemMessage(currentTimeInstruction()),
                                 UserMessage
                                     .builder()
                                     .text(prompt)

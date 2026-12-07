@@ -10,6 +10,7 @@ import org.springframework.ai.chat.prompt.Prompt
 import org.springframework.ai.model.tool.ToolCallingChatOptions
 import org.springframework.ai.tool.ToolCallback
 import org.springframework.ai.tool.definition.ToolDefinition
+import java.time.OffsetDateTime
 import kotlin.test.assertEquals
 
 /** Cache stability must not depend on the registry's incidental iteration order. */
@@ -20,7 +21,11 @@ class PromptToolOrderingTest {
         val first = callback("alpha")
         val last = callback("omega")
         every { registry.toolRuntimeGuidance() } returns "Use enabled functions only."
-        val request = ChatRequestContext(listOf(Message("system", "Stable policy"), Message("user", "Question")))
+        val request =
+            ChatRequestContext(
+                messages = listOf(Message("system", "Stable policy"), Message("user", "Question")),
+                modelPromptTime = OffsetDateTime.parse("2026-08-27T15:42:00+02:00"),
+            )
         val openai = OpenAiPromptFactory(registry)
         val ollama = OllamaPromptFactory(registry)
         listOf<(ChatRequestContext) -> Prompt>(

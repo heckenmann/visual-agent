@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.agent.codex
 
 import de.heckenmann.visualagent.agent.ChatRequestContext
 import de.heckenmann.visualagent.agent.Message
+import de.heckenmann.visualagent.agent.ModelPromptTime
 import de.heckenmann.visualagent.agent.ProviderFinishReason
 import de.heckenmann.visualagent.agent.ResponseSchema
 import de.heckenmann.visualagent.agent.provider.ProviderAdapter
@@ -11,6 +12,7 @@ import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Test
 import org.springframework.ai.chat.messages.AssistantMessage
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata
@@ -19,6 +21,9 @@ import org.springframework.ai.chat.model.ChatResponse
 import org.springframework.ai.chat.model.Generation
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.io.path.createTempDirectory
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -47,7 +52,8 @@ class CodexCliProviderTest {
                             override suspend fun probe(executable: Path): String = "test"
                         },
                 )
-            val provider = CodexCliProvider(locator, mockk(relaxed = true), mockk(relaxed = true))
+            val clock = ModelPromptTime(Clock.fixed(Instant.parse("2026-08-27T13:42:00Z"), ZoneId.of("Europe/Berlin")))
+            val provider = CodexCliProvider(locator, mockk(relaxed = true), mockk(relaxed = true), modelPromptTime = clock)
             val profile =
                 ProviderProfile(
                     "codex",
@@ -63,7 +69,7 @@ class CodexCliProviderTest {
                     provider
                         .chatReactive(
                             ChatRequestContext(
-                                listOf(Message("user", "review")),
+                                listOf(Message("system", "Stable agent rules."), Message("user", "review")),
                                 providerProfile = profile,
                                 responseSchema = schema,
                                 options = if (disabled) mapOf("structuredOutput.native" to "false") else emptyMap(),
@@ -77,6 +83,18 @@ class CodexCliProviderTest {
                             .getValue("params")
                             .jsonObject
                     assertEquals(if (disabled) null else Json.parseToJsonElement(schema.json), params["outputSchema"])
+                    val thread =
+                        Json
+                            .parseToJsonElement(Files.readString(directory.resolve("thread-start.json")))
+                            .jsonObject
+                            .getValue("params")
+                            .jsonObject
+                    assertEquals("Stable agent rules.", thread.getValue("baseInstructions").jsonPrimitive.content)
+                    assertEquals(
+                        "Current date and time: 2026-08-27T15:42:00+02:00",
+                        thread.getValue("developerInstructions").jsonPrimitive.content,
+                    )
+                    assertTrue("Current date and time:" !in params.toString())
                 }
             } finally {
                 fixture.deleteRecursively(directory)
@@ -139,7 +157,8 @@ class CodexCliProviderTest {
                             override suspend fun probe(executable: Path): String = "test"
                         },
                 )
-            val provider = CodexCliProvider(locator, mockk(relaxed = true), mockk(relaxed = true))
+            val clock = ModelPromptTime(Clock.fixed(Instant.parse("2026-08-27T13:42:00Z"), ZoneId.of("Europe/Berlin")))
+            val provider = CodexCliProvider(locator, mockk(relaxed = true), mockk(relaxed = true), modelPromptTime = clock)
             val profile =
                 ProviderProfile(
                     id = "codex-test",
@@ -157,6 +176,26 @@ class CodexCliProviderTest {
                         .awaitSingle()
 
                 assertEquals(parts, responses.dropLast(1).map { it.message.content })
+                val timestamp = "Current date and time: 2026-08-27T15:42:00+02:00"
+
+                fun assertWireTime() {
+                    val thread =
+                        Json
+                            .parseToJsonElement(Files.readString(directory.resolve("thread-start.json")))
+                            .jsonObject
+                            .getValue("params")
+                            .jsonObject
+                    assertEquals(timestamp, thread.getValue("developerInstructions").jsonPrimitive.content)
+                    assertTrue(timestamp !in Files.readString(directory.resolve("turn-start.json")))
+                }
+
+                assertWireTime()
+                val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+                provider.visionReactive(png, "describe image", profile.defaultModel, profile).awaitSingle()
+                assertWireTime()
+                val turn = Files.readString(directory.resolve("turn-start.json"))
+                assertTrue(turn.contains("describe image"))
+                assertTrue(turn.contains("data:image/png;base64,"))
             } finally {
                 fixture.deleteRecursively(directory)
             }

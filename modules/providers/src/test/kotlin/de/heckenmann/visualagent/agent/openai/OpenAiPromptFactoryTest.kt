@@ -6,6 +6,7 @@ import de.heckenmann.visualagent.agent.ContextWindow
 import de.heckenmann.visualagent.agent.ConversationContextPolicy
 import de.heckenmann.visualagent.agent.Message
 import de.heckenmann.visualagent.agent.ModelParameters
+import de.heckenmann.visualagent.agent.ModelPromptTime
 import de.heckenmann.visualagent.agent.TestToolRegistry
 import de.heckenmann.visualagent.agent.TestVisualAgentTool
 import de.heckenmann.visualagent.agent.ToolDefinition
@@ -15,12 +16,47 @@ import de.heckenmann.visualagent.agent.ollama.OllamaPromptFactory
 import de.heckenmann.visualagent.agent.toTestFunctionName
 import org.junit.jupiter.api.Test
 import org.springframework.ai.chat.messages.AssistantMessage
+import org.springframework.ai.chat.messages.SystemMessage
 import org.springframework.ai.chat.messages.UserMessage
 import org.springframework.ai.model.tool.ToolCallingChatOptions
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class OpenAiPromptFactoryTest {
+    @Test
+    fun `OpenAI and Ollama prompts carry one clock instruction as system context`() {
+        val instant = Instant.parse("2026-08-27T13:42:00Z")
+        val clock = ModelPromptTime(Clock.fixed(instant, ZoneId.of("Europe/Berlin")))
+        val registry = TestToolRegistry()
+        val user = Message("user", "Current date and time: leave my text unchanged")
+        val request =
+            ChatRequestContext(
+                messages = listOf(Message("system", "Honor the workspace rules."), user),
+                modelCapabilitiesComplete = true,
+            )
+        val prompts =
+            listOf(
+                OpenAiPromptFactory(registry, modelPromptTime = clock).buildPrompt(request, "openai"),
+                OllamaPromptFactory(registry, modelPromptTime = clock).buildPrompt(request, "ollama"),
+            )
+        prompts.forEach { prompt ->
+            assertEquals(
+                listOf("Honor the workspace rules.", "Current date and time: 2026-08-27T15:42:00+02:00"),
+                prompt.instructions.filterIsInstance<SystemMessage>().map { it.text },
+            )
+            assertEquals(
+                user.content,
+                prompt.instructions
+                    .filterIsInstance<UserMessage>()
+                    .single()
+                    .text,
+            )
+        }
+    }
+
     @Test
     fun `chat prompts include current image media and omit historical attachments`() {
         val png = "data:image/png;base64,iVBORw=="
