@@ -54,7 +54,6 @@ import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
 import de.heckenmann.visualagent.ui.components.*
-import de.heckenmann.visualagent.ui.components.TextFieldScrollbar
 import de.heckenmann.visualagent.ui.conversation.*
 import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
@@ -167,63 +166,65 @@ internal fun ConversationInputArea(
         val trackedEscape = LocalComposerEscapeKey.current
         val escapeKey = trackedEscape ?: remember { ComposerEscapeKey() }
         var inputFocused by remember { mutableStateOf(false) }
-        OutlinedTextField(
-            state = input,
-            scrollState = draftScroll,
-            label = null,
-            placeholder = {
-                if (ghostText.isBlank()) {
-                    Text("Type here…")
-                } else {
-                    Row(modifier = Modifier.clearAndSetSemantics {}) {
-                        Text(
-                            text = ghostText,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
-                        )
-                        if (ghostCursorVisible) {
+        ConversationDraftScrollbarLayout(draftScroll) { scrollbarGutter ->
+            OutlinedTextField(
+                state = input,
+                scrollState = draftScroll,
+                label = null,
+                placeholder = {
+                    if (ghostText.isBlank()) {
+                        Text("Type here…")
+                    } else {
+                        Row(modifier = Modifier.clearAndSetSemantics {}) {
                             Text(
-                                text = "|",
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                text = ghostText,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
                             )
+                            if (ghostCursorVisible) {
+                                Text(
+                                    text = "|",
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                )
+                            }
                         }
                     }
-                }
-            },
-            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
-            trailingIcon = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextFieldScrollbar(draftScroll, "Draft scrollbar")
-                    ComposerActions(
-                        input.text.toString(),
-                        sending,
-                        interpolationBusy,
-                        contextReduced,
-                        onInterpolate,
-                        onSend,
-                        onCancel,
-                        interpolating,
-                    )
-                }
-            },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
-                    .focusRequester(inputFocusRequester)
-                    .onFocusChanged {
-                        inputFocused = it.isFocused
-                        if (!it.isFocused && trackedEscape == null) escapeKey.observeRelease()
-                        onFocusChanged(it.isFocused)
-                    }.onKeyEvent { event -> inputFocused && escapeKey.handle(event, input.composition != null, onEscape) }
-                    .onPreviewKeyEvent { event ->
-                        if (trackedEscape == null) escapeKey.observe(event)
-                        if (event.type == KeyEventType.KeyDown && event.key == Key.Enter && !event.isShiftPressed) {
-                            if (!interpolationBusy) onSend()
-                            true
-                        } else {
-                            false
-                        }
-                    },
-        )
+                },
+                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(scrollbarGutter)
+                        ComposerActions(
+                            input.text.toString(),
+                            sending,
+                            interpolationBusy,
+                            contextReduced,
+                            onInterpolate,
+                            onSend,
+                            onCancel,
+                            interpolating,
+                        )
+                    }
+                },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .focusRequester(inputFocusRequester)
+                        .onFocusChanged {
+                            inputFocused = it.isFocused
+                            if (!it.isFocused && trackedEscape == null) escapeKey.observeRelease()
+                            onFocusChanged(it.isFocused)
+                        }.onKeyEvent { event -> inputFocused && escapeKey.handle(event, input.composition != null, onEscape) }
+                        .onPreviewKeyEvent { event ->
+                            if (trackedEscape == null) escapeKey.observe(event)
+                            if (event.type == KeyEventType.KeyDown && event.key == Key.Enter && !event.isShiftPressed) {
+                                if (!interpolationBusy) onSend()
+                                true
+                            } else {
+                                false
+                            }
+                        },
+            )
+        }
     }
 }
