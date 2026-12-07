@@ -10,6 +10,21 @@ import kotlin.test.assertTrue
 /** Verifies request-scoped tool discovery and delegated execution. */
 class ToolHelpToolTest {
     @Test
+    fun `main agent can describe a catalog-only tool without reading its schema or calling it`() {
+        val hidden = FakeTool("terminal")
+        val registry = ToolRegistry(listOf(FakeTool("workspace:file"), hidden), ToolEventBus())
+        val help = ToolHelpTool { registry }
+        val context = mapOf("agent" to "main", "enabledTools" to setOf("workspace:file"))
+        val describe = """{"action":"describe","name":"terminal"}"""
+
+        assertTrue(help.execute(describe, context).content.contains("terminal: Accepts a value"))
+        assertFalse(help.execute(describe, context + ("agent" to "worker")).success)
+        assertFalse(help.execute("""{"action":"show","name":"terminal"}""", context).success)
+        assertFalse(help.execute("""{"action":"call","name":"terminal","arguments":{}}""", context).success)
+        assertFalse(hidden.called)
+    }
+
+    @Test
     fun `list and show include only tools enabled for this request`() {
         val registry = ToolRegistry(listOf(FakeTool("workspace:file"), FakeTool("terminal")), ToolEventBus())
         val help = ToolHelpTool { registry }

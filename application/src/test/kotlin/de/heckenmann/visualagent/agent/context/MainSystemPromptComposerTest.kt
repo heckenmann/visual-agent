@@ -1,6 +1,8 @@
 package de.heckenmann.visualagent.agent.context
 
+import de.heckenmann.visualagent.agent.AgentConfig
 import de.heckenmann.visualagent.agent.SubAgent
+import de.heckenmann.visualagent.agent.ToolId
 import de.heckenmann.visualagent.agent.config.AgentToolConfigService
 import de.heckenmann.visualagent.agent.config.SubAgentToolConfig
 import de.heckenmann.visualagent.knowledge.PreferenceStore
@@ -13,6 +15,28 @@ import kotlin.test.assertTrue
 
 class MainSystemPromptComposerTest {
     private val toolConfigService = AgentToolConfigService(MapSubAgentConfigStore())
+
+    @Test
+    fun `delegation discovery reflects existing worker policy and permission changes`() {
+        val service = AgentToolConfigService(MapSubAgentConfigStore())
+        val worker =
+            SubAgent(
+                id = "worker",
+                name = "Worker",
+                role = "Research",
+                config = AgentConfig(tools = listOf("system:time", "system:client-runtime", "terminal")),
+            )
+
+        assertTrue(ToolId("system:time") in service.delegatableTools(listOf(worker)))
+        assertFalse(ToolId("system:time") in service.mainAgentTools())
+        assertFalse(ToolId("system:client-runtime") in service.delegatableTools(listOf(worker)))
+        assertFalse(ToolId("terminal") in service.delegatableTools(listOf(worker)))
+        assertTrue(service.delegatableTools(emptyList()).isEmpty())
+
+        service.setToolGloballyEnabled("system:time", enabled = false)
+
+        assertFalse(ToolId("system:time") in service.delegatableTools(listOf(worker)))
+    }
 
     @Test
     fun `prompt puts language and direct answer priority before tool policy`() {

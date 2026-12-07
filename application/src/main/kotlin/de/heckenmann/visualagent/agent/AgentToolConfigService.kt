@@ -88,6 +88,14 @@ class AgentToolConfigService(
         return filterSubAgentTools((configured ?: emptyList()) + listOf(TOOL_HELP_ID, "tools:batch")).map(::ToolId).toSet()
     }
 
+    /** Returns tools available to at least one existing tool-capable sub-agent. */
+    internal fun delegatableTools(agents: List<SubAgent>): Set<ToolId> =
+        agents
+            .asSequence()
+            .filter { modelCapabilities?.supportsTools(it) != false }
+            .flatMap { toolsFor(it).asSequence() }
+            .toSet()
+
     /** Returns executable registry identities without treating template placeholders as capabilities. */
     fun registeredTools(): Set<ToolId>? =
         registry

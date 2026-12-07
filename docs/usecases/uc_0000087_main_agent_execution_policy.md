@@ -62,3 +62,7 @@ Optional persisted task contracts, capability routing, scoped execution and evid
 ## Request time
 
 The provider boundary captures the application's current local date, time, and UTC offset when it constructs a logical model request. The value is rendered as one system/developer instruction (for example `Current date and time: 2026-08-27T15:42:00+02:00`) and budgeted before transport. Internal tool rounds and provider recovery for the same request retain it; a new request captures a new value. The instruction is not stored in dialogue, and embeddings, discovery, and connectivity probes do not receive it.
+
+## Tool discovery
+
+Each main-agent request includes a compact reference inventory of registered tool IDs, grouped by whether the current main model and at least one existing sub-agent are eligible to use them. Tools that neither can use remain visible in the inventory. When tool help is available, the main agent can retrieve a short description by catalog ID without receiving a schema for an unavailable tool. No native callable schemas are added by discovery, and the invocation, consent, and per-task rules do not change. Use existing agent capability information to identify a suitable delegate.

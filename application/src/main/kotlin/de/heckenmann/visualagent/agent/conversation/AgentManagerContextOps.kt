@@ -10,6 +10,7 @@ import de.heckenmann.visualagent.agent.Message
 import de.heckenmann.visualagent.agent.ToolId
 import de.heckenmann.visualagent.agent.context.MainAgentLongTermMemoryPrompt
 import de.heckenmann.visualagent.agent.context.MainAgentRuntimeStatePrompt
+import de.heckenmann.visualagent.agent.context.MainToolDiscoveryPrompt
 
 /** Builds bounded, provider-safe request context for the main agent. */
 internal class AgentManagerContextOps(
@@ -23,17 +24,28 @@ internal class AgentManagerContextOps(
         token: CancellationToken? = null,
     ): ChatRequestContext {
         val toolingAvailable = owner.providerCatalog.activeModelSupportsToolCalling()
-        val contextPrompt = buildMainSystemContextPrompt(toolingAvailable)
         val enabledTools =
             owner.agentToolConfigService
                 .mainAgentTools()
                 .takeIf { toolingAvailable }
                 ?.toSet()
                 .orEmpty()
+        val subAgents = owner.getSubAgents()
+        val discoveryPrompt =
+            MainToolDiscoveryPrompt.compose(
+                registered = owner.agentToolConfigService.registeredTools().orEmpty(),
+                main = enabledTools,
+                delegated = owner.agentToolConfigService.delegatableTools(subAgents),
+            )
+        val contextPrompt =
+            listOf(
+                buildMainSystemContextPrompt(toolingAvailable),
+                discoveryPrompt,
+            ).filter(String::isNotBlank).joinToString("\n\n")
         val runtimeStatePrompt =
             MainAgentRuntimeStatePrompt.compose(
                 todos = owner.todoStore.listTodos(),
-                subAgents = owner.getSubAgents(),
+                subAgents = subAgents,
                 pendingResumeMessage = owner.pendingResumeMessage,
             )
         val memoryPrompt =

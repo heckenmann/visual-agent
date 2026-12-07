@@ -93,6 +93,17 @@ internal class CodexSpringWiringTest {
             agentManager.conversationOps
                 .buildMainRequest(conversation)
                 .copy(contextWindow = ContextWindow(configuredLimit = 4096))
+        val inventory =
+            request.messages
+                .first()
+                .content
+                .lineSequence()
+                .filter { it.startsWith("main=") }
+                .toList()
+        val discovered = inventory.flatMap { it.substringAfter(": ").split(", ") }
+        assertEquals(toolRegistry.allToolIds().map { it.value }.toSet(), discovered.toSet())
+        assertEquals(discovered.size, discovered.toSet().size)
+        assertEquals(agentToolConfigService.mainAgentTools(), request.enabledTools)
         val callbacks = providerToolCallbacks.functionCallbacks(agentToolConfigService.mainAgentTools())
         val modelMessages =
             if (callbacks.isEmpty()) {
