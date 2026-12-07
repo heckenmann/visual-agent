@@ -65,6 +65,11 @@ The user receives a complete response and the conversation survives application 
 - Provider failures are persisted as an assistant message without exposing provider payloads or credentials.
 - Provider-neutral framing markers are removed before an assistant response is rendered, persisted, or reused as model context.
 - The composer remains usable for multiline editing, cancellation, and keyboard submission in both input placement modes.
+- Both composer placements show a themed, draggable vertical scrollbar only when the rendered draft overflows. It follows
+  the text field's own scroll state and updates as text wraps, changes, or is resized. A stable gutter keeps the text from
+  rewrapping when the scrollbar appears or disappears and separates it from the composer buttons.
+- Smoke test on a desktop: in both placements, paste a multiline draft, scroll and drag the thumb, and move and select
+  text with the keyboard. Widen the composer or replace the draft with short text; the scrollbar should disappear.
 
 ## Task-contract integration
 
