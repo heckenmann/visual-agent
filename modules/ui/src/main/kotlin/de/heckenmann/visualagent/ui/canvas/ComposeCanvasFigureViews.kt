@@ -109,6 +109,7 @@ internal fun FigureResizeHandle(
             modifier
                 .size(12.dp)
                 .background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(4.dp))
+                .manipulationCursor(ManipulationCursor.RESIZE_BOTTOM_END)
                 .pointerInput(initialWidth, initialHeight) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()

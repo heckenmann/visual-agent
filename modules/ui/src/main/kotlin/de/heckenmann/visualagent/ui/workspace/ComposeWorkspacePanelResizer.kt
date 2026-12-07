@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import de.heckenmann.visualagent.ui.components.ManipulationCursor
+import de.heckenmann.visualagent.ui.components.manipulationCursor
 import kotlin.math.roundToInt
 
 /** Renders a direct-manipulation workspace-panel width resizer. */
@@ -50,6 +52,7 @@ internal fun panelResizer(
             modifier
                 .fillMaxHeight()
                 .width(WORKSPACE_PANEL_RESIZER_WIDTH.dp)
+                .manipulationCursor(ManipulationCursor.RESIZE_HORIZONTAL)
                 .semantics { contentDescription = "Resize panel" }
                 .pointerInput(Unit) {
                     detectDragGestures(
