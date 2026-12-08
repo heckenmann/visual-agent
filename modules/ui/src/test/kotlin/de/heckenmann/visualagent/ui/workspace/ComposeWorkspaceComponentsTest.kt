@@ -2,6 +2,7 @@
 
 package de.heckenmann.visualagent.ui.workspace
 
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -232,7 +233,8 @@ class ComposeWorkspaceComponentsTest {
         var visible by mutableStateOf(true)
         composeTestRule.setContent {
             MaterialTheme {
-                WorkspacePanelVisibility(visible = visible) {
+                val panelVisibility = updateTransition(if (visible) setOf("pane") else emptySet())
+                WorkspacePanelVisibility(panelVisibility, "pane") {
                     Text("animated workspace panel")
                 }
             }

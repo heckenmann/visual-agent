@@ -1,6 +1,7 @@
 package de.heckenmann.visualagent.ui.workspace
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.HorizontalScrollbar
@@ -87,6 +88,10 @@ internal fun ComposeSplitWorkspace(
     workspaceEdgeScrollingEnabled: Boolean = true,
 ) {
     val visibleWindows = windows.filter { it.visible }
+    val panelVisibility = updateTransition(visibleWindows.map { it.id }.toSet(), label = "workspace panel visibility")
+    // Width changes must move neighbors in the same layout pass as the animated pane.
+    // An independent lazy placement animation would leave them behind its growing edge.
+    val animatePanelPlacement = panelVisibility.currentState == panelVisibility.targetState && !panelVisibility.isRunning
     val windowsState = rememberUpdatedState(windows)
     val resizeUpdatedState = rememberUpdatedState(onResizeWindow)
     var previewWidths by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
@@ -214,7 +219,8 @@ internal fun ComposeSplitWorkspace(
                                 splitPanelItem(
                                     state = reorderableState,
                                     window = window,
-                                    visible = window.visible,
+                                    visibility = panelVisibility,
+                                    animatePlacement = animatePanelPlacement,
                                     panelServices = panelServices,
                                     width = widthsById[window.id] ?: window.preferredWidth.coerceAtLeast(minPanelWidth),
                                     isResizing = window.id in previewWidths,

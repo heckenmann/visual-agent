@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.ui.workspace
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -36,19 +37,20 @@ private fun workspacePanelExitTransition() =
 /**
  * Animates a workspace panel while it is added to or removed from the horizontal row.
  *
- * @param visible Whether the panel should be displayed
+ * @param visibility Shared row transition for the set of visible pane IDs
+ * @param panelId ID of the pane animated by this child transition
  * @param content Panel content
  */
 @Composable
 internal fun WorkspacePanelVisibility(
-    visible: Boolean,
+    visibility: Transition<Set<String>>,
+    panelId: String,
     content: @Composable () -> Unit,
 ) {
-    AnimatedVisibility(
-        visible = visible,
+    visibility.AnimatedVisibility(
+        visible = { panelId in it },
         enter = workspacePanelEnterTransition(),
         exit = workspacePanelExitTransition(),
-        label = "workspace panel visibility",
     ) {
         content()
     }

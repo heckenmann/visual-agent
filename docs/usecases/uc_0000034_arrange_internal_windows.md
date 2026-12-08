@@ -84,7 +84,7 @@ The user can keep multiple panels visible and ordered for the current task witho
 - Reordering already visible panels from the rail or layout tool preserves the horizontal viewport offset instead of following the former first panel.
 - Cancelling a rail drag preserves panel order and visibility. A completed drag preserves visibility and the new order is restored after restart.
 - Reordering from either location updates the other view with an animated transition.
-- Opening and hiding panels uses a smooth horizontal expand/collapse and fade transition.
+- Opening and hiding panels uses a smooth horizontal expand/collapse and fade transition. Neighboring panels follow the animated width without overlapping. Reorder placement animations are used when no visibility transition is running.
 - During an active resizer drag, the panel follows the pointer directly without an interpolation delay or persisted intermediate widths; external and rail-driven width changes may animate to their persisted preferred width.
 - Panel heights follow main-window geometry directly, without a separate size animation that trails continuous native-window resizing.
 - Active preview widths participate in overflow calculation immediately. If the active resizer would leave the viewport, the horizontal row follows it directly without an animation; the user's scroll position is unchanged while the handle remains visible.

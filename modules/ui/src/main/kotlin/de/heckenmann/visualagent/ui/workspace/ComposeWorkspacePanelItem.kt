@@ -1,5 +1,6 @@
 package de.heckenmann.visualagent.ui.workspace
 
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,7 +58,8 @@ internal fun emptyWorkspace() {
 internal fun LazyItemScope.splitPanelItem(
     state: ReorderableLazyListState,
     window: ComposeWorkspaceWindow,
-    visible: Boolean,
+    visibility: Transition<Set<String>>,
+    animatePlacement: Boolean,
     panelServices: ComposePanelServices,
     width: Int,
     isResizing: Boolean,
@@ -82,8 +84,9 @@ internal fun LazyItemScope.splitPanelItem(
         state = state,
         key = window.id,
         modifier = Modifier.testTag("workspace-panel-${window.id}"),
+        animateItemModifier = if (animatePlacement) Modifier.animateItem() else Modifier,
     ) { isDragging ->
-        WorkspacePanelVisibility(visible = visible) {
+        WorkspacePanelVisibility(visibility, window.id) {
             Row(
                 modifier =
                     Modifier
