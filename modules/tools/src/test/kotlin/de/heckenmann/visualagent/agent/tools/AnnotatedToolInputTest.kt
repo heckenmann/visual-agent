@@ -35,6 +35,28 @@ class AnnotatedToolInputTest {
     }
 
     @Test
+    fun `typed enum values are available in schemas and runtime lookups`() {
+        val contract = AnnotatedToolInput(EnumInput::class.java)
+        val schema = Json.parseToJsonElement(contract.schema).jsonObject
+        val properties = schema.getValue("properties").jsonObject
+        val mode = properties.getValue("mode").jsonObject
+        assertEquals(setOf("ONE", "TWO"), contract.choices("mode"))
+        assertEquals(JsonNull, mode.getValue("enum").jsonArray.last())
+        assertEquals("ONE", mode.getValue("default").jsonPrimitive.content)
+    }
+
+    private enum class InputMode {
+        ONE,
+        TWO,
+    }
+
+    @ToolInputContract
+    private class EnumInput(
+        @ToolInputField(nullable = true, defaultValue = "ONE")
+        val mode: InputMode?,
+    )
+
+    @Test
     fun `a default outside the declared values fails fast`() {
         assertFailsWith<IllegalArgumentException> { AnnotatedToolInput(InvalidInput::class.java) }
     }

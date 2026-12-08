@@ -62,8 +62,12 @@ public class AnnotatedToolInput(
 
     /** Returns the allowed string values declared for a field. */
     public fun choices(field: String): Set<String> {
-        val metadata = fields.getValue(field).second
-        return metadata.choices.toSet()
+        val (declaration, metadata) = fields.getValue(field)
+        return when {
+            declaration.type.isEnum -> enumNames(declaration.type).toSet()
+            declaration.type == String::class.java -> metadata.choices.toSet()
+            else -> emptySet()
+        }
     }
 
     /** Returns the declared default so the handler can use the same value as the schema. */
@@ -126,14 +130,21 @@ private fun fieldSchema(
             put("type", JsonArray(listOf(JsonPrimitive(kind), JsonPrimitive("null"))))
         }
         if (metadata.description.isNotBlank()) put("description", JsonPrimitive(metadata.description))
-        if (metadata.choices.isNotEmpty()) {
-            require(kind == "string" && metadata.choices.distinct().size == metadata.choices.size)
-            val values = metadata.choices.map(::JsonPrimitive)
+        val values =
+            if (metadata.choices.isNotEmpty()) {
+                require(kind == "string" || kind == "boolean")
+                require("enum" !in shape && metadata.choices.distinct().size == metadata.choices.size)
+                metadata.choices.map { defaultPrimitive(kind, it) }
+            } else {
+                shape["enum"] as? JsonArray
+            }
+        if (values != null) {
             put("enum", JsonArray(if (metadata.nullable) values + JsonNull else values))
         }
         if (metadata.defaultValue != NO_DEFAULT) {
-            require(metadata.choices.isEmpty() || metadata.defaultValue in metadata.choices)
-            put("default", defaultPrimitive(kind, metadata.defaultValue))
+            val value = defaultPrimitive(kind, metadata.defaultValue)
+            require(values == null || value in values)
+            put("default", value)
         }
         if (metadata.minimum.isNotEmpty() || metadata.maximum.isNotEmpty()) {
             require(kind == "integer" || kind == "number")
@@ -188,7 +199,16 @@ private fun typeSchema(
                 require(type.rawType == List::class.java) { "Unsupported tool input type: $type" }
                 "array"
             }
-            is Class<*> -> return objectSchema(type, type.inputFields())
+            is Class<*> ->
+                return if (type.isEnum) {
+                    buildJsonObject {
+                        put("type", JsonPrimitive("string"))
+                        val values = enumNames(type).map(::JsonPrimitive)
+                        put("enum", JsonArray(values))
+                    }
+                } else {
+                    objectSchema(type, type.inputFields())
+                }
             else -> error("Unsupported tool input type: $type")
         }
     return buildJsonObject {
@@ -213,3 +233,5 @@ private fun typeSchema(
         }
     }
 }
+
+private fun enumNames(type: Class<*>): List<String> = type.enumConstants.map { (it as Enum<*>).name }

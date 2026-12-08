@@ -4,6 +4,7 @@ import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
 import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
 import de.heckenmann.visualagent.agent.tools.api.ToolInputField
+import de.heckenmann.visualagent.model.ModelCapability
 import kotlinx.serialization.json.JsonObject
 
 internal val agentCreateToolInput = AnnotatedToolInput(AgentCreateToolInput::class.java)
@@ -18,9 +19,9 @@ private class AgentCreateToolInput(
     val role: String,
     @ToolInputField(defaultValue = "researcher")
     val templateName: String?,
-    @ToolInputField(description = "Capability names to enable. Omit to keep the current or template selection.")
-    val enabledCapabilities: List<String>?,
-    @ToolInputField(description = "Map capability names to provider::model selections.")
+    @ToolInputField(description = "Capabilities to enable, including CHAT. Omit to keep the current or template selection.")
+    val enabledCapabilities: List<ModelCapability>?,
+    @ToolInputField(description = "Map enabled capabilities to provider::model selections.")
     val capabilityModels: JsonObject?,
 )
 
@@ -60,9 +61,9 @@ private class AgentUpdateToolInput(
     val maxTokens: Int?,
     @ToolInputField
     val variant: String?,
-    @ToolInputField(description = "Capability names to enable. Omit to keep the current or template selection.")
-    val enabledCapabilities: List<String>?,
-    @ToolInputField(description = "Map capability names to provider::model selections.")
+    @ToolInputField(description = "Capabilities to enable, including CHAT. Omit to keep the current or template selection.")
+    val enabledCapabilities: List<ModelCapability>?,
+    @ToolInputField(description = "Map enabled capabilities to provider::model selections.")
     val capabilityModels: JsonObject?,
 )
 

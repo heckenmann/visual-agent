@@ -6,6 +6,8 @@ import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import de.heckenmann.visualagent.agent.tools.canvas.CanvasTool
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Test
@@ -80,6 +82,32 @@ class SpringAiToolCallbacksAdapterTest {
                 it.toolDefinition.name()
             },
         )
+    }
+
+    @Test
+    fun `a synchronous-only tool does not advertise an asynchronous call`() {
+        val read = SleepTool()
+        val batch = ToolBatchTool { error("Discovery must not execute") }
+        val registry = ToolRegistry(listOf(read, batch), ToolEventBus())
+        val callbacks =
+            SpringAiToolCallbacksAdapter(registry)
+                .functionCallbacks(setOf(ProviderToolId("sleep"), ProviderToolId("tools:batch")))
+                .associateBy { it.toolDefinition.name() }
+        val batchSchema = callbacks.getValue("tools_batch").toolDefinition.inputSchema()
+        val properties =
+            Json
+                .parseToJsonElement(batchSchema)
+                .jsonObject
+                .getValue("properties")
+                .jsonObject
+        val allowed =
+            properties
+                .getValue("async")
+                .jsonObject
+                .getValue("enum")
+                .jsonArray
+        assertEquals(JsonPrimitive(false), allowed.single().jsonPrimitive)
+        assertEquals(batchSchema, registry.definition(batch).inputSchema)
     }
 
     @Test

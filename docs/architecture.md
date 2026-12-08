@@ -426,7 +426,8 @@ those IDs cannot be used as function names or grant access.
   properties and enforce them in the handler. Describe defaults, optional and nullable
   values precisely; do not silently make accepted inputs invalid. Model nested inputs
   explicitly where supported and retain open maps where the contract needs them.
-- The registry adds common `timeoutSeconds` and `async` fields. Avoid root unions and
+- The registry adds common `timeoutSeconds` and `async` fields, restricting `async` to
+  false for tools that must be awaited. Avoid root unions and
   blanket strict transformations. Before adding provider-specific constraints, verify
   serialized definitions, native calls and helper-only calls through the relevant
   adapters. Include denied targets and omitted optional fields in compatibility tests.

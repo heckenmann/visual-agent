@@ -147,8 +147,8 @@ private class ToolHelpToolInputArgumentsItem
 private class ToolHelpToolInput(
     @ToolInputField(required = true, choices = ["list", "show", "call", "describe"])
     val action: String,
-    @ToolInputField
+    @ToolInputField(description = "Function name for show or call; internal catalog ID for describe.")
     val name: String?,
-    @ToolInputField
+    @ToolInputField(description = "Required for call. Pass the target tool arguments as an object, or {} for none.")
     val arguments: ToolHelpToolInputArgumentsItem?,
 )

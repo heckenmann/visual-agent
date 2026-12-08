@@ -60,7 +60,7 @@ class ToolRegistry(
         }
 
     /** Returns the model-visible definition including readiness and common runtime parameters. */
-    fun definition(tool: VisualAgentTool): ToolDefinition = tool.definition.forDiscovery()
+    fun definition(tool: VisualAgentTool): ToolDefinition = tool.forDiscovery()
 
     /** Returns the current provider-neutral runtime guidance for model instructions. */
     fun runtimeGuidance(): String = toolTimeoutGuidance(defaultTimeoutSeconds())

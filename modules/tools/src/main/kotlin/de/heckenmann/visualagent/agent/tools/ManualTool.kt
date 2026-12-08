@@ -86,7 +86,7 @@ class ManualTool(
             val toolDefinitions =
                 allTools
                     .filter { it.definition.id.value in enabledIds }
-                    .map { it.definition.forDiscovery() }
+                    .map(VisualAgentTool::forDiscovery)
                     .sortedBy { it.name }
             put(
                 "index",

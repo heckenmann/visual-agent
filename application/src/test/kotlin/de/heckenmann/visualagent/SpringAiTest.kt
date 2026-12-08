@@ -100,6 +100,19 @@ class SpringAiTest {
                 .toSet(),
         )
 
+        val capabilities =
+            create
+                .getValue("properties")
+                .jsonObject
+                .getValue("enabledCapabilities")
+                .jsonObject
+                .getValue("items")
+                .jsonObject
+                .getValue("enum")
+                .jsonArray
+                .map { it.jsonPrimitive.content }
+                .toSet()
+        assertTrue(capabilities.containsAll(setOf("CHAT", "TOOLS", "VISION")))
         val result = callbacks.getValue("manual").call("""{"action":"show","topic":"markdown"}""")
         assertTrue(
             Json

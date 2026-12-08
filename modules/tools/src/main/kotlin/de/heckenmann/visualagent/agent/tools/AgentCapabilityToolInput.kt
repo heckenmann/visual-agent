@@ -1,13 +1,14 @@
 package de.heckenmann.visualagent.agent.tools
 
 import de.heckenmann.visualagent.agent.tools.api.ToolAgentConfig
+import de.heckenmann.visualagent.model.ModelCapability
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** Allowed model capability names for JSON-driven sub-agent configuration tools. */
 internal val AGENT_MODEL_CAPABILITIES =
-    setOf("CHAT", "VISION", "AUDIO_INPUT", "AUDIO_OUTPUT", "IMAGE_GENERATION", "EMBEDDING", "TOOLS")
+    ModelCapability.entries.mapTo(linkedSetOf(), ModelCapability::name)
 
 /** Merges and checks tool-supplied capability toggles and per-feature model assignments. */
 internal fun applyCapabilityToolInput(
