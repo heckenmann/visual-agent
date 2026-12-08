@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import de.heckenmann.visualagent.protocol.AgentPort
 import de.heckenmann.visualagent.protocol.MainAgentMemoryPort
 import de.heckenmann.visualagent.protocol.SettingsPort
 import de.heckenmann.visualagent.protocol.SettingsSection
@@ -23,6 +24,7 @@ internal fun AgentSettingsPage(
     memory: MainAgentMemoryPort,
     state: SettingsPageDraft,
     memoryDraft: MainAgentMemoryDraft = remember(memory) { MainAgentMemoryDraft() },
+    agents: AgentPort? = null,
     onSaved: () -> Unit,
 ) {
     ScopedSettingsForm(settings, SettingsSection.AGENT, state, onSaved) { draft, change ->
@@ -37,6 +39,7 @@ internal fun AgentSettingsPage(
             }
         }
         MainAgentMemoryEditor(memory, memoryDraft, configuredLimit = state.persisted.value.maxMainAgentMemoryChars)
+        if (agents != null) MainAgentToolsSettings(agents)
         PanelSection("Execution") {
             conversationNumberSetting("Parallel agents", draft.maxParallelSubAgents, "Maximum simultaneous sub-agent jobs.", 1..20, true) {
                 change(draft.copy(maxParallelSubAgents = it))

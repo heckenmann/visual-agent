@@ -69,6 +69,7 @@ internal fun SettingsWorkspacePanel(services: ComposePanelServices) {
                         services.mainAgentMemory,
                         pages.getValue(SettingsDestination.AGENT),
                         memoryDraft = memory,
+                        agents = services.agents,
                         onSaved = services.onSettingsChanged,
                     )
                 SettingsDestination.TERMINAL_ACCESS ->

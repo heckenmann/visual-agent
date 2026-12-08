@@ -6,20 +6,20 @@ Allow an enabled agent to run a JavaScript program for deterministic multi-tool 
 
 ## Actors
 
-- Main agent or an explicitly configured sub-agent.
+- Main agent with JavaScript explicitly selected by the desktop user.
 - Spring application server owning the runtime and tool registry.
 - GraalJS guest runtime created for one execution.
 
 ## Preconditions
 
-- The runtime has been verified to enforce Graal's `UNTRUSTED` policy for model-supplied code.
+- The runtime uses GraalJS with the `CONSTRAINED` host-access policy.
 - The current request explicitly enables the `javascript_execute` provider function.
 - The request-scoped tool set contains the tools the script is expected to call.
 - The server is running with the configured JavaScript resource limits.
 
 ## Current Availability
 
-The tool is excluded from main-agent and sub-agent tool sets, including previously persisted per-agent grants. Global enablement is rejected. On the required JDK 27, the current GraalJS version cannot start its `UNTRUSTED` isolate; `CONSTRAINED` is not an acceptable replacement for untrusted model-generated code. Restore access only after the packaged runtime and its resource limits pass security-relevant integration tests.
+JavaScript is off by default for the Main Agent and can be enabled in Settings. Sub-agents and background task operations remain excluded. The bundled Java 27 runtime explicitly uses `CONSTRAINED`; restoration of strict `UNTRUSTED` isolation is tracked in #640.
 
 ## Flow
 
@@ -62,7 +62,7 @@ Execution exceptions are returned to the model as actionable tool errors (for ex
 - Workspace reads and writes count toward the request tool-call budget and are bounded per file and cumulatively for the execution. Reads are bounded before their UTF-8 content is copied into JavaScript. These data-transfer limits do not cap inline JavaScript source length.
 - The supported packaged runtime uses Graal's constrained host-access policy on every platform. Host classes, filesystem APIs, native access, process creation, networking, and polyglot access are disabled. The execution service applies a deadline and cancels/closes the context on timeout, but there is no hard per-execution heap or CPU quota; do not describe this as an isolate-level resource sandbox.
 - Platform-specific Graal isolate artifacts are not packaged: direct startup on the required JDK 27 fails with a `JavaLangAccess.addEnableNativeAccess(Module)` linkage error, and the previous fallback had hidden that failure. If hard guest resource quotas become a requirement, select and verify a compatible runtime or process boundary before claiming them.
-- GraalVM documents `CONSTRAINED` for trusted, potentially buggy code and does not support untrusted code with that policy. Because this tool executes model-supplied scripts, the current JDK 27 constrained fallback is not approved as the model-facing sandbox. Keep JavaScript execution unavailable for untrusted scripts until a compatible `UNTRUSTED` runtime or separately reviewed process boundary is implemented and verified.
+- GraalVM documents `CONSTRAINED` for trusted, potentially buggy code. This interim, user-opt-in policy is not a security boundary equivalent to `UNTRUSTED`; do not use it to run arbitrary third-party scripts. The remaining gap and packaged acceptance tests are tracked in #640.
 - GraalVM's documented external-isolate mode also fails before worker startup on the required JDK 27 with the same `JavaLangAccess.addEnableNativeAccess(Module)` linkage error.
 - Nested registry calls are always awaited; asynchronous scheduling is rejected so permits remain held until side effects finish.
 - Syntax, runtime, access, tool, timeout, cancellation, and limit failures are returned as compact safe categories without stack traces or internal paths.

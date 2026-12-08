@@ -15,6 +15,7 @@ import de.heckenmann.visualagent.protocol.AgentExecutionSnapshot
 import de.heckenmann.visualagent.protocol.AgentPort
 import de.heckenmann.visualagent.protocol.AgentStatus
 import de.heckenmann.visualagent.protocol.ConversationMessage
+import de.heckenmann.visualagent.protocol.MainAgentToolSetting
 import de.heckenmann.visualagent.protocol.ToolDefinition
 import kotlinx.coroutines.reactor.awaitSingle
 import org.springframework.stereotype.Component
@@ -90,6 +91,26 @@ class SpringAgentPort(
             }.orEmpty()
 
     override fun toolDefinitions(): List<ToolDefinition> = toolRegistry.toolDefinitions().map(ApplicationToolDefinition::toProtocol)
+
+    override fun mainAgentTools(): List<MainAgentToolSetting> {
+        val modelSupportsTools = agentManager.providerCatalog.activeModelSupportsToolCalling()
+        return toolDefinitions().map { definition ->
+            MainAgentToolSetting(
+                definition,
+                agentToolConfigService.mainToolSelected(definition.id),
+                agentToolConfigService.mainToolRestriction(definition.id)
+                    ?: "The active model does not support tool calls.".takeUnless { modelSupportsTools },
+                agentToolConfigService.canApproveMainCertificateTool(definition.id),
+            )
+        }
+    }
+
+    override fun setMainAgentTool(
+        id: String,
+        selected: Boolean,
+    ) = agentToolConfigService.setMainToolSelected(id, selected)
+
+    override fun approveMainCertificateTool(id: String) = agentToolConfigService.approveMainCertificateTool(id)
 
     override fun addExecutionListener(listener: (AgentExecutionSnapshot) -> Unit): AutoCloseable =
         agentManager.subAgentExecutionControl.addListener { listener(it.toProtocol()) }

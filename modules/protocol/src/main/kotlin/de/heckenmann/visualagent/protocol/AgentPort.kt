@@ -47,6 +47,18 @@ interface AgentPort {
     /** Returns tool definitions that can be selected in the editor. */
     fun toolDefinitions(): List<ToolDefinition>
 
+    /** Returns the current Main Agent selections and runtime restrictions. */
+    fun mainAgentTools(): List<MainAgentToolSetting> = emptyList()
+
+    /** Applies a user selection without modifying sub-agent grants. */
+    fun setMainAgentTool(
+        id: String,
+        selected: Boolean,
+    ): Unit = error("Main Agent tool settings are unavailable.")
+
+    /** Approves the selected main-only certificate tool through the user-owned Settings surface. */
+    fun approveMainCertificateTool(id: String): Unit = error("Certificate tool approval is unavailable.")
+
     /** Registers a listener for execution state changes. */
     fun addExecutionListener(listener: (AgentExecutionSnapshot) -> Unit): AutoCloseable
 
@@ -116,4 +128,12 @@ data class AgentExecutionSnapshot(
 data class ToolDefinition(
     val id: String,
     val description: String,
+)
+
+/** The user's choice is distinct from whether the tool can execute in this runtime. */
+data class MainAgentToolSetting(
+    val definition: ToolDefinition,
+    val selected: Boolean,
+    val restriction: String? = null,
+    val canApproveCertificateAccess: Boolean = false,
 )

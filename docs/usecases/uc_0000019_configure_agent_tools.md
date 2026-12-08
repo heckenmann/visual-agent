@@ -23,6 +23,19 @@ Desktop user.
 4. The agent configuration is persisted.
 5. Future request contexts expose only enabled tools to that agent, after global policy filtering.
 
+### Main Agent settings
+
+1. Open **Settings → Agent → Main Agent tools**. The app builds the list from
+   the current tool registry, not from its default selection.
+2. Select or deselect a tool. The app saves the choice independently from
+   sub-agent configuration. Changes apply to the next Main Agent request.
+3. The list distinguishes selection from availability. Switching to a model
+   without tool support does not clear saved choices. Placeholder tools are
+   not callable. Terminal consent, runtime requirements and tool policy still
+   apply. A selected managed certificate tool requires a separate explicit
+   approval on this page before it can modify the app-managed stores. This
+   does not expose it to sub-agents or alter OS-wide trust.
+
 ## Result
 
 Agents receive only the tools allowed by persisted configuration. `system:processes` and
