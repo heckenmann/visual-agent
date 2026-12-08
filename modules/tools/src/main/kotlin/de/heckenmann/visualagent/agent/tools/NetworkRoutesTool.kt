@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -22,8 +26,7 @@ class NetworkRoutesTool(
                 "Inspect the Visual Agent server's IPv4 and IPv6 routes, including normalized destinations, default gateways, " +
                     "interfaces, and metrics where reported. Raw output is bounded and commands are fixed; " +
                     "no host, interface, or command can be supplied. Input: {\"family\":\"all\"}.",
-            inputSchema =
-                """{"type":"object","properties":{"family":{"type":"string","enum":["all","ipv4","ipv6"]}},"additionalProperties":false}""",
+            input = networkRoutesToolInput,
         )
 
     override fun execute(
@@ -148,3 +151,13 @@ class JvmRouteTableProbe(
         const val PROCESS_TIMEOUT_MILLIS = 5_000L
     }
 }
+
+private val networkRoutesToolInput = AnnotatedToolInput(NetworkRoutesToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class NetworkRoutesToolInput(
+    @ToolInputField(choices = ["all", "ipv4", "ipv6"])
+    val family: String?,
+)

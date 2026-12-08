@@ -1,8 +1,12 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolErrorCode
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import de.heckenmann.visualagent.agent.tools.api.toProviderElement
 import kotlinx.serialization.json.JsonArray
@@ -29,7 +33,7 @@ class ToolBatchTool(
                 "Keep dependent calls sequential. Do not include JavaScript execution, help dispatch or another batch. " +
                 "Invalid arguments stop the batch immediately; ordinary execution errors remain per-call results. " +
                 "Batches are non-atomic: successful mutations are not rolled back. The server selects safe concurrency.",
-            """{"type":"object","properties":{"calls":{"type":"array","minItems":1,"maxItems":32,"items":{"type":"object","properties":{"id":{"type":"string"},"tool":{"type":"string"},"arguments":{"type":"object"}},"required":["id","tool","arguments"],"additionalProperties":false}}},"required":["calls"],"additionalProperties":false}""",
+            toolBatchToolInput,
         )
 
     override fun execute(
@@ -84,3 +88,25 @@ class ToolBatchTool(
                 }
         }
 }
+
+private val toolBatchToolInput = AnnotatedToolInput(ToolBatchToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class ToolBatchToolInputCallsItem(
+    @ToolInputField(required = true)
+    val id: String,
+    @ToolInputField(required = true)
+    val tool: String,
+    @ToolInputField(required = true)
+    val arguments: JsonObject,
+)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class ToolBatchToolInput(
+    @ToolInputField(required = true, minItems = 1, maxItems = 32)
+    val calls: List<ToolBatchToolInputCallsItem>,
+)

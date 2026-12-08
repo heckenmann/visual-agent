@@ -8,7 +8,11 @@ internal class ToolAvailabilitySnapshot(
     readDisabledTools: () -> Set<String>,
     preferences: PreferenceStore?,
     terminalConsent: ServerTerminalConsent?,
+    private val unavailable: Map<String, String> = emptyMap(),
 ) {
+    /** Provides runtime readiness independently of configured permissions. */
+    fun unavailableTools(): Map<String, String> = unavailable
+
     private val disabledTools by lazy(readDisabledTools)
     private val terminalEnabled by lazy { terminalConsent?.isEnabled() == true }
     private val processesInitialized by lazy { preferences?.getPreference(PROCESS_INVENTORY_INITIALIZED_KEY) == "true" }
@@ -17,6 +21,7 @@ internal class ToolAvailabilitySnapshot(
     /** Applies the global policy; operation-specific permission checks remain at dispatch. */
     fun isEnabled(toolId: String): Boolean =
         when (toolId) {
+            in unavailable -> false
             "terminal" -> terminalEnabled
             else ->
                 toolId !in BLOCKED_TOOL_IDS &&

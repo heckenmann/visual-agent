@@ -68,9 +68,25 @@ class MainToolDiscoveryPromptTest {
         val agentDetailsOnly = MainToolDiscoveryPrompt.compose(registry, ids("agent:show"), workers)
 
         assertTrue("describe action" in helpOnly)
+        assertTrue("use tool_help show or call" in helpOnly)
         assertFalse("use agent capability details" in helpOnly.lowercase())
         assertTrue("use agent capability details" in agentDetailsOnly.lowercase())
         assertFalse("describe action" in agentDetailsOnly)
+        assertFalse("use tool_help show or call" in agentDetailsOnly)
+    }
+
+    @Test
+    fun `missing backend stays visible with reason but no access flags`() {
+        val browser = ToolId("browser")
+        val prompt =
+            MainToolDiscoveryPrompt.compose(
+                registered = ids("tool:help", "browser"),
+                main = ids("tool:help", "browser"),
+                workersByTool = mapOf(browser to listOf("worker")),
+                unavailable = mapOf(browser to "No browser backend is configured."),
+            )
+        assertTrue("- browser [-] []: Unavailable: No browser backend is configured." in prompt)
+        assertFalse("worker" in prompt)
     }
 
     private fun ids(vararg names: String): Set<ToolId> = names.map(::ToolId).toSet()

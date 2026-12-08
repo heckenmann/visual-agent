@@ -19,7 +19,7 @@ class SystemGcTool(
             description =
                 "Inspect garbage-collection counters and bounded memory-pool usage for the Visual Agent server JVM. " +
                     "Input: {}. Counts and times may be unavailable when the JVM does not expose them.",
-            inputSchema = EMPTY_OBJECT_SCHEMA,
+            input = emptyClosedToolInput,
         )
 
     override fun execute(
@@ -36,7 +36,6 @@ class SystemGcTool(
 
     private companion object {
         val TOOL_ID = ToolId("system:gc")
-        const val EMPTY_OBJECT_SCHEMA = """{"type":"object","properties":{},"additionalProperties":false}"""
     }
 }
 

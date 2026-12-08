@@ -29,7 +29,8 @@ internal class WorkspaceFileToolMutationActions(
         val path = input.string("path")
         if (rootId != null && rootId != WorkspaceGrantedDirectoryActions.WORKSPACE_ROOT_ID) {
             val relativePath = requireNotNull(path) { "Missing path" }
-            directories.delete(rootId, relativePath, input.boolean("recursive") ?: false)
+            val recursive = input.boolean("recursive") ?: workspaceFileInput.default("recursive").toBooleanStrict()
+            directories.delete(rootId, relativePath, recursive)
             return success(
                 TOOL_ID,
                 buildJsonObject {
@@ -52,7 +53,7 @@ internal class WorkspaceFileToolMutationActions(
     fun deleteDirectory(input: JsonObject): ToolResult {
         val rootId = input.string("rootId")
         val path = input.requiredString("path")
-        val recursive = input.boolean("recursive") ?: false
+        val recursive = input.boolean("recursive") ?: workspaceFileInput.default("recursive").toBooleanStrict()
         if (rootId != null && rootId != WorkspaceGrantedDirectoryActions.WORKSPACE_ROOT_ID) {
             directories.delete(rootId, path, recursive)
             return success(

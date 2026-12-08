@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -24,8 +28,7 @@ class SystemProcessesTool(
                     "Returned values preserve operating-system commands without redaction or truncation. " +
                     "Use list pagination for the complete inventory, filter with a command substring, or show one PID. Input: " +
                     "{\"action\":\"list|filter|show\",\"offset\":0,\"pageSize\":50,\"pid\":1234,\"query\":\"java\"}.",
-            inputSchema =
-                """{"type":"object","properties":{"action":{"type":"string","enum":["list","filter","show"]},"offset":{"type":"integer","minimum":0},"pageSize":{"type":"integer","minimum":1,"maximum":100},"pid":{"type":"integer","minimum":0},"query":{"type":"string","minLength":1,"maxLength":128}},"additionalProperties":false}""",
+            input = systemProcessesToolInput,
         )
 
     override fun execute(
@@ -148,3 +151,21 @@ internal fun ProcessInventorySnapshot.toJson() =
             }
         }
     }
+
+private val systemProcessesToolInput = AnnotatedToolInput(SystemProcessesToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class SystemProcessesToolInput(
+    @ToolInputField(choices = ["list", "filter", "show"])
+    val action: String?,
+    @ToolInputField(minimum = "0")
+    val offset: Int?,
+    @ToolInputField(minimum = "1", maximum = "100")
+    val pageSize: Int?,
+    @ToolInputField(minimum = "0")
+    val pid: Int?,
+    @ToolInputField(minLength = 1, maxLength = 128)
+    val query: String?,
+)

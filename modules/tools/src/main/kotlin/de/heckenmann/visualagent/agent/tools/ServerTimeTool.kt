@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -22,7 +26,7 @@ class ServerTimeTool(
             description =
                 "Return the current Visual Agent server time, including UTC, server-local time, timezone, and epoch milliseconds. " +
                     "Optionally pass a Java timezone such as Europe/Berlin. Input: {\"zoneId\":\"Europe/Berlin\"}.",
-            inputSchema = """{"type":"object","properties":{"zoneId":{"type":"string"}},"additionalProperties":false}""",
+            input = serverTimeToolInput,
         )
 
     override fun execute(
@@ -55,3 +59,13 @@ class ServerTimeTool(
         val TOOL_ID = ToolId("system:time")
     }
 }
+
+private val serverTimeToolInput = AnnotatedToolInput(ServerTimeToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class ServerTimeToolInput(
+    @ToolInputField
+    val zoneId: String?,
+)

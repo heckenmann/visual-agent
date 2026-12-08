@@ -28,7 +28,8 @@ class TodosTool(
         ToolDefinition(
             id = ToolId("todos"),
             name = ToolId("todos").toFunctionName(),
-            description =
+            description = "Track work, not code, data, or results. Sub-agents have read-only access.",
+            help =
                 "Manage the task plan (work items / to-do list). " +
                     "This tool is ONLY for tracking work items — NEVER use it to store code, data, file contents, or results. " +
                     "Sub-agents have read-only access; todo lifecycle changes are controlled by the main agent and orchestrator. " +
@@ -66,7 +67,7 @@ class TodosTool(
                     "Moves a todo to a new position (0 = first).\n" +
                     "- get-result: {\"action\":\"get-result\",\"id\":\"...\"}. " +
                     "Reads the stored result summary for a completed/cancelled todo.",
-            inputSchema = STRING_SCHEMA,
+            input = todoToolInput,
         )
 
     override fun execute(
@@ -74,7 +75,7 @@ class TodosTool(
         context: Map<String, Any>,
     ): ToolResult {
         val input = parseObject(inputJson)
-        val action = input.string("action") ?: "list"
+        val action = input.string("action") ?: todoToolInput.default("action")
         if (isSubAgentRequest(context) && action !in SUB_AGENT_READ_ONLY_ACTIONS) {
             return failure(
                 "todos",

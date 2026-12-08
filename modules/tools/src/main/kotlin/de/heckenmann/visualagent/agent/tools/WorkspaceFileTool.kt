@@ -33,8 +33,12 @@ class WorkspaceFileTool(
         ToolDefinition(
             id = ToolId(TOOL_ID),
             name = ToolId(TOOL_ID).toFunctionName(),
-            description = workspaceFileToolDescription(),
-            inputSchema = STRING_SCHEMA,
+            description =
+                "Manage workspace and granted files through Visual Agent. Discover roots with listRoots; do not invent paths. " +
+                    "This tool checks access; do not use terminal permission checks. Use skills for skill documents. " +
+                    "analyzeFile sends content to the selected model.",
+            help = workspaceFileToolHelp(),
+            input = workspaceFileInput,
         )
 
     override fun executeReactive(
@@ -48,7 +52,7 @@ class WorkspaceFileTool(
     ): ToolResult {
         val input = parseObject(inputJson)
         return runCatching {
-            when (input.string("action") ?: "list") {
+            when (input.string("action") ?: workspaceFileInput.default("action")) {
                 "listRoots" -> success(TOOL_ID, grantedDirectories.rootsJson().toString())
                 "list" -> list(input.string("rootId"), input.string("path").orEmpty())
                 "createDirectory" -> mutations.createDirectory(input)
@@ -74,7 +78,7 @@ class WorkspaceFileTool(
                 "readText" -> readText(input)
                 "mime" -> metadataActions.mime(input)
                 "extractPdfText" -> metadataActions.extractPdfText(file(input))
-                "renderPdfPage" -> renderPdfPage(file(input), input.int("page") ?: 1)
+                "renderPdfPage" -> renderPdfPage(file(input), input.int("page") ?: workspaceFileInput.default("page").toInt())
                 "imageInfo" -> imageInfo(file(input))
                 "imageBytes" -> success(TOOL_ID, mediaActions.imageBytes(file(input)).toString())
                 "analyzeFile" ->

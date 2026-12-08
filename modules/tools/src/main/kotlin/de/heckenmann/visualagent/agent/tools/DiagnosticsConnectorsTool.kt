@@ -19,7 +19,7 @@ class DiagnosticsConnectorsTool(
             description =
                 "Inspect whether the Visual Agent connector diagnostics framework is available. " +
                     "This read-only tool never returns connector credentials. Input: {}.",
-            inputSchema = """{"type":"object","properties":{},"additionalProperties":false}""",
+            input = emptyClosedToolInput,
         )
 
     override fun execute(

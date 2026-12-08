@@ -1,7 +1,6 @@
 package de.heckenmann.visualagent.agent.tools.canvas
 
 import de.heckenmann.visualagent.agent.tools.AgentTool
-import de.heckenmann.visualagent.agent.tools.STRING_SCHEMA
 import de.heckenmann.visualagent.agent.tools.VisualAgentTool
 import de.heckenmann.visualagent.agent.tools.api.CanvasToolPort
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
@@ -30,6 +29,8 @@ class CanvasTool(
             id = ToolId(CanvasToolConstants.TOOL_ID),
             name = ToolId(CanvasToolConstants.TOOL_ID).toFunctionName(),
             description =
+                "Inspect or edit the canvas. Use get before layout-sensitive changes. captureImage creates a conversation image attachment.",
+            help =
                 "Inspect or edit the canvas (a 2D drawing board). Actions:\n" +
                     "- get: {\"action\":\"get\"}. Returns all figures on the canvas.\n" +
                     "- clear: {\"action\":\"clear\"}. Removes all figures.\n" +
@@ -56,7 +57,7 @@ class CanvasTool(
                     "Saves snapshot as a conversation image attachment; " +
                     "do not invent a Markdown path or claim success if the action fails. " +
                     "Coordinates are canvas coordinates. Use get before making layout-sensitive changes.",
-            inputSchema = STRING_SCHEMA,
+            input = canvasInput,
         )
 
     override fun execute(
@@ -65,7 +66,7 @@ class CanvasTool(
     ): ToolResult {
         val input = parseObject(inputJson)
         return runCatching {
-            when (input.string("action") ?: "get") {
+            when (input.string("action") ?: canvasInput.default("action")) {
                 "get" -> snapshot()
                 "clear" -> success(CanvasToolConstants.TOOL_ID, canvas.clear())
                 "drawText" -> drawText(input)

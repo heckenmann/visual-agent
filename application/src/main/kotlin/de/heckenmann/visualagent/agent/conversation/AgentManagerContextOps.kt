@@ -37,6 +37,7 @@ internal class AgentManagerContextOps(
                 registered = registered,
                 main = enabledTools,
                 workersByTool = toolConfig.catalogWorkers(subAgents, registered, availability),
+                unavailable = availability.unavailableTools().mapKeys { ToolId(it.key) },
                 descriptions = toolConfig::toolCatalogSummaries,
             )
         val contextPrompt =

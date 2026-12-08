@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -22,8 +26,7 @@ class SystemEnvironmentTool(
                     "Use list/search with offset, pageSize, and valueLimit, or get with name, valueOffset, and valueLimit. " +
                     "Input: {\"action\":\"list|search|get\",\"query\":\"PATH\",\"name\":\"OPENAI_API_KEY\"," +
                     "\"offset\":0,\"pageSize\":10,\"valueOffset\":0,\"valueLimit\":1024}.",
-            inputSchema =
-                """{"type":"object","properties":{"action":{"type":"string","enum":["list","search","get"]},"query":{"type":"string","minLength":1,"maxLength":128},"name":{"type":"string","minLength":1,"maxLength":256},"offset":{"type":"integer","minimum":0},"pageSize":{"type":"integer","minimum":1,"maximum":10},"valueOffset":{"type":"integer","minimum":0},"valueLimit":{"type":"integer","minimum":1,"maximum":4096}},"additionalProperties":false}""",
+            input = systemEnvironmentToolInput,
         )
 
     override fun execute(
@@ -175,3 +178,25 @@ class SystemEnvironmentTool(
         const val MAX_INPUT_LENGTH = 4_096
     }
 }
+
+private val systemEnvironmentToolInput = AnnotatedToolInput(SystemEnvironmentToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class SystemEnvironmentToolInput(
+    @ToolInputField(choices = ["list", "search", "get"])
+    val action: String?,
+    @ToolInputField(minLength = 1, maxLength = 128)
+    val query: String?,
+    @ToolInputField(minLength = 1, maxLength = 256)
+    val name: String?,
+    @ToolInputField(minimum = "0")
+    val offset: Int?,
+    @ToolInputField(minimum = "1", maximum = "10")
+    val pageSize: Int?,
+    @ToolInputField(minimum = "0")
+    val valueOffset: Int?,
+    @ToolInputField(minimum = "1", maximum = "4096")
+    val valueLimit: Int?,
+)

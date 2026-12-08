@@ -1,8 +1,12 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.SkillToolPort
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import de.heckenmann.visualagent.agent.tools.api.ToolSkillCreateResult
 import de.heckenmann.visualagent.agent.tools.api.ToolSkillDeleteResult
@@ -37,7 +41,7 @@ class SkillsTool(
                     "Actions: create {action, title, content}; search {action, query, limit}; get {action, id}; " +
                     "update {action, id, expectedRevision, title, content}; delete {action, id, expectedRevision}. " +
                     "Use the revision returned by search/get for update and delete. Search returns bounded snippets; get returns complete Markdown.",
-            inputSchema = SKILLS_SCHEMA,
+            input = skillsToolInput,
         )
 
     override fun execute(
@@ -157,7 +161,27 @@ class SkillsTool(
     }
 
     private companion object {
-        const val SKILLS_SCHEMA =
-            """{"type":"object","properties":{"action":{"type":"string","enum":["create","search","get","update","delete"]},"title":{"type":"string","minLength":1,"maxLength":200},"content":{"type":"string","minLength":1,"maxLength":120000},"query":{"type":"string","maxLength":500},"limit":{"type":"integer","minimum":1,"maximum":25},"id":{"type":"string","format":"uuid"},"expectedRevision":{"type":"integer","minimum":1}},"required":["action"],"additionalProperties":false}"""
     }
 }
+
+private val skillsToolInput = AnnotatedToolInput(SkillsToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class SkillsToolInput(
+    @ToolInputField(required = true, choices = ["create", "search", "get", "update", "delete"])
+    val action: String,
+    @ToolInputField(minLength = 1, maxLength = 200)
+    val title: String?,
+    @ToolInputField(minLength = 1, maxLength = 120000)
+    val content: String?,
+    @ToolInputField(maxLength = 500)
+    val query: String?,
+    @ToolInputField(minimum = "1", maximum = "25")
+    val limit: Int?,
+    @ToolInputField(format = "uuid")
+    val id: String?,
+    @ToolInputField(minimum = "1")
+    val expectedRevision: Long?,
+)

@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -22,8 +26,7 @@ class NetworkTlsTool(
                     "and hostname verification. " +
                     "Returns public certificate metadata only; it never exposes key material. " +
                     "Input: {\"host\":\"example.org\",\"port\":443,\"family\":\"auto\",\"timeoutSeconds\":10}.",
-            inputSchema =
-                """{"type":"object","properties":{"host":{"type":"string"},"port":{"type":"integer","minimum":1,"maximum":65535},"family":{"type":"string","enum":["auto","ipv4","ipv6"]},"timeoutSeconds":{"type":"integer","minimum":1,"maximum":30}},"required":["host"],"additionalProperties":false}""",
+            input = networkTlsToolInput,
         )
 
     override fun execute(
@@ -132,3 +135,19 @@ fun interface TlsDiagnosticProbe {
         timeoutSeconds: Int,
     ): TlsDiagnosticResult
 }
+
+private val networkTlsToolInput = AnnotatedToolInput(NetworkTlsToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class NetworkTlsToolInput(
+    @ToolInputField(required = true)
+    val host: String,
+    @ToolInputField(minimum = "1", maximum = "65535")
+    val port: Int?,
+    @ToolInputField(choices = ["auto", "ipv4", "ipv6"])
+    val family: String?,
+    @ToolInputField(minimum = "1", maximum = "30")
+    val timeoutSeconds: Int?,
+)

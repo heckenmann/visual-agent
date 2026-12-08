@@ -37,10 +37,13 @@ Workspace files can be managed without leaving the application.
 
 ## Tool Calls
 
-- `workspace:file` with `{"action":"list"}` lists managed files and directories, including empty directories.
-- `workspace:file` with `{"action":"search","query":"...","entryType":"file|directory","mimeType":"..."}` searches both by default or only the requested entry type; `mimeType` filters file matches.
-- `workspace:file` with `{"action":"delete","id":"..."}` deletes a managed workspace file through the server-owned file service.
-- `workspace:file` with `{"action":"deleteDirectory","path":"...","recursive":true}` deletes a directory and its descendants only when recursion is explicitly requested.
+- `workspace_file` (internal ID `workspace:file`) with `{"action":"list"}` lists managed files and directories, including empty directories. Omitted `action` also lists.
+- `workspace_file` with `{"action":"search","query":"...","entryType":"file","mimeType":"..."}` filters file matches. Omit the optional filters to search both files and directories.
+- `workspace_file` with `{"action":"delete","id":"..."}` deletes a managed workspace file through the server-owned file service.
+- `workspace_file` with `{"action":"deleteDirectory","path":"...","recursive":true}` deletes a directory and its descendants only when recursion is explicitly requested. The default is `false`.
+- The workspace file schema and supported actions come from the same annotated input
+  contract. Tool Help and the manual show parameters and examples; the handler still
+  checks permissions for the selected root.
 
 ## Code Entry Points
 

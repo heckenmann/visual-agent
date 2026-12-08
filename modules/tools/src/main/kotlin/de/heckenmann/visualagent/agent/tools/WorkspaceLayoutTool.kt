@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import de.heckenmann.visualagent.agent.tools.api.ToolWindowState
 import de.heckenmann.visualagent.agent.tools.api.WorkspaceLayoutToolPort
@@ -23,7 +27,7 @@ class WorkspaceLayoutTool(
             id = ToolId("workspace:layout"),
             name = ToolId("workspace:layout").toFunctionName(),
             description = workspaceLayoutToolDescription(),
-            inputSchema = STRING_SCHEMA,
+            input = workspaceLayoutToolInput,
         )
 
     override fun execute(
@@ -31,7 +35,7 @@ class WorkspaceLayoutTool(
         context: Map<String, Any>,
     ): ToolResult {
         val input = parseObject(inputJson)
-        return when (input.string("action") ?: "get") {
+        return when (input.string("action") ?: workspaceLayoutToolInput.default("action")) {
             "get" -> success("workspace:layout", workspaceLayout.reportJson())
             "set" -> setLayout(input)
             else -> failure("workspace:layout", "Unsupported workspace layout action")
@@ -80,3 +84,29 @@ class WorkspaceLayoutTool(
                 "Panel IDs: chat, todos, files, canvas, agents, settings. Use get first to see current layout."
     }
 }
+
+private val workspaceLayoutToolInput = AnnotatedToolInput(WorkspaceLayoutToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class WorkspaceLayoutToolInputWindowsItem(
+    @ToolInputField(required = true)
+    val id: String,
+    @ToolInputField
+    val order: Int?,
+    @ToolInputField
+    val visible: Boolean?,
+    @ToolInputField
+    val preferredWidth: Double?,
+)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class WorkspaceLayoutToolInput(
+    @ToolInputField(choices = ["get", "set"], defaultValue = "get")
+    val action: String?,
+    @ToolInputField(description = "Panel patches for set; get returns existing IDs.")
+    val windows: List<WorkspaceLayoutToolInputWindowsItem>?,
+)

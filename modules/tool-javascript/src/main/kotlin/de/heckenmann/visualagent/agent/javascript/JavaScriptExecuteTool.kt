@@ -5,8 +5,13 @@ import de.heckenmann.visualagent.agent.tools.DEFAULT_TOOL_TIMEOUT_SECONDS
 import de.heckenmann.visualagent.agent.tools.LiveVisualAgentTool
 import de.heckenmann.visualagent.agent.tools.ToolCancellationToken
 import de.heckenmann.visualagent.agent.tools.ToolLiveReporter
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
+import de.heckenmann.visualagent.agent.tools.api.ToolInputRequiredGroup
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import de.heckenmann.visualagent.agent.tools.trackedToolWork
 import de.heckenmann.visualagent.model.ToolLiveState
@@ -42,8 +47,7 @@ class JavaScriptExecuteTool(
                     "loads a relative JavaScript file from the managed workspace. Return the complete final string, " +
                     "Markdown, or JSON value. " +
                     "Execution errors are returned so the source or arguments can be corrected.",
-            inputSchema =
-                """{"type":"object","properties":{"source":{"type":"string","description":"Inline JavaScript source; return the final value"},"path":{"type":"string","description":"Workspace-relative JavaScript file to execute"}},"anyOf":[{"required":["source"]},{"required":["path"]}],"additionalProperties":false}""",
+            input = javaScriptExecuteToolInput,
         )
 
     override fun execute(
@@ -168,3 +172,16 @@ class JavaScriptExecuteTool(
         const val MILLIS_PER_SECOND = 1_000L
     }
 }
+
+private val javaScriptExecuteToolInput = AnnotatedToolInput(JavaScriptExecuteToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+    anyRequired = [ToolInputRequiredGroup("source"), ToolInputRequiredGroup("path")],
+)
+private class JavaScriptExecuteToolInput(
+    @ToolInputField(description = "Inline JavaScript source; return the final value")
+    val source: String?,
+    @ToolInputField(description = "Workspace-relative JavaScript file to execute")
+    val path: String?,
+)

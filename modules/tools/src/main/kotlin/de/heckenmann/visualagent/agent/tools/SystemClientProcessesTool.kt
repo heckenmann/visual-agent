@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -17,8 +21,7 @@ class SystemClientProcessesTool : VisualAgentTool {
                 "Ask the desktop client to inspect every process visible to its OS account, including PID and full command line. " +
                     "This is client data, not the server process list. Values are returned without filtering or redaction. " +
                     "Input: {\"action\":\"list|show\",\"offset\":0,\"pageSize\":50,\"pid\":1234}.",
-            inputSchema =
-                """{"type":"object","properties":{"action":{"type":"string","enum":["list","show"]},"offset":{"type":"integer","minimum":0},"pageSize":{"type":"integer","minimum":1,"maximum":100},"pid":{"type":"integer","minimum":0}},"additionalProperties":false}""",
+            input = systemClientProcessesToolInput,
         )
 
     override fun execute(
@@ -88,3 +91,19 @@ class SystemClientProcessesTool : VisualAgentTool {
         const val CLIENT_HOST_ROLE = "client"
     }
 }
+
+private val systemClientProcessesToolInput = AnnotatedToolInput(SystemClientProcessesToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class SystemClientProcessesToolInput(
+    @ToolInputField(choices = ["list", "show"])
+    val action: String?,
+    @ToolInputField(minimum = "0")
+    val offset: Int?,
+    @ToolInputField(minimum = "1", maximum = "100")
+    val pageSize: Int?,
+    @ToolInputField(minimum = "0")
+    val pid: Int?,
+)

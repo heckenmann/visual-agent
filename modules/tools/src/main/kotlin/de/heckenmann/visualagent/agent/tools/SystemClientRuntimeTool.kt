@@ -15,7 +15,7 @@ class SystemClientRuntimeTool : VisualAgentTool {
             name = TOOL_ID.toFunctionName(),
             description =
                 "Ask the desktop client for its current JVM and OS metrics. This is not the server runtime. Input: {}.",
-            inputSchema = STRING_SCHEMA,
+            input = emptyOpenToolInput,
         )
 
     override fun execute(

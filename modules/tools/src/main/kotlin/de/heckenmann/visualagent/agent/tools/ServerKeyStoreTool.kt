@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -26,8 +30,7 @@ class ServerKeyStoreTool(
                     "or export a public certificate from the Visual Agent server's managed PKCS#12 key store. " +
                     "Private keys and passwords are never returned. Changes to the remote gRPC certificate require a server restart. " +
                     "Server certificates require DNS/IP SANs and a managed CA signing alias. Input: {\"action\":\"list|inspect|generateCertificate|removeEntry|exportCertificate\",\"alias\":\"server\",\"subject\":\"CN=agent.example\",\"dnsNames\":[\"agent.example\"],\"ipAddresses\":[],\"certificateAuthority\":false,\"validityDays\":365,\"signingCaAlias\":\"root-ca\"}.",
-            inputSchema =
-                """{"type":"object","properties":{"action":{"type":"string","enum":["list","inspect","generateCertificate","removeEntry","exportCertificate"]},"alias":{"type":"string","maxLength":64},"subject":{"type":"string","maxLength":512},"dnsNames":{"type":"array","items":{"type":"string","maxLength":253},"maxItems":20},"ipAddresses":{"type":"array","items":{"type":"string","maxLength":45},"maxItems":20},"certificateAuthority":{"type":"boolean"},"validityDays":{"type":"integer","minimum":1,"maximum":825},"signingCaAlias":{"type":"string","maxLength":64}},"required":["action"],"additionalProperties":false}""",
+            input = serverKeyStoreToolInput,
         )
 
     override fun execute(
@@ -128,3 +131,27 @@ private fun kotlinx.serialization.json.JsonObject.stringArray(key: String): List
     return runCatching { value.jsonArray.map { it.jsonPrimitive.contentOrNull ?: "" } }
         .getOrElse { throw IllegalArgumentException("Field '$key' must be an array of strings.") }
 }
+
+private val serverKeyStoreToolInput = AnnotatedToolInput(ServerKeyStoreToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class ServerKeyStoreToolInput(
+    @ToolInputField(required = true, choices = ["list", "inspect", "generateCertificate", "removeEntry", "exportCertificate"])
+    val action: String,
+    @ToolInputField(maxLength = 64)
+    val alias: String?,
+    @ToolInputField(maxLength = 512)
+    val subject: String?,
+    @ToolInputField(maxItems = 20, itemMaxLength = 253)
+    val dnsNames: List<String>?,
+    @ToolInputField(maxItems = 20, itemMaxLength = 45)
+    val ipAddresses: List<String>?,
+    @ToolInputField
+    val certificateAuthority: Boolean?,
+    @ToolInputField(minimum = "1", maximum = "825")
+    val validityDays: Int?,
+    @ToolInputField(maxLength = 64)
+    val signingCaAlias: String?,
+)

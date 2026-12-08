@@ -144,7 +144,16 @@ class AgentToolConfigService(
 
     /** Starts a fresh, lazily read global access snapshot. */
     internal fun toolAvailability(): ToolAvailabilitySnapshot =
-        ToolAvailabilitySnapshot(::disabledToolIds, preferenceStore, terminalConsent)
+        ToolAvailabilitySnapshot(
+            ::disabledToolIds,
+            preferenceStore,
+            terminalConsent,
+            registry
+                ?.ifAvailable
+                ?.unavailableTools()
+                ?.mapKeys { it.key.value }
+                .orEmpty(),
+        )
 
     /**
      * Returns the persisted tool configuration id for the given sub-agent.

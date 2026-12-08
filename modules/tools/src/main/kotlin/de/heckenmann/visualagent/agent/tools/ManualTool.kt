@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import org.springframework.context.annotation.Lazy
 
@@ -28,7 +32,7 @@ class ManualTool(
                     "- show: {\"action\":\"show\",\"topic\":\"todos\"}. Shows a manual page for a tool or topic. " +
                     "Use topic=markdown for markdown formatting reference. " +
                     "Use a provider function name from the available tool schemas as topic for tool-specific documentation.",
-            inputSchema = STRING_SCHEMA,
+            input = manualToolInput,
         )
 
     /**
@@ -45,9 +49,9 @@ class ManualTool(
     ): ToolResult {
         val input = parseObject(inputJson)
         val enabledIds = (context["enabledTools"] as? Set<*>)?.filterIsInstance<String>()?.toSet().orEmpty()
-        return when ((input.string("action") ?: "show").lowercase()) {
+        return when ((input.string("action") ?: manualToolInput.default("action")).lowercase()) {
             "list" -> success("manual", availableTopics(enabledIds).joinToString("\n") { "- $it" })
-            "show" -> showTopic(input.string("topic") ?: "index", enabledIds)
+            "show" -> showTopic(input.string("topic") ?: manualToolInput.default("topic"), enabledIds)
             else -> failure("manual", "Unsupported manual action. Use 'list' or 'show'.")
         }
     }
@@ -82,7 +86,7 @@ class ManualTool(
             val toolDefinitions =
                 allTools
                     .filter { it.definition.id.value in enabledIds }
-                    .map { it.definition.withRuntimeParameters() }
+                    .map(VisualAgentTool::forDiscovery)
                     .sortedBy { it.name }
             put(
                 "index",
@@ -95,7 +99,7 @@ class ManualTool(
                 - `{"action":"show","topic":"todos"}`
                 
                 ## Available Topics
-                ${toolDefinitions.joinToString("\n") { "- ${it.name}" }}
+                ${toolDefinitions.joinToString("\n") { "- ${it.name}${if (it.unavailableReason != null) " (unavailable)" else ""}" }}
                 - markdown
                 """.trimIndent(),
             )
@@ -112,13 +116,20 @@ class ManualTool(
         }
 
     private fun toolReference(tool: ToolDefinition): String =
+        if (tool.unavailableReason != null) {
+            "# ${tool.name}\n\n${tool.description}"
+        } else {
+            callableToolReference(tool)
+        }
+
+    private fun callableToolReference(tool: ToolDefinition): String =
         """
         # ${tool.name}
         
         - **Function name:** `${tool.name}`
         
         ## Description
-        ${tool.description}
+        ${tool.referenceDescription()}
         
         ## Input Schema (JSON)
         ```json
@@ -172,3 +183,15 @@ class ManualTool(
         | A     | B     |
         """.trimIndent()
 }
+
+private val manualToolInput = AnnotatedToolInput(ManualToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class ManualToolInput(
+    @ToolInputField(choices = ["list", "show"], defaultValue = "show")
+    val action: String?,
+    @ToolInputField(description = "Manual topic, canonical function name, or index.", defaultValue = "index")
+    val topic: String?,
+)

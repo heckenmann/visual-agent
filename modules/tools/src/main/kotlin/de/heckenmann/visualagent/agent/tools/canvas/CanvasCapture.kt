@@ -15,7 +15,7 @@ internal object CanvasCapture {
         input: JsonObject,
         context: Map<String, Any>,
     ): ToolResult {
-        val snapshot = canvas.captureImage(input.string("format") ?: "png")
+        val snapshot = canvas.captureImage(input.string("format") ?: canvasInput.default("format"))
         val messageId =
             canvas.saveCapture(
                 context["sessionId"]?.toString()?.ifBlank { null } ?: CanvasToolConstants.MAIN_SESSION_ID,

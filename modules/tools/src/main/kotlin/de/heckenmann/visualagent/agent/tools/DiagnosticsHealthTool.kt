@@ -23,7 +23,7 @@ class DiagnosticsHealthTool(
             description =
                 "Summarize Visual Agent server health for its database, active provider, and effective configuration. " +
                     "Returns statuses and stable non-sensitive reason codes, never credentials, paths, or application data. Input: {}.",
-            inputSchema = """{"type":"object","properties":{},"additionalProperties":false}""",
+            input = emptyClosedToolInput,
         )
 
     override fun execute(

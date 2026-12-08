@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -21,8 +25,7 @@ class NetworkTcpTool(
                 "Check one TCP connection from the Visual Agent server to a host and port. " +
                     "This does not scan port ranges. family may be auto, ipv4, or ipv6. " +
                     "Input: {\"host\":\"example.org\",\"port\":443,\"family\":\"auto\"}.",
-            inputSchema =
-                """{"type":"object","properties":{"host":{"type":"string"},"port":{"type":"integer","minimum":1,"maximum":65535},"family":{"type":"string","enum":["auto","ipv4","ipv6"]}},"required":["host","port"],"additionalProperties":false}""",
+            input = networkTcpToolInput,
         )
 
     override fun execute(
@@ -83,3 +86,17 @@ fun interface TcpConnectionProbe {
         family: String,
     ): TcpProbeOutcome
 }
+
+private val networkTcpToolInput = AnnotatedToolInput(NetworkTcpToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class NetworkTcpToolInput(
+    @ToolInputField(required = true)
+    val host: String,
+    @ToolInputField(required = true, minimum = "1", maximum = "65535")
+    val port: Int,
+    @ToolInputField(choices = ["auto", "ipv4", "ipv6"])
+    val family: String?,
+)

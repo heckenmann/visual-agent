@@ -1,9 +1,13 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.MainAgentMemoryEditResult
 import de.heckenmann.visualagent.agent.tools.api.MainAgentMemoryPort
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -25,7 +29,7 @@ class MainAgentMemoryTool(
                     "Use show: {\"action\":\"show\"}. " +
                     "Use edit: {\"action\":\"edit\",\"content\":\"complete replacement\",\"expectedRevision\":7}. " +
                     "Keep it concise, durable, and free of secrets. A stale edit returns the current revision.",
-            inputSchema = STRING_SCHEMA,
+            input = mainAgentMemoryToolInput,
         )
 
     override fun execute(
@@ -33,7 +37,7 @@ class MainAgentMemoryTool(
         context: Map<String, Any>,
     ): ToolResult {
         val input = parseObject(inputJson)
-        return when (input.string("action") ?: "show") {
+        return when (input.string("action") ?: mainAgentMemoryToolInput.default("action")) {
             "show" -> snapshotResult(memory.show())
             "edit" ->
                 runCatching {
@@ -70,3 +74,17 @@ class MainAgentMemoryTool(
             data = Json.encodeToJsonElement(snapshot),
         )
 }
+
+private val mainAgentMemoryToolInput = AnnotatedToolInput(MainAgentMemoryToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class MainAgentMemoryToolInput(
+    @ToolInputField(choices = ["show", "edit"], defaultValue = "show")
+    val action: String?,
+    @ToolInputField(description = "Complete replacement text; required for edit.")
+    val content: String?,
+    @ToolInputField(description = "Revision returned by show; required for edit.")
+    val expectedRevision: Long?,
+)

@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -22,8 +26,7 @@ class ServerTrustStoreTool(
                 "Inspect the Visual Agent server's managed trust store, import a CA certificate, or remove one exact alias. " +
                     "Trust changes affect outbound server TLS and may require restart. Never modifies the JVM's built-in cacerts. " +
                     "Certificate input must be bounded ASCII PEM. Input: {\"action\":\"list|inspect|importCertificate|removeCertificate\",\"alias\":\"internal-ca\",\"certificate\":\"-----BEGIN CERTIFICATE-----...\",\"includePem\":false}.",
-            inputSchema =
-                """{"type":"object","properties":{"action":{"type":"string","enum":["list","inspect","importCertificate","removeCertificate"]},"alias":{"type":"string","maxLength":64},"certificate":{"type":"string","maxLength":131072},"includePem":{"type":"boolean"}},"required":["action"],"additionalProperties":false}""",
+            input = serverTrustStoreToolInput,
         )
 
     override fun execute(
@@ -101,3 +104,19 @@ class ServerTrustStoreTool(
         const val MAX_CERTIFICATE_CHARS = 131_072
     }
 }
+
+private val serverTrustStoreToolInput = AnnotatedToolInput(ServerTrustStoreToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class ServerTrustStoreToolInput(
+    @ToolInputField(required = true, choices = ["list", "inspect", "importCertificate", "removeCertificate"])
+    val action: String,
+    @ToolInputField(maxLength = 64)
+    val alias: String?,
+    @ToolInputField(maxLength = 131072)
+    val certificate: String?,
+    @ToolInputField
+    val includePem: Boolean?,
+)

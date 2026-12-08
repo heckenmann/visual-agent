@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -26,8 +30,7 @@ class NetworkTracerouteTool(
             description =
                 "Trace the route from the Visual Agent server to one host. Intermediate routers may not respond. " +
                     "Input: {\"host\":\"example.org\",\"family\":\"auto\",\"maxHops\":20,\"timeoutSeconds\":30}.",
-            inputSchema =
-                """{"type":"object","properties":{"host":{"type":"string"},"family":{"type":"string","enum":["auto","ipv4","ipv6"]},"maxHops":{"type":"integer","minimum":1,"maximum":30},"timeoutSeconds":{"type":"integer","minimum":1,"maximum":60}},"required":["host"],"additionalProperties":false}""",
+            input = networkTracerouteToolInput,
         )
 
     override fun execute(
@@ -210,3 +213,19 @@ class JvmTracerouteProbe(
         const val NANOS_PER_MILLI = 1_000_000L
     }
 }
+
+private val networkTracerouteToolInput = AnnotatedToolInput(NetworkTracerouteToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class NetworkTracerouteToolInput(
+    @ToolInputField(required = true)
+    val host: String,
+    @ToolInputField(choices = ["auto", "ipv4", "ipv6"])
+    val family: String?,
+    @ToolInputField(minimum = "1", maximum = "30")
+    val maxHops: Int?,
+    @ToolInputField(minimum = "1", maximum = "60")
+    val timeoutSeconds: Int?,
+)

@@ -20,14 +20,15 @@ import de.heckenmann.visualagent.agent.tools.api.ToolId as RegistryToolId
 class AgentCatalogCapabilityTest {
     @Test
     fun `agent discovery reports effective tools without losing the configured tools`() {
-        val config = AgentConfig(tools = listOf("system:time", "missing-tool"))
+        val config = AgentConfig(tools = listOf("system:time", "browser", "missing-tool"))
         val capable = SubAgent(id = "capable", name = "Capable", role = "Research", config = config)
         val incapable = SubAgent(id = "incapable", name = "Text only", role = "Research", config = config)
         val capabilities = mockk<TaskModelCapabilities>()
         every { capabilities.supportsTools(capable) } returns true
         every { capabilities.supportsTools(incapable) } returns false
         val registry = mockk<ToolRegistry>()
-        every { registry.allToolIds() } returns setOf(RegistryToolId("system:time"))
+        every { registry.allToolIds() } returns setOf(RegistryToolId("system:time"), RegistryToolId("browser"))
+        every { registry.unavailableTools() } returns mapOf(RegistryToolId("browser") to "No browser backend.")
         val registryProvider = mockk<ObjectProvider<ToolRegistry>>()
         every { registryProvider.ifAvailable } returns registry
         val tools =
@@ -52,7 +53,7 @@ class AgentCatalogCapabilityTest {
         assertEquals(config.tools, adapter.get(incapable.id)?.config?.tools)
         assertEquals(
             mapOf(ToolId("system:time") to listOf(capable.id)),
-            tools.catalogWorkers(listOf(capable, incapable), setOf(ToolId("system:time"))),
+            tools.catalogWorkers(listOf(capable, incapable), setOf(ToolId("system:time"), ToolId("browser"))),
         )
     }
 }

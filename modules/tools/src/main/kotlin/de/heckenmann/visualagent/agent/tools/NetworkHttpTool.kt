@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -21,8 +25,7 @@ class NetworkHttpTool(
                 "Inspect one HTTP(S) endpoint from the Visual Agent server. Supports GET or HEAD, follows at most five " +
                     "safe redirects, and never returns response bodies or headers containing credentials. " +
                     "Input: {\"url\":\"https://example.org/health\",\"method\":\"GET\",\"timeoutSeconds\":10}.",
-            inputSchema =
-                """{"type":"object","properties":{"url":{"type":"string","maxLength":2048},"method":{"type":"string","enum":["GET","HEAD"]},"timeoutSeconds":{"type":"integer","minimum":1,"maximum":30}},"required":["url"],"additionalProperties":false}""",
+            input = networkHttpToolInput,
         )
 
     override fun execute(
@@ -146,3 +149,17 @@ internal fun parseHttpDiagnosticUri(value: String): URI {
 
 private const val MAX_URL_LENGTH = 2_048
 private const val MAX_PORT = 65_535
+
+private val networkHttpToolInput = AnnotatedToolInput(NetworkHttpToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class NetworkHttpToolInput(
+    @ToolInputField(required = true, maxLength = 2048)
+    val url: String,
+    @ToolInputField(choices = ["GET", "HEAD"])
+    val method: String?,
+    @ToolInputField(minimum = "1", maximum = "30")
+    val timeoutSeconds: Int?,
+)

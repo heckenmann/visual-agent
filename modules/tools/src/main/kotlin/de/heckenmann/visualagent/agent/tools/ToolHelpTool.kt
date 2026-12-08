@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonObject
 
@@ -17,8 +21,7 @@ class ToolHelpTool(
                 "Discover tools available to this agent. Use action=list to list them, action=show with a function name " +
                     "to inspect its description and JSON schema, or action=call with name and arguments to invoke it. " +
                     "The main agent can use action=describe with a catalog tool ID for metadata only.",
-            inputSchema =
-                """{"type":"object","properties":{"action":{"type":"string","enum":["list","show","call","describe"]},"name":{"type":"string"},"arguments":{"type":"object","additionalProperties":true}},"required":["action"],"additionalProperties":false}""",
+            input = toolHelpToolInput,
         )
 
     /** Lists, documents, or invokes a tool permitted in the current request. */
@@ -32,14 +35,7 @@ class ToolHelpTool(
             "list" ->
                 success(
                     TOOL_ID,
-                    if (availableTools.isEmpty()) {
-                        "No tools are enabled for this agent."
-                    } else {
-                        "Available tools:\n" +
-                            availableTools.joinToString("\n") { tool -> "- ${tool.name}: ${tool.description.lineSequence().first()}" } +
-                            "\nTo inspect a tool, call tool_help with {\"action\":\"show\",\"name\":\"<function_name>\"}. " +
-                            "To invoke one, call tool_help with {\"action\":\"call\",\"name\":\"<function_name>\",\"arguments\":{}}."
-                    },
+                    listTools(context, availableTools),
                 )
             "show" -> show(input.string("name"), availableTools)
             "call" -> invoke(input, context, availableTools)
@@ -59,6 +55,27 @@ class ToolHelpTool(
         return success(TOOL_ID, "$name: $summary")
     }
 
+    private fun listTools(
+        context: Map<String, Any>,
+        available: List<ToolDefinition>,
+    ): String =
+        buildString {
+            if (available.isEmpty()) {
+                append("No tools are available to call for this agent.")
+            } else {
+                appendLine("Available tools:")
+                append(available.joinToString("\n") { "- ${it.name}: ${it.description.lineSequence().first()}" })
+                append("\nTo inspect a tool, call tool_help with {\"action\":\"show\",\"name\":\"<function_name>\"}. ")
+                append("To invoke one, call tool_help with {\"action\":\"call\",\"name\":\"<function_name>\",\"arguments\":{}}.")
+            }
+            val allowedIds = context.enabledToolIds()
+            val unavailable = registry().toolDefinitions().filter { it.id in allowedIds && it.unavailableReason != null }
+            if (unavailable.isNotEmpty()) {
+                append("\nUnavailable in this runtime:\n")
+                append(unavailable.joinToString("\n") { "- ${it.name}: ${it.unavailableReason}" })
+            }
+        }
+
     private fun show(
         name: String?,
         availableTools: List<ToolDefinition>,
@@ -68,7 +85,7 @@ class ToolHelpTool(
                 ?: return failure(TOOL_ID, "Tool not available to this agent: ${name.orEmpty()}")
         return success(
             TOOL_ID,
-            "${tool.name}: ${tool.description}\nInput schema:\n${tool.inputSchema}",
+            "${tool.name}: ${tool.referenceDescription()}\nInput schema:\n${tool.inputSchema}",
         )
     }
 
@@ -116,3 +133,22 @@ class ToolHelpTool(
         const val TOOL_ID = "tool:help"
     }
 }
+
+private val toolHelpToolInput = AnnotatedToolInput(ToolHelpToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class ToolHelpToolInputArgumentsItem
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class ToolHelpToolInput(
+    @ToolInputField(required = true, choices = ["list", "show", "call", "describe"])
+    val action: String,
+    @ToolInputField(description = "Function name for show or call; internal catalog ID for describe.")
+    val name: String?,
+    @ToolInputField(description = "Required for call. Pass the target tool arguments as an object, or {} for none.")
+    val arguments: ToolHelpToolInputArgumentsItem?,
+)

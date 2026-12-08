@@ -23,7 +23,7 @@ class DiagnosticsConfigTool(
                 "Show sanitized effective Visual Agent server configuration and validate the active provider/model selection. " +
                     "Capability output separates the baseline declaration, manual overrides and effective per-feature states. " +
                     "Secrets, local filesystem paths, endpoint paths, and user instructions are never returned. Input: {}.",
-            inputSchema = STRING_SCHEMA,
+            input = emptyOpenToolInput,
         )
 
     override fun execute(

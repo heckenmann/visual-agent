@@ -31,7 +31,8 @@ Agents can create, select, move, resize, delete, save, open, or capture visual c
 
 ## Tool Calls
 
-- `canvas` actions: `get`, `clear`, `drawText`, `drawRect`, `drawLine`, `drawCircle`, `insertImage`, `select`, `selectAt`, `moveFigure`, `resizeFigure`, `deleteFigure`, `saveDocument`, `openDocument`, `captureImage`.
+- `canvas` actions: `get` (default), `clear`, `drawText`, `drawRect`, `drawLine`, `drawStroke`, `drawCircle`, `insertImage`, `select`, `selectAt`, `moveFigure`, `resizeFigure`, `deleteSelectedFigures`, `saveDocument`, `openDocument`, `captureImage`.
+- The shared generator derives coordinate and field types from the annotated Canvas input contract; Tool Help and the built-in manual provide examples.
 
 ## Code Entry Points
 

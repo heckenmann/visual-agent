@@ -3,15 +3,42 @@ package de.heckenmann.visualagent.agent.tools
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
+import de.heckenmann.visualagent.agent.tools.canvas.CanvasTool
+import io.mockk.mockk
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import de.heckenmann.visualagent.agent.ToolId as ProviderToolId
 
 /** Verifies provider callback execution through the registry's function-name contract. */
 class SpringAiToolCallbacksAdapterTest {
+    @Test
+    fun `native definitions carry typed inputs but omit help and missing backends`() {
+        val tools = listOf(TodosTool(mockk()), CanvasTool(mockk()), WorkspaceFileTool(mockk()), BrowserTool(), SearchTool())
+        val registry = ToolRegistry(tools, ToolEventBus())
+        val enabled = tools.map { ProviderToolId(it.definition.id.value) }.toSet()
+        val callbacks = SpringAiToolCallbacksAdapter(registry).functionCallbacks(enabled).map { it.toolDefinition }
+
+        assertEquals(setOf("todos", "canvas", "workspace_file"), callbacks.map { it.name() }.toSet())
+        for (callback in callbacks) {
+            val original = registry.toolDefinitions().single { it.name == callback.name() }
+            assertEquals(original.description, callback.description())
+            assertTrue(original.help.orEmpty().length > callback.description().length)
+            val properties =
+                Json
+                    .parseToJsonElement(callback.inputSchema())
+                    .jsonObject
+                    .getValue("properties")
+                    .jsonObject
+            assertTrue(properties.keys.containsAll(setOf("action", "async", "timeoutSeconds")))
+        }
+    }
+
     @Test
     fun `does not inject globally disabled tool help into provider callbacks`() {
         val regularTool =
@@ -55,6 +82,32 @@ class SpringAiToolCallbacksAdapterTest {
                 it.toolDefinition.name()
             },
         )
+    }
+
+    @Test
+    fun `a synchronous-only tool does not advertise an asynchronous call`() {
+        val read = SleepTool()
+        val batch = ToolBatchTool { error("Discovery must not execute") }
+        val registry = ToolRegistry(listOf(read, batch), ToolEventBus())
+        val callbacks =
+            SpringAiToolCallbacksAdapter(registry)
+                .functionCallbacks(setOf(ProviderToolId("sleep"), ProviderToolId("tools:batch")))
+                .associateBy { it.toolDefinition.name() }
+        val batchSchema = callbacks.getValue("tools_batch").toolDefinition.inputSchema()
+        val properties =
+            Json
+                .parseToJsonElement(batchSchema)
+                .jsonObject
+                .getValue("properties")
+                .jsonObject
+        val allowed =
+            properties
+                .getValue("async")
+                .jsonObject
+                .getValue("enum")
+                .jsonArray
+        assertEquals(JsonPrimitive(false), allowed.single().jsonPrimitive)
+        assertEquals(batchSchema, registry.definition(batch).inputSchema)
     }
 
     @Test

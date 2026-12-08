@@ -46,6 +46,8 @@ Todos stay synchronized between UI, database, and agent context.
 
 ## Tool Calls
 
+- Omitted `action` defaults to `list`. The shared generator derives the schema for actions and inputs from the annotated Todo input contract; Tool Help and the manual share the detailed contract guidance.
+
 - `todos`: manage persisted todo state when the action is initiated by a model call, including the `reorder` action. `add` requires `description` and `assignedAgentId`; a newly created todo is queued for execution. Reusing an existing todo never queues it again.
 
 ## Code Entry Points

@@ -9,16 +9,17 @@ internal object MainToolDiscoveryPrompt {
         registered: Set<ToolId>,
         main: Set<ToolId>,
         workersByTool: Map<ToolId, List<String>>,
+        unavailable: Map<ToolId, String> = emptyMap(),
         descriptions: () -> Map<ToolId, String> = { emptyMap() },
     ): String =
         buildString {
             if (registered.isEmpty()) return@buildString
-            val direct = main.intersect(registered)
+            val direct = main.intersect(registered) - unavailable.keys
             val hasHelp = ToolId("tool:help") in direct
             val summaries = if (hasHelp) emptyMap() else descriptions()
             val workerRefs =
                 registered
-                    .flatMap { workersByTool[it].orEmpty() }
+                    .flatMap { if (it in unavailable) emptyList() else workersByTool[it].orEmpty() }
                     .distinct()
                     .sorted()
                     .withIndex()
@@ -30,7 +31,8 @@ internal object MainToolDiscoveryPrompt {
                 appendLine("Use agent capability details to choose a delegate.")
             }
             if (hasHelp) {
-                appendLine("The tool help describe action explains a catalog ID without granting access.")
+                appendLine("The tool_help describe action explains a catalog ID without granting access.")
+                appendLine("For [+] without a native schema, use tool_help show or call with the provider function name.")
             }
             if (workerRefs.isNotEmpty()) {
                 appendLine(
@@ -42,12 +44,13 @@ internal object MainToolDiscoveryPrompt {
                 val flag = if (tool in direct) "+" else "-"
                 val refs =
                     workersByTool[tool]
+                        .takeUnless { tool in unavailable }
                         .orEmpty()
                         .distinct()
                         .map(workerRefs::getValue)
                         .sorted()
                         .joinToString(",")
-                val description = summaries[tool]?.let { ": $it" }.orEmpty()
+                val description = (unavailable[tool]?.let { "Unavailable: $it" } ?: summaries[tool])?.let { ": $it" }.orEmpty()
                 appendLine("- ${tool.value} [$flag] [$refs]$description")
             }
         }.trimEnd()
