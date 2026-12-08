@@ -55,7 +55,10 @@ internal fun nativeStartupRenderFailure(failure: Throwable): Throwable? {
     var cause: Throwable? = failure
     while (cause != null && visited.add(cause)) {
         if (cause.javaClass.name == "org.jetbrains.skiko.RenderException" &&
-            cause.stackTrace.any { it.className == "org.jetbrains.skiko.redrawer.RedrawerManager" }
+            cause.stackTrace.any {
+                it.className == "org.jetbrains.skiko.renderer.RenderApiFallbackManager" &&
+                    it.methodName == "findNextWorkingRenderApi"
+            }
         ) {
             return cause
         }

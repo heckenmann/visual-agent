@@ -49,7 +49,7 @@ class ComposeWorkspacePanelFitTest {
         workspace(listOf(panel("first"), panel("middle"), panel("last", width = 880)))
 
         compose.onNodeWithTag("workspace-horizontal-list").performScrollToIndex(2)
-        compose.onNodeWithTag("workspace-horizontal-list").performSemanticsAction(SemanticsActions.ScrollBy) { it(280f, 0f) }
+        compose.onNodeWithTag("workspace-horizontal-list").performSemanticsAction(SemanticsActions.ScrollBy) { it(280f, 0f).let {} }
         compose.waitForIdle()
         fit("last")
 

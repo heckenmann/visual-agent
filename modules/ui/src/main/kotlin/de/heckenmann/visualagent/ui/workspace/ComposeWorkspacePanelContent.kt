@@ -151,6 +151,7 @@ private fun ReorderableCollectionItemScope.SplitPanelHeader(
                 .fillMaxWidth()
                 .background(if (primary) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerHigh)
                 .draggableHandle()
+                .manipulationCursor(ManipulationCursor.MOVE)
                 .padding(horizontal = 10.dp, vertical = if (primary) 8.dp else 7.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,

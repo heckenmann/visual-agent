@@ -63,7 +63,6 @@ internal fun ProviderDirectory(
             LazyColumn(state = state) {
                 items(profiles, key = ProviderProfile::id) { profile ->
                     ListItem(
-                        headlineContent = { Text(profile.name) },
                         supportingContent = { Text(if (profile.enabled) profile.adapter.name.replace('_', ' ') else "Disabled") },
                         colors =
                             ListItemDefaults.colors(
@@ -82,7 +81,7 @@ internal fun ProviderDirectory(
                                     enabled = enabled,
                                     onClick = { onSelected(profile.id) },
                                 ).semantics { contentDescription = "Configure provider: ${profile.id}" },
-                    )
+                    ) { Text(profile.name) }
                 }
             }
         }

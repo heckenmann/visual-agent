@@ -92,7 +92,7 @@ internal class DirectOAuthCredentialStore(
             val lockPath = directory.resolve("credentials.lock")
             if (!Files.exists(lockPath, NOFOLLOW_LINKS)) {
                 runCatching { Files.createFile(lockPath, *protectedAttributes(directory, false)) }
-                    .getOrElse { error -> if (!Files.exists(lockPath, NOFOLLOW_LINKS)) throw error }
+                    .fold(onSuccess = {}, onFailure = { error -> if (!Files.exists(lockPath, NOFOLLOW_LINKS)) throw error })
             }
             requireProtectedPath(lockPath)
             FileChannel.open(lockPath, WRITE, NOFOLLOW_LINKS).use { channel ->

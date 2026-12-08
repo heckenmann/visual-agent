@@ -47,7 +47,7 @@ internal class DirectOAuthSessionLock(
             val path = root.resolve("session-$reference.lock")
             if (!Files.exists(path, NOFOLLOW_LINKS)) {
                 runCatching { Files.createFile(path, *protectedAttributes(root, false)) }
-                    .getOrElse { error -> if (!Files.exists(path, NOFOLLOW_LINKS)) throw error }
+                    .fold(onSuccess = {}, onFailure = { error -> if (!Files.exists(path, NOFOLLOW_LINKS)) throw error })
             }
             requireProtectedPath(path)
             channel = FileChannel.open(path, WRITE, NOFOLLOW_LINKS)

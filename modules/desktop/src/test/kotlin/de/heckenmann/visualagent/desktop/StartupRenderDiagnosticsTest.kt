@@ -21,7 +21,7 @@ class StartupRenderDiagnosticsTest {
     fun `native backend exhaustion is recognized even through a startup wrapper`() {
         val renderException = Class.forName("org.jetbrains.skiko.RenderException").getConstructor()
         val failBackend: (GraphicsApi, Any?) -> Any = { _, _ -> throw renderException.newInstance() as Throwable }
-        val manager = Class.forName("org.jetbrains.skiko.redrawer.RedrawerManager")
+        val manager = Class.forName("org.jetbrains.skiko.renderer.RenderApiFallbackManager")
         val instance =
             manager
                 .getConstructor(GraphicsApi::class.java, Function2::class.java, Function1::class.java)

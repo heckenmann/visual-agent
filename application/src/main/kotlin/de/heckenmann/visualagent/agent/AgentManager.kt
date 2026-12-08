@@ -171,11 +171,11 @@ class AgentManager
 
         override fun destroy() {
             lifecycle.beginShutdown()
-            runCatching { todoPersistenceListenerHandle?.close() }
-            runCatching { todoReviewListenerHandle?.close() }
-            runCatching { toolEventListenerHandle?.close() }
-            runCatching { autonomousCoordinator.close() }
-            runCatching { subAgentJobScheduler.close() }
+            runCatching { todoPersistenceListenerHandle?.close() }.fold(onSuccess = {}, onFailure = {})
+            runCatching { todoReviewListenerHandle?.close() }.fold(onSuccess = {}, onFailure = {})
+            runCatching { toolEventListenerHandle?.close() }.fold(onSuccess = {}, onFailure = {})
+            runCatching { autonomousCoordinator.close() }.fold(onSuccess = {}, onFailure = {})
+            runCatching { subAgentJobScheduler.close() }.fold(onSuccess = {}, onFailure = {})
             scope.cancel()
         }
 

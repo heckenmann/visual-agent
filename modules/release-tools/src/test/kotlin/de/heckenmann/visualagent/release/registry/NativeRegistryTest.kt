@@ -60,6 +60,32 @@ class NativeRegistryTest {
     }
 
     @Test
+    fun `current Skiko runtimes use the updated Skia and ICU provenance`() {
+        val fixture = RegistryFixture()
+        val icuPath = "icu-d578f2e8/LICENSE"
+        for (platform in listOf("linux-x64", "macos-arm64", "macos-x64", "windows-x64")) {
+            val coordinate = "org.jetbrains.skiko:skiko-awt-runtime-$platform:0.156.1"
+            val materials =
+                fixture.components
+                    .getValue(coordinate)
+                    .materials
+                    .associateBy { it.metadata.text("path") }
+            assertEquals("6416302ae5e66d164eb51100efb06c9eee332b99", fixture.record(coordinate).text("upstreamCommit"))
+            assertTrue(
+                materials
+                    .getValue(icuPath)
+                    .metadata
+                    .text("url")
+                    .contains("d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738"),
+            )
+            assertFalse("icu-364118a1/LICENSE" in materials)
+        }
+        val angle = "org.jetbrains.skiko:skiko-awt-runtime-angle-windows-x64"
+        val hashes = fixture.record("$angle:0.156.1").getValue("sourceArtifacts").jsonObject
+        assertEquals(hashes.getValue("$angle:0.150.2"), hashes.getValue("$angle:0.156.1"))
+    }
+
+    @Test
     fun `ANGLE dependencies preserve distinct upstream licenses`() {
         val materials =
             RegistryFixture()

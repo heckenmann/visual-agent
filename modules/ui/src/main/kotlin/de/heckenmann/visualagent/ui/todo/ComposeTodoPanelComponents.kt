@@ -238,7 +238,7 @@ internal fun TodoDragHandle(modifier: Modifier = Modifier) {
     Column(
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.width(18.dp),
+        modifier = modifier.width(18.dp).manipulationCursor(ManipulationCursor.MOVE),
     ) {
         repeat(4) {
             Box(

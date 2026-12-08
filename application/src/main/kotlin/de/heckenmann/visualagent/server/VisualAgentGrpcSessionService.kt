@@ -56,7 +56,7 @@ class VisualAgentGrpcSessionService(
                 }
                 sessionId = frame.sessionId
             }
-            when (frame.payloadCase) {
+            when (checkNotNull(frame.payloadCase)) {
                 ClientFrame.PayloadCase.HELLO -> hello(frame.hello.protocolVersion)
                 ClientFrame.PayloadCase.CHAT_REQUEST ->
                     chat(
@@ -192,7 +192,7 @@ class VisualAgentGrpcSessionService(
 
         private fun send(frame: ServerFrame) {
             synchronized(responseObserver) {
-                runCatching { responseObserver.onNext(frame) }
+                runCatching { responseObserver.onNext(frame) }.fold(onSuccess = {}, onFailure = {})
             }
         }
 
@@ -222,7 +222,7 @@ class VisualAgentGrpcSessionService(
         fun complete() {
             cancelActiveRequest()
             synchronized(responseObserver) {
-                runCatching { responseObserver.onCompleted() }
+                runCatching { responseObserver.onCompleted() }.fold(onSuccess = {}, onFailure = {})
             }
         }
     }

@@ -35,6 +35,19 @@ class ConversationPortTest {
     }
 
     @Test
+    fun `a failing cancellation listener does not prevent other notifications`() {
+        val token = CancellationTokenImpl()
+        var notifications = 0
+        token.onCancelled { error("Broken listener") }
+        token.onCancelled { notifications += 1 }
+
+        token.cancel()
+        token.onCancelled { error("Broken late listener") }
+
+        assertEquals(1, notifications)
+    }
+
+    @Test
     fun `stream request rejects invalid identities before it can cross a boundary`() {
         assertFailsWith<IllegalArgumentException> {
             ConversationStreamRequest("not-a-uuid", "22222222-2222-4222-8222-222222222222", "hello")

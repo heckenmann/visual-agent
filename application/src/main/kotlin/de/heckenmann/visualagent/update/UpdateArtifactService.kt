@@ -100,8 +100,8 @@ internal class UpdateArtifactService(
         verified: Path,
     ) {
         stagedFiles.remove(id)
-        runCatching { Files.deleteIfExists(partial) }
-        runCatching { Files.deleteIfExists(verified) }
+        runCatching { Files.deleteIfExists(partial) }.fold(onSuccess = {}, onFailure = {})
+        runCatching { Files.deleteIfExists(verified) }.fold(onSuccess = {}, onFailure = {})
     }
 
     /** Starts the platform helper for a verified package after explicit user confirmation. */

@@ -32,9 +32,9 @@ class ComposeProviderProfileActionsTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Add provider").performSemanticsAction(SemanticsActions.OnClick) { it() }
-        composeTestRule.onNodeWithContentDescription("Edit provider").performSemanticsAction(SemanticsActions.OnClick) { it() }
-        composeTestRule.onNodeWithContentDescription("Remove provider").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        composeTestRule.onNodeWithContentDescription("Add provider").performSemanticsAction(SemanticsActions.OnClick) { it().let {} }
+        composeTestRule.onNodeWithContentDescription("Edit provider").performSemanticsAction(SemanticsActions.OnClick) { it().let {} }
+        composeTestRule.onNodeWithContentDescription("Remove provider").performSemanticsAction(SemanticsActions.OnClick) { it().let {} }
 
         composeTestRule.runOnIdle {
             assertEquals(1, addCalls.get())

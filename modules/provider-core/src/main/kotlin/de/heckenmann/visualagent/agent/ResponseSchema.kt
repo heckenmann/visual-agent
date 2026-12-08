@@ -1,14 +1,14 @@
 package de.heckenmann.visualagent.agent
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonObject
 
 /** Provider-neutral JSON Schema requested for a complete model response. */
 data class ResponseSchema(
     val json: String,
 ) {
     init {
-        Json.parseToJsonElement(json).jsonObject
+        require(Json.parseToJsonElement(json) is JsonObject) { "Response schema must be a JSON object" }
     }
 }
 

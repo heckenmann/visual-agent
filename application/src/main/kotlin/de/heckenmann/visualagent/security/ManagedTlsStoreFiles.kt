@@ -166,7 +166,7 @@ internal class ManagedTlsStoreFiles(
         if (Files.isSymbolicLink(securityDirectory) || Files.isSymbolicLink(directory)) {
             throw java.io.IOException("Managed TLS directories must not be symbolic links.")
         }
-        runCatching { Files.setPosixFilePermissions(directory, OWNER_READ_WRITE_EXECUTE) }
+        runCatching { Files.setPosixFilePermissions(directory, OWNER_READ_WRITE_EXECUTE) }.fold(onSuccess = {}, onFailure = {})
     }
 
     private fun backupPath(store: ServerTlsStore): Path =
@@ -253,7 +253,7 @@ internal class ManagedTlsStoreFiles(
     }
 
     private fun restrictFile(path: Path) {
-        runCatching { Files.setPosixFilePermissions(path, OWNER_READ_WRITE) }
+        runCatching { Files.setPosixFilePermissions(path, OWNER_READ_WRITE) }.fold(onSuccess = {}, onFailure = {})
     }
 
     private companion object {

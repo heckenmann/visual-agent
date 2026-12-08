@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.CertificateTrustPort
+import de.heckenmann.visualagent.protocol.CredentialUpdate
 import de.heckenmann.visualagent.protocol.OnboardingAgent
 import de.heckenmann.visualagent.protocol.OnboardingAgentCreationAvailability
 import de.heckenmann.visualagent.protocol.OnboardingPort
@@ -31,7 +33,6 @@ import de.heckenmann.visualagent.protocol.ProtocolOperationException
 import de.heckenmann.visualagent.protocol.ProviderModel
 import de.heckenmann.visualagent.protocol.TerminalConsentPort
 import de.heckenmann.visualagent.ui.components.ScrollableColumn
-import de.heckenmann.visualagent.ui.modal.ComposeConfirmationModal
 import de.heckenmann.visualagent.ui.modal.ComposeModal
 import de.heckenmann.visualagent.ui.modal.ComposeModalHost
 import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
@@ -83,14 +84,23 @@ fun ComposeOnboardingWizard(
             onSkipRequestHandled()
         }
     }
-    val draft = customDraft ?: selected?.toDraft()
+    val originalKey = (customDraft?.credential as? CredentialUpdate.Replace)?.value.orEmpty()
+    val apiKeyState = remember(customDraft?.id, originalKey) { TextFieldState(originalKey) }
+
+    /** Reads the current credential at discovery or save time, even before recomposition. */
+    fun currentDraft() =
+        customDraft?.let { provider ->
+            val typedKey = apiKeyState.text.toString()
+            if (typedKey == originalKey) provider else provider.copy(credential = CredentialUpdate.Replace(typedKey))
+        } ?: selected?.toDraft()
+    val draft = currentDraft()
     val credentialConfigured = onboardingCredentialConfigured(draft, selected)
 
     val discoverModels: () -> Unit = {
         discoverOnboardingModels(
             scope = scope,
             onboarding = onboarding,
-            draft = draft,
+            draft = currentDraft(),
             onLoading = { loading ->
                 loadingModels = loading
                 if (loading) validationError = null
@@ -141,7 +151,7 @@ fun ComposeOnboardingWizard(
         saveOnboardingProvider(
             scope = scope,
             onboarding = onboarding,
-            draft = draft,
+            draft = currentDraft(),
             model = selectedModel,
             onSaving = { savingProvider = it },
             onValidationFailed = {
@@ -191,6 +201,7 @@ fun ComposeOnboardingWizard(
                                     listHeight = listHeight,
                                     selected = selected,
                                     customDraft = customDraft,
+                                    apiKeyState = apiKeyState,
                                     loading = loadingProfiles,
                                     authorizationControls = { providerDraft ->
                                         OnboardingDirectAuthorization(providerDraft, providers) { changed ->
@@ -276,24 +287,14 @@ fun ComposeOnboardingWizard(
         if (confirmSkip) {
             ComposeModalHost(
                 modal =
-                    ComposeConfirmationModal(
-                        title = if (step >= 4) "Finish setup?" else "Skip provider setup?",
-                        message =
-                            if (step >= 4) {
-                                "Your provider and model are saved. You can create sub-agents later from the conversation."
-                            } else {
-                                "Setup will not open automatically again. You can run it later from Providers and models."
-                            },
-                        confirmDescription = if (step >= 4) "Finish setup" else "Skip setup",
-                        onConfirm = {
-                            scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    if (step >= 4) onboarding.complete() else onboarding.dismiss()
-                                }
-                                onFinished()
+                    onboardingSkipConfirmation(step >= 4) {
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                if (step >= 4) onboarding.complete() else onboarding.dismiss()
                             }
-                        },
-                    ),
+                            onFinished()
+                        }
+                    },
                 onDismiss = { confirmSkip = false },
             )
         }

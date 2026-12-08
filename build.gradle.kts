@@ -14,6 +14,10 @@ plugins {
     java
     jacoco
     alias(libs.plugins.license.report)
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.kotlin.spring) apply false
+    alias(libs.plugins.kotlin.compose) apply false
 }
 
 // Use one JDK for build/test/runtime while keeping Java and Kotlin API/bytecode targets aligned.

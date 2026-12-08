@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.CredentialUpdate
@@ -47,6 +49,7 @@ internal fun OnboardingProviderStep(
     profiles: List<OnboardingProviderProfile>,
     selected: OnboardingProviderProfile?,
     customDraft: OnboardingProviderDraft?,
+    apiKeyState: TextFieldState,
     loading: Boolean,
     onSelect: (OnboardingProviderProfile) -> Unit,
     onDraftChange: (OnboardingProviderDraft) -> Unit,
@@ -56,7 +59,7 @@ internal fun OnboardingProviderStep(
 ) {
     Text("LLM provider", style = MaterialTheme.typography.titleLarge)
     if (customDraft != null) {
-        OnboardingProviderEditor(customDraft, onDraftChange)
+        OnboardingProviderEditor(customDraft, apiKeyState, onDraftChange)
         authorizationControls(customDraft)
         OutlinedButton(onClick = onCancelDraft) { Text("Back to providers") }
         return
@@ -88,6 +91,7 @@ internal fun OnboardingProviderStep(
 @Composable
 private fun OnboardingProviderEditor(
     draft: OnboardingProviderDraft,
+    apiKeyState: TextFieldState,
     onChange: (OnboardingProviderDraft) -> Unit,
 ) {
     Text("New provider", style = MaterialTheme.typography.titleMedium)
@@ -113,13 +117,14 @@ private fun OnboardingProviderEditor(
                 onChange(draft.copy(directAuthMode = mode))
             }
         }
-        OnboardingHttpProviderFields(draft, onChange)
+        OnboardingHttpProviderFields(draft, apiKeyState, onChange)
     }
 }
 
 @Composable
 private fun OnboardingHttpProviderFields(
     draft: OnboardingProviderDraft,
+    apiKeyState: TextFieldState,
     onChange: (OnboardingProviderDraft) -> Unit,
 ) {
     OutlinedTextField(
@@ -136,13 +141,10 @@ private fun OnboardingHttpProviderFields(
     ) {
         return
     }
-    val credential = (draft.credential as? CredentialUpdate.Replace)?.value.orEmpty()
-    OutlinedTextField(
-        value = credential,
-        onValueChange = { value -> onChange(draft.copy(credential = CredentialUpdate.Replace(value))) },
+    OutlinedSecureTextField(
+        state = apiKeyState,
         label = { Text("API key (optional)") },
-        visualTransformation = PasswordVisualTransformation(),
-        singleLine = true,
+        textObfuscationMode = TextObfuscationMode.Hidden,
         modifier = Modifier.fillMaxWidth(),
     )
 }

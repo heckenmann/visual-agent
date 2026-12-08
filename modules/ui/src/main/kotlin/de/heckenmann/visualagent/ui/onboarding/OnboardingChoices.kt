@@ -33,10 +33,9 @@ internal fun <T> OnboardingChoices(
             items(choices) { choice ->
                 val checked = choice == selected
                 ListItem(
-                    headlineContent = { Text(label(choice)) },
                     leadingContent = { RadioButton(checked, onClick = null) },
                     modifier = Modifier.selectable(checked, role = Role.RadioButton) { onSelect(choice) },
-                )
+                ) { Text(label(choice)) }
             }
         }
     }

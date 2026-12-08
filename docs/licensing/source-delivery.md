@@ -49,7 +49,7 @@ downloaded bytes, not a legal determination of completeness.
 | Logback Core 1.6.8 | [logback-core-1.6.8-sources.jar](https://repo.maven.apache.org/maven2/ch/qos/logback/logback-core/1.6.8/logback-core-1.6.8-sources.jar) | `5aa4ddb2f9c5e6f286864c68d8ed2aee367d52c5215824adae5c406b0c1fc275` |
 | Logback Classic 1.6.8 | [logback-classic-1.6.8-sources.jar](https://repo.maven.apache.org/maven2/ch/qos/logback/logback-classic/1.6.8/logback-classic-1.6.8-sources.jar) | `9ee86c547394ce6b8c9250f3cac52e5fb75cf69c238036030277cc7a2c5bd360` |
 | JNA 5.19.1 | [jna-5.19.1-sources.jar](https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.19.1/jna-5.19.1-sources.jar) | `0136f719ddd91d92d2368aa2c59a0c436810ac0b9c29024044383758b0e99786` |
-| Skiko AWT 0.150.2 | [skiko-awt-0.150.2-sources.jar](https://repo.maven.apache.org/maven2/org/jetbrains/skiko/skiko-awt/0.150.2/skiko-awt-0.150.2-sources.jar) | `7a10e5e7ec5363ed6ea3b089fd5d619d0088e9e6c05459a33da256a95f9b1d4b` |
+| Skiko AWT 0.156.1 | [skiko-awt-0.156.1-sources.jar](https://repo.maven.apache.org/maven2/org/jetbrains/skiko/skiko-awt/0.156.1/skiko-awt-0.156.1-sources.jar) | `17663952ac7f541f74a8afc1a0f510add74739602a3276771701829eaa2290c5` |
 | GraalJS language 25.6.5.1 | [js-language-25.6.5.1-sources.jar](https://repo.maven.apache.org/maven2/org/graalvm/js/js-language/25.6.5.1/js-language-25.6.5.1-sources.jar) | `6e42539c01a3eaa2f16709532f916dc851283af2632b2d69e1a87b1c2f34044f` |
 | Jakarta Annotations API 3.0.0 | [jakarta.annotation-api-3.0.0-sources.jar](https://repo.maven.apache.org/maven2/jakarta/annotation/jakarta.annotation-api/3.0.0/jakarta.annotation-api-3.0.0-sources.jar) | `142dfd2343429df2aac3e1cfacfacc21c8393112c0e0280d3628648d9b612470` |
 
@@ -157,6 +157,29 @@ related runtime artifacts, including source/binary correspondence, notices,
 the MIT metadata discrepancy, and final package hashes.
 
 ### Skiko Native Renderer and Windows ANGLE Runtime
+
+Compose 1.13.0 resolves Skiko 0.156.1. The published wrapper source archive
+above does not include the native Skia/ANGLE source trees. The pinned
+[Skiko 0.156.1 build](https://github.com/JetBrains/skiko/blob/16bca5bed16bb926b6ae62c0a3fd937a7a159690/skiko/build.gradle.kts)
+uses Skia `m156-6416302ae5`. The Windows ANGLE Maven artifact is byte-for-byte
+identical to version 0.150.2; the other native runtime artifacts differ and
+require fresh platform attribution and package mapping. The 0.150.2
+observations below are historical and do not establish coverage for those new
+artifacts.
+
+| 0.156.1 Maven payload | Extracted native SHA-256 |
+| --- | --- |
+| Linux x64 `libskiko-linux-x64.so` | `3520a426442379023fd94e6d9110dca65747adaa7fc8748425e95ac01ed40dcf` |
+| macOS ARM64 `libskiko-macos-arm64.dylib` | `ecabed03bea059e6b8ac0ad3b73fc6710e7bf1529e08885f5c4a199ebfa4350f` |
+| macOS x64 `libskiko-macos-x64.dylib` | `b93448c35ba7212013eaa859790378e80ce23cbc0272d97e83f7c4e3b136b73b` |
+| Windows x64 `skiko-windows-x64.dll` | `1f21410cb678c1c220a1e09d812d736df9554bf2ea9acab9221f7b9ed1e6f193` |
+
+The Linux and macOS binaries contain DNG and Piex identifiers. Those identifiers
+did not appear in the Windows string scan; this alone does not establish
+component absence in a stripped binary. Wuffs and ICU identifiers appear in
+all four artifacts. Original candidate notices are retained, including the
+license for the new ICU revision pinned in Skia DEPS. These observations map
+the Maven payloads, not the contents of a final package.
 
 The pinned [Skiko 0.150.2 build configuration](https://github.com/JetBrains/skiko/blob/caed3841b8725429bb9b9805ff162a40eb7bce47/skiko/build.gradle.kts)
 lists the static Skia libraries used for its native targets, plus macOS

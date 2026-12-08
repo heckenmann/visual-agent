@@ -148,7 +148,7 @@ class ToolBatchExecutor(
                     "Batch children must be awaited",
                 )
                 // Validate timeout before any earlier sibling can mutate state.
-                runCatching { runtimeOptions(item.arguments, DEFAULT_TOOL_TIMEOUT_SECONDS) }.getOrElse {
+                if (runCatching { runtimeOptions(item.arguments, DEFAULT_TOOL_TIMEOUT_SECONDS) }.isFailure) {
                     throw ToolBatchValidationException("TOOL_ARGUMENTS", "Invalid tool runtime arguments")
                 }
                 argumentCharacters += item.arguments.toString().length
