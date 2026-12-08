@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ActivityPort
 import de.heckenmann.visualagent.protocol.CancellationToken
 import de.heckenmann.visualagent.protocol.ConversationHistoryPage
+import de.heckenmann.visualagent.protocol.ConversationImageResolution
 import de.heckenmann.visualagent.protocol.ConversationInputPlacement
 import de.heckenmann.visualagent.protocol.ConversationMessage
 import de.heckenmann.visualagent.protocol.ConversationPort
@@ -41,10 +42,7 @@ import de.heckenmann.visualagent.protocol.TodoPort
 import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
 import de.heckenmann.visualagent.ui.status.InFlightStateHolder
 import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
@@ -104,30 +102,36 @@ class ConversationEscapeTest {
         placement: ConversationInputPlacement,
         streaming: Boolean,
     ) {
-        val token = AtomicReference<CancellationToken>()
+        val activeToken = AtomicReference<CancellationToken>()
         val history = AtomicReference<List<ConversationMessage>>(emptyList())
         val cancelled = CompletableDeferred<Unit>()
         val cancellations = AtomicInteger()
+        val streams = AtomicInteger()
+        val backgroundCancellations = AtomicInteger()
         val foreground =
-            mockk<ConversationPort>(relaxed = true) {
-                every { preferences() } returns ConversationPreferences(inputPlacement = placement)
-                coEvery { currentHistory() } answers { history.get() }
-                coEvery { latest() } answers { ConversationHistoryPage(history.get(), 0, false) }
-                coEvery { stream(any(), any(), any()) } coAnswers {
-                    val request = firstArg<ConversationStreamRequest>()
-                    val activeToken = secondArg<CancellationToken>()
-                    activeToken.onCancelled {
+            object : ConversationPort {
+                override fun preferences() = ConversationPreferences(inputPlacement = placement)
+
+                override suspend fun currentHistory() = history.get()
+
+                override suspend fun latest() = ConversationHistoryPage(history.get(), 0, false)
+
+                override suspend fun older(offset: Int) = ConversationHistoryPage(emptyList(), offset, false)
+
+                override suspend fun stream(
+                    request: ConversationStreamRequest,
+                    token: CancellationToken,
+                    onChunk: (ConversationStreamUpdate) -> Unit,
+                ): ConversationStreamResult {
+                    streams.incrementAndGet()
+                    token.onCancelled {
                         cancellations.incrementAndGet()
                         cancelled.complete(Unit)
                     }
                     if (streaming) {
-                        thirdArg<
-                            (
-                                ConversationStreamUpdate,
-                            ) -> Unit,
-                        >()(ConversationStreamUpdate(request.assistantEntryId, "Partial"))
+                        onChunk(ConversationStreamUpdate(request.assistantEntryId, "Partial"))
                     }
-                    token.set(activeToken)
+                    activeToken.set(token)
                     cancelled.await()
                     val partial =
                         ConversationMessage(
@@ -136,8 +140,30 @@ class ConversationEscapeTest {
                             id = request.assistantEntryId,
                         )
                     history.set(listOf(ConversationMessage("user", request.content, id = request.userEntryId), partial))
-                    ConversationStreamResult(partial)
+                    return ConversationStreamResult(partial)
                 }
+
+                override fun cancelActiveWork() {
+                    backgroundCancellations.incrementAndGet()
+                }
+
+                override suspend fun interpolate(
+                    draft: String,
+                    token: CancellationToken,
+                ): String = error("Unexpected interpolation")
+
+                override suspend fun resolveImage(source: String): ConversationImageResolution = error("Unexpected image")
+
+                override fun deleteMessage(id: String): Boolean = error("Unexpected deletion")
+
+                override fun updateMessage(
+                    id: String,
+                    content: String,
+                ): Boolean = error("Unexpected update")
+
+                override suspend fun clearAndCreateWelcome(onCleared: suspend () -> Unit): Nothing = error("Unexpected clear")
+
+                override fun updatePreferences(preferences: ConversationPreferences): Unit = error("Unexpected preferences update")
             }
         val activity = InFlightStateHolder()
         val otherFocus = FocusRequester()
@@ -178,24 +204,24 @@ class ConversationEscapeTest {
         val field = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.InsertTextAtCursor))
         field.performTextInput("Send this")
         compose.onNodeWithContentDescription("Send message").performClick()
-        compose.waitUntil(10_000) { token.get() != null }
+        compose.waitUntil(10_000) { activeToken.get() != null }
         compose.runOnIdle {
             activity.markAgentStart("independent-background-agent")
             otherFocus.requestFocus()
         }
         field.performKeyInput { keyDown(Key.Escape) }
-        assertFalse(token.get().isCancelled)
+        assertFalse(activeToken.get().isCancelled)
         field.performClick().assertIsFocused().performKeyInput {
             advanceEventTime(750)
             keyUp(Key.Escape)
         }
-        assertFalse(token.get().isCancelled)
+        assertFalse(activeToken.get().isCancelled)
 
         // The trailing stop button is inside the field decorator but does not own the shortcut.
         val stop = compose.onNodeWithContentDescription("Cancel response")
-        stop.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        stop.performSemanticsAction(SemanticsActions.RequestFocus) { it().let {} }
         stop.assertIsFocused().performKeyInput { pressKey(Key.Escape) }
-        assertFalse(token.get().isCancelled)
+        assertFalse(activeToken.get().isCancelled)
 
         field.performClick().assertIsFocused().performTextInput("Queued follow-up")
         field.performKeyInput { pressKey(Key.Enter) }
@@ -218,7 +244,7 @@ class ConversationEscapeTest {
                 .isEmpty(),
         )
         assertEquals(if (streaming) "Partial (cancelled)" else "(cancelled)", history.get().last().content)
-        verify(exactly = 0) { foreground.cancelActiveWork() }
-        coVerify(exactly = 1) { foreground.stream(any(), any(), any()) }
+        assertEquals(1, streams.get())
+        assertEquals(0, backgroundCancellations.get())
     }
 }

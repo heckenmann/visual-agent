@@ -66,7 +66,7 @@ class ComposeWorkspacePanelActionsTest {
 
         composeTestRule.onNodeWithContentDescription("Conversation settings").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Fit Canvas panel to workspace width").assertExists()
-        composeTestRule.onNodeWithContentDescription("Close Canvas panel").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        composeTestRule.onNodeWithContentDescription("Close Canvas panel").performSemanticsAction(SemanticsActions.OnClick) { it().let {} }
 
         assertTrue(closed)
     }

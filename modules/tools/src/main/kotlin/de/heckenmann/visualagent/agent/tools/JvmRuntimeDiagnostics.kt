@@ -97,7 +97,6 @@ fun RuntimeDiagnosticSnapshot.toContextText(): String =
         freePhysicalMemoryBytes?.let { appendLine("  Physical memory free: ${formatBytes(it)}") }
         processCpuLoad?.let { appendLine("  Process CPU load: ${formatPercent(it)}") }
         systemCpuLoad?.let { appendLine("  System CPU load: ${formatPercent(it)}") }
-        trimEnd()
     }
 
 private fun Double.validLoad(): Double? = takeIf { isFinite() && it >= 0.0 }

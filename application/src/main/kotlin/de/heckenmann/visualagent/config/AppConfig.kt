@@ -293,7 +293,7 @@ class AppConfig private constructor() {
             db.setPreference(KEY_FOLLOW_UP_SUGGESTIONS_ENABLED, followUpSuggestionsEnabled.toString())
             db.setPreference(KEY_FOLLOW_UP_SUGGESTION_DELAY_SECONDS, followUpSuggestionIdleDelaySeconds.toString())
             db.setPreference(KEY_FOLLOW_UP_SUGGESTION_COUNT, followUpSuggestionCount.toString())
-        }
+        }.fold(onSuccess = {}, onFailure = {})
     }
 
     private fun loadFromDatabase() {
@@ -339,6 +339,6 @@ class AppConfig private constructor() {
                     ?.toIntOrNull()
                     ?.coerceIn(1..5)
                     ?: followUpSuggestionCount
-        }
+        }.fold(onSuccess = {}, onFailure = {})
     }
 }

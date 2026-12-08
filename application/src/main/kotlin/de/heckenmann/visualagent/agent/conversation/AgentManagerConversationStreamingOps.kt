@@ -67,7 +67,7 @@ internal class AgentManagerConversationStreamingOps(
                 id = userEntryId,
                 conversationRequestId = assistantEntryId,
             ),
-        )
+        ).let {}
         val requestId = assistantEntryId
         val collectedByRound = linkedMapOf<Int, StringBuilder>()
         val turnsByRound = linkedMapOf<Int, ProviderTurnResponse>()
@@ -128,7 +128,7 @@ internal class AgentManagerConversationStreamingOps(
                 }
             val failureTurnId = AssistantTurnIdentity.forRound(requestId, failureRound)
             onChunk(ConversationStreamUpdate(failureTurnId, failureMessage))
-            persist(Message("assistant", failureMessage, id = failureTurnId, conversationRequestId = requestId))
+            persist(Message("assistant", failureMessage, id = failureTurnId, conversationRequestId = requestId)).let {}
             owner.finishedToolEventsByRequestId.remove(requestId)
             return failureMessage
         }
@@ -264,7 +264,7 @@ internal class AgentManagerConversationStreamingOps(
                     conversationRequestId = requestId,
                     providerReplay = turn?.takeUnless { round in telemetryOmittedRounds }?.providerReplay,
                 )
-            persist(message)
+            persist(message).let {}
         }
     }
 }

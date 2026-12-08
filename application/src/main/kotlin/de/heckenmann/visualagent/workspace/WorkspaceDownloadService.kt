@@ -319,7 +319,7 @@ class WorkspaceDownloadService(
             Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE)
         }.recoverCatching {
             Files.move(source, destination)
-        }.getOrThrow()
+        }.fold(onSuccess = {}, onFailure = { throw it })
     }
 
     private companion object {

@@ -182,13 +182,13 @@ internal fun ConversationPanel(
         conversationInputPlacementChange(scope, conversationPort, listState) { placement -> inputPlacement = placement }
     val onComposerSend: () -> Unit = interpolation::submit
     val cancelForeground = { cancelForegroundResponse(activeToken, suggestionController::onUserInteraction) }
-    val onComposerCancel: () -> Unit = {
+    val onComposerCancel: () -> Unit = cancel@{
         if (interpolation.busy.value) {
             suggestionController.onUserInteraction()
             interpolation.cancel()
-        } else {
-            cancelForeground()
+            return@cancel
         }
+        if (!cancelForeground()) return@cancel
     }
     val onComposerEscape = { dismissSuggestionOrCancelResponse(suggestionController, cancelForeground) }
     ConversationPanelProviders(

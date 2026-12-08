@@ -31,7 +31,7 @@ internal class AgentConversationRecoveryOps(
                             "I could not resume the previous request automatically. The configured provider is currently unreachable.",
                             conversationRequestId = requestId,
                         ),
-                    )
+                    ).let {}
                     return@launch
                 }
                 val request = buildMainRequest(loadHistory(), requestId)
@@ -64,7 +64,7 @@ internal class AgentConversationRecoveryOps(
                         "I could not resume the previous request automatically. $detail",
                         conversationRequestId = requestId,
                     ),
-                )
+                ).let {}
             } finally {
                 owner.pendingResumeMessage = null
             }

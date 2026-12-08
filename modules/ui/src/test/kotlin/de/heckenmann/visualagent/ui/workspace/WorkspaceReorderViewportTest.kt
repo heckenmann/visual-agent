@@ -47,7 +47,7 @@ class WorkspaceReorderViewportTest {
         val list = compose.onNodeWithTag("workspace-horizontal-list")
         list.performScrollToIndex(2)
         val scrollPx = with(compose.density) { 43.dp.toPx() }
-        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(scrollPx, 0f) }
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(scrollPx, 0f).let {} }
         compose.waitForIdle()
         val oldLeft = relativeLeft("b")
 

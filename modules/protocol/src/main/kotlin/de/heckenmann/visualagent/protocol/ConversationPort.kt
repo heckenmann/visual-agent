@@ -94,17 +94,21 @@ class CancellationTokenImpl : CancellationToken {
 
     override fun cancel() {
         if (!cancelled.compareAndSet(false, true)) return
-        listeners.forEach { listener -> runCatching(listener) }
+        listeners.forEach(::notifyCancellationListener)
         listeners.clear()
     }
 
     override fun onCancelled(listener: () -> Unit) {
         if (isCancelled) {
-            runCatching(listener)
+            notifyCancellationListener(listener)
         } else {
             listeners += listener
-            if (isCancelled && listeners.remove(listener)) runCatching(listener)
+            if (isCancelled && listeners.remove(listener)) notifyCancellationListener(listener)
         }
+    }
+
+    private fun notifyCancellationListener(listener: () -> Unit) {
+        runCatching(listener).fold(onSuccess = {}, onFailure = {})
     }
 }
 

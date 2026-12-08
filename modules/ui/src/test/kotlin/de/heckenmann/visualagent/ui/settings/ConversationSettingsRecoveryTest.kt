@@ -81,7 +81,7 @@ class ConversationSettingsRecoveryTest {
         conversationTab.performClick().assertIsSelected()
         compose
             .onNodeWithContentDescription("Automatic prompt interpolation")
-            .performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+            .performSemanticsAction(SemanticsActions.RequestFocus) { it().let {} }
         compose.runOnIdle { panelWidth.value = 160.dp }
         compose.waitForIdle()
 

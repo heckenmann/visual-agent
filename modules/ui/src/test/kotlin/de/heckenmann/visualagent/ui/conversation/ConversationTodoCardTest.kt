@@ -60,7 +60,7 @@ class ConversationTodoCardTest {
             }
         }
         val card = composeTestRule.onNodeWithContentDescription("Todo: Keyboard task")
-        card.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        card.performSemanticsAction(SemanticsActions.RequestFocus) { it().let {} }
         card.performKeyInput {
             keyDown(Key.Enter)
             keyUp(Key.Enter)
