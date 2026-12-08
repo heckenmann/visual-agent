@@ -10,6 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -214,7 +215,12 @@ class ConversationInputPlacementTest {
         composeTestRule.onNodeWithContentDescription("Loading conversation history").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Pin input field to panel").assertIsDisplayed()
         finishHistoryLoad.complete(Unit)
-        composeTestRule.waitUntil { composeTestRule.onAllNodesWithText("message-30").fetchSemanticsNodes().size == 1 }
+        // Await the asynchronous load and lazy-row rendering before checking the layout.
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithContentDescription("Loading conversation history").fetchSemanticsNodes().isEmpty() &&
+                composeTestRule.onAllNodesWithText("message-30").fetchSemanticsNodes().size == 1
+        }
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("Loading conversation history").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Conversation history scrollbar").assertIsDisplayed()
         composeTestRule.onNodeWithText("message-30").assertIsDisplayed()

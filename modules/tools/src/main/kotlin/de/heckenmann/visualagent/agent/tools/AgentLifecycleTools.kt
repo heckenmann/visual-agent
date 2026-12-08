@@ -260,7 +260,7 @@ class AgentShowTool(
     }
 
     private fun formatAgentDetails(agent: ToolAgent): String {
-        val tools = agents.providerToolNames(agent.id)
+        val tools = agents.discoverableTools(agent.id).toSortedProviderToolNames()
         val configId = agents.configId(agent.id)
         val description = configId?.let(agents::configDescription).orEmpty()
         val model = agent.config.model?.ifBlank { null } ?: "inherited"
@@ -292,4 +292,7 @@ class AgentShowTool(
     }
 }
 
-private fun AgentToolPort.providerToolNames(id: String): List<String> = tools(id).map { ToolId(it).toFunctionName() }.sorted()
+private fun AgentToolPort.providerToolNames(id: String): List<String> = tools(id).toSortedProviderToolNames()
+
+/** Formats tool IDs without changing whether the source is configured or actually eligible. */
+internal fun List<String>.toSortedProviderToolNames(): List<String> = map { ToolId(it).toFunctionName() }.sorted()

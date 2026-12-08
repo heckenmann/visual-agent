@@ -133,6 +133,7 @@ class AgentResponseCoordinator
                     conversationOps.loadMainAgentContextFromDb(),
                     "$requestId:finalize",
                     token,
+                    allowTools = false,
                 )
             val followupMessages = base.messages.toMutableList()
             val systemContextIndex = followupMessages.indexOfFirst { it.role == "system" }
@@ -145,7 +146,7 @@ class AgentResponseCoordinator
                 ),
             )
             followupMessages += Message("assistant", "Tool results:\n$summary")
-            val followup = base.copy(messages = followupMessages, enabledTools = emptySet(), cancellationToken = token)
+            val followup = base.copy(messages = followupMessages)
             token?.throwIfCancelled()
             return llmProvider
                 .chatReactive(followup)

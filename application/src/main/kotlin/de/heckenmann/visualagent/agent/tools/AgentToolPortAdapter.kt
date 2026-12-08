@@ -64,6 +64,13 @@ class AgentToolPortAdapter(
             ?.map { it.value }
             .orEmpty()
 
+    override fun discoverableTools(id: String): List<String> =
+        agentManager
+            .getSubAgent(id)
+            ?.let { toolConfig.discoverableToolsFor(it) }
+            ?.map { it.value }
+            .orEmpty()
+
     override fun configId(id: String): String? = agentManager.getSubAgent(id)?.let(toolConfig::findConfigIdFor)
 
     override fun configDescription(configId: String): String = toolConfig.descriptionForConfigId(configId)

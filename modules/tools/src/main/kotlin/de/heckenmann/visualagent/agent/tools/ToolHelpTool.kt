@@ -15,9 +15,10 @@ class ToolHelpTool(
             name = ToolId(TOOL_ID).toFunctionName(),
             description =
                 "Discover tools available to this agent. Use action=list to list them, action=show with a function name " +
-                    "to inspect its description and JSON schema, or action=call with name and arguments to invoke it.",
+                    "to inspect its description and JSON schema, or action=call with name and arguments to invoke it. " +
+                    "The main agent can use action=describe with a catalog tool ID for metadata only.",
             inputSchema =
-                """{"type":"object","properties":{"action":{"type":"string","enum":["list","show","call"]},"name":{"type":"string"},"arguments":{"type":"object","additionalProperties":true}},"required":["action"],"additionalProperties":false}""",
+                """{"type":"object","properties":{"action":{"type":"string","enum":["list","show","call","describe"]},"name":{"type":"string"},"arguments":{"type":"object","additionalProperties":true}},"required":["action"],"additionalProperties":false}""",
         )
 
     /** Lists, documents, or invokes a tool permitted in the current request. */
@@ -42,8 +43,20 @@ class ToolHelpTool(
                 )
             "show" -> show(input.string("name"), availableTools)
             "call" -> invoke(input, context, availableTools)
-            else -> failure(TOOL_ID, "Unsupported action. Use list, show, or call.")
+            "describe" -> describe(input.string("name"), context)
+            else -> failure(TOOL_ID, "Unsupported action. Use list, show, call, or describe.")
         }
+    }
+
+    private fun describe(
+        name: String?,
+        context: Map<String, Any>,
+    ): ToolResult {
+        if (context["agent"] != "main") return failure(TOOL_ID, "Catalog descriptions are available to the main agent only.")
+        val summary =
+            name?.let { registry().catalogDescription(ToolId(it)) }
+                ?: return failure(TOOL_ID, "Unknown catalog tool: ${name.orEmpty()}")
+        return success(TOOL_ID, "$name: $summary")
     }
 
     private fun show(

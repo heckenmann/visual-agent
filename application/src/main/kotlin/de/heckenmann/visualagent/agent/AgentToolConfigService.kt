@@ -34,7 +34,10 @@ class AgentToolConfigService(
      * @return Set of tool IDs exposed to the main agent
      * @see docs/usecases/uc_0000019_configure_agent_tools.md
      */
-    fun mainAgentTools(): Set<ToolId> =
+    fun mainAgentTools(): Set<ToolId> = mainAgentTools(toolAvailability())
+
+    /** Resolves main-agent tools using the same global decision snapshot as catalog discovery. */
+    internal fun mainAgentTools(availability: ToolAvailabilitySnapshot): Set<ToolId> =
         setOf(
             "agent:list",
             "agent:show",
@@ -66,7 +69,7 @@ class AgentToolConfigService(
             "skills",
             TOOL_HELP_ID,
             "tools:batch",
-        ).let(::filterEnabledTools).map(::ToolId).toSet()
+        ).filter(availability::isEnabled).mapTo(linkedSetOf(), ::ToolId)
 
     /**
      * Return enabled tools for a sub-agent.
@@ -79,22 +82,42 @@ class AgentToolConfigService(
      * @return Tool IDs configured for the agent
      * @see docs/usecases/uc_0000019_configure_agent_tools.md
      */
-    fun toolsFor(agent: SubAgent): Set<ToolId> {
-        agent.config.tools?.let { configured ->
-            return filterSubAgentTools(configured + listOf(TOOL_HELP_ID, "tools:batch")).map(::ToolId).toSet()
-        }
-        val key = resolveTemplateName(agent)
-        val configured = configStore.getSubAgentConfig(key)?.tools ?: defaultConfigs().firstOrNull { it.id == key }?.tools
-        return filterSubAgentTools((configured ?: emptyList()) + listOf(TOOL_HELP_ID, "tools:batch")).map(::ToolId).toSet()
+    fun toolsFor(agent: SubAgent): Set<ToolId> = toolsFor(agent, toolAvailability())
+
+    private fun toolsFor(
+        agent: SubAgent,
+        availability: ToolAvailabilitySnapshot,
+    ): Set<ToolId> {
+        val configured =
+            agent.config.tools ?: resolveTemplateName(agent).let { key ->
+                configStore.getSubAgentConfig(key)?.tools ?: defaultConfigs().firstOrNull { it.id == key }?.tools.orEmpty()
+            }
+        return (configured + listOf(TOOL_HELP_ID, "tools:batch"))
+            .filter { it !in MAIN_AGENT_ONLY_TOOL_IDS && availability.isEnabled(it) }
+            .mapTo(linkedSetOf(), ::ToolId)
+    }
+
+    /** Reports effective worker eligibility without changing its saved tool configuration. */
+    internal fun discoverableToolsFor(
+        agent: SubAgent,
+        registered: Set<ToolId>? = registeredTools(),
+        availability: ToolAvailabilitySnapshot = toolAvailability(),
+    ): Set<ToolId> {
+        if (modelCapabilities?.supportsTools(agent) == false) return emptySet()
+        val configured = toolsFor(agent, availability)
+        return registered?.let(configured::intersect) ?: configured
     }
 
     /** Returns executable registry identities without treating template placeholders as capabilities. */
-    fun registeredTools(): Set<ToolId>? =
+    fun registeredTools(): Set<ToolId>? = registry?.ifAvailable?.allToolIds()?.mapTo(linkedSetOf()) { ToolId(it.value) }
+
+    /** Returns bounded descriptions only, without tool schemas or runtime data. */
+    internal fun toolCatalogSummaries(): Map<ToolId, String> =
         registry
             ?.ifAvailable
-            ?.allToolIds()
-            ?.map { ToolId(it.value) }
-            ?.toSet()
+            ?.catalogSummaries()
+            ?.mapKeys { ToolId(it.key.value) }
+            .orEmpty()
 
     /** Resolves the model-visible function identity from the live registry. */
     fun providerToolName(id: String): String = resolveProviderToolName(registry, id)
@@ -117,13 +140,11 @@ class AgentToolConfigService(
      * @return true when the tool is not globally disabled
      * @see docs/usecases/uc_0000019_configure_agent_tools.md
      */
-    fun isToolGloballyEnabled(toolId: String): Boolean {
-        if (toolId == "terminal") return terminalConsent?.isEnabled() == true
-        return toolId !in BLOCKED_TOOL_IDS &&
-            toolId !in disabledToolIds() &&
-            (toolId !in PROCESS_INVENTORY_TOOL_IDS || preferenceStore?.getPreference(PROCESS_INVENTORY_INITIALIZED_KEY) == "true") &&
-            (toolId != SYSTEM_ENV_TOOL_ID || preferenceStore?.getPreference(SYSTEM_ENV_INITIALIZED_KEY) == "true")
-    }
+    fun isToolGloballyEnabled(toolId: String): Boolean = toolAvailability().isEnabled(toolId)
+
+    /** Starts a fresh, lazily read global access snapshot. */
+    internal fun toolAvailability(): ToolAvailabilitySnapshot =
+        ToolAvailabilitySnapshot(::disabledToolIds, preferenceStore, terminalConsent)
 
     /**
      * Returns the persisted tool configuration id for the given sub-agent.
@@ -231,11 +252,6 @@ class AgentToolConfigService(
         }
     }
 
-    private fun filterEnabledTools(tools: Collection<String>): List<String> = tools.filter(::isToolGloballyEnabled)
-
-    private fun filterSubAgentTools(tools: Collection<String>): List<String> =
-        filterEnabledTools(tools).filterNot { it in MAIN_AGENT_ONLY_TOOL_IDS }
-
     /**
      * Returns the human-readable description for a default config id.
      *
@@ -341,16 +357,12 @@ class AgentToolConfigService(
 
 private const val DISABLED_TOOLS_KEY = "tools.disabled.global"
 private const val SECURITY_TOOLS_INITIALIZED_KEY = "tools.security-management.defaults.v1"
-private const val PROCESS_INVENTORY_INITIALIZED_KEY = "tools.process-inventory.defaults.v1"
-private const val SYSTEM_ENV_INITIALIZED_KEY = "tools.system-env.defaults.v1"
 private const val LOG_DIAGNOSTICS_INITIALIZED_KEY = "tools.log-diagnostics.defaults.v1"
 private const val TOOL_HELP_ID = "tool:help"
-private const val SYSTEM_ENV_TOOL_ID = "system:env"
 private const val LOG_DIAGNOSTICS_TOOL_ID = "diagnostics:logs"
 private const val SERVER_TLS_TRUST_TOOL_ID = "security:truststore"
 private const val SERVER_TLS_KEY_TOOL_ID = "security:keystore"
 private val SERVER_TLS_TOOL_IDS = setOf(SERVER_TLS_TRUST_TOOL_ID, SERVER_TLS_KEY_TOOL_ID)
-private val PROCESS_INVENTORY_TOOL_IDS = setOf("system:processes", "system:client-processes")
 private val MAIN_AGENT_ONLY_TOOL_IDS =
     SERVER_TLS_TOOL_IDS +
         setOf(
@@ -362,15 +374,3 @@ private val MAIN_AGENT_ONLY_TOOL_IDS =
             "system:client-runtime",
             "system:client-processes",
         )
-
-private val BLOCKED_TOOL_IDS =
-    setOf(
-        "file:read",
-        "file:list",
-        "file:glob",
-        "file:grep",
-        "file:write",
-        "file:edit",
-        "pwd",
-        "javascript:execute",
-    )

@@ -47,6 +47,12 @@ class ToolRegistry(
             .map(::definition)
             .sortedBy { it.id.value }
 
+    /** Returns compact static descriptions without resolving runtime parameters or schemas. */
+    fun catalogSummaries(): Map<ToolId, String> = toolsById.mapValues { (_, tool) -> tool.definition.catalogSummary(72) }
+
+    /** Looks up only the descriptive text for an exact catalog identifier. */
+    fun catalogDescription(id: ToolId): String? = toolsById[id]?.definition?.catalogSummary(120)
+
     /** Returns the provider-visible definition including common runtime parameters. */
     fun definition(tool: VisualAgentTool): ToolDefinition = tool.definition.withRuntimeParameters()
 
@@ -308,3 +314,15 @@ class ToolRegistry(
             "${TimeUnit.NANOSECONDS.toSeconds(timeoutNanos)}s"
         }
 }
+
+private fun ToolDefinition.catalogSummary(limit: Int): String =
+    description
+        .lineSequence()
+        .firstOrNull { it.isNotBlank() }
+        .orEmpty()
+        .substringBefore("Input:")
+        .substringBefore("Actions:")
+        .substringBefore(". ")
+        .trim()
+        .take(limit)
+        .ifBlank { "No short description available." }

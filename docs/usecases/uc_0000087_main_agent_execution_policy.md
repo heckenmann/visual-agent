@@ -62,3 +62,9 @@ Optional persisted task contracts, capability routing, scoped execution and evid
 ## Request time
 
 The provider boundary captures the application's current local date, time, and UTC offset when it constructs a logical model request. The value is rendered as one system/developer instruction (for example `Current date and time: 2026-08-27T15:42:00+02:00`) and budgeted before transport. Internal tool rounds and provider recovery for the same request retain it; a new request captures a new value. The instruction is not stored in dialogue, and embeddings, discovery, and connectivity probes do not receive it.
+
+## Tool discovery
+
+Each main-agent request includes a compact reference inventory of all registered tool IDs. Each entry has a flag for direct access in the current request and its own list of eligible existing sub-agents; numeric references resolve to stable agent IDs in the inventory. A tool with no eligible sub-agents has an empty list. When tool help is available, the main agent can retrieve a short description by catalog ID. Otherwise the inventory includes bounded descriptions inline. Discovery never adds native callable schemas or changes invocation, consent, or per-task rules.
+
+An answer-finalization request that does not allow tools still sees the inventory, but no tools are marked eligible for direct calls. Agent list and detail results report worker eligibility from the registered tools, effective policy, and model support instead of presenting unregistered or unusable configured tools as available.
