@@ -31,7 +31,7 @@ internal class TodoContractActions(
                     todo.contract?.let { Json.encodeToString(it.mapToolNames(names::providerName)) } ?: "Legacy task: no explicit contract",
                 )
             else -> {
-                val offset = (input.string("offset")?.toIntOrNull() ?: 0).coerceAtLeast(0)
+                val offset = (input.string("offset")?.toIntOrNull() ?: todoToolInput.default("offset").toInt()).coerceAtLeast(0)
                 val records = todos.attempts(id, offset, 1).map { it.mapToolNames(names::providerName) }
                 success(
                     "todos",

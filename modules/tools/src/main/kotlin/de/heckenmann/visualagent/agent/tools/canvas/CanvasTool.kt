@@ -57,7 +57,7 @@ class CanvasTool(
                     "Saves snapshot as a conversation image attachment; " +
                     "do not invent a Markdown path or claim success if the action fails. " +
                     "Coordinates are canvas coordinates. Use get before making layout-sensitive changes.",
-            inputSchema = CANVAS_INPUT_SCHEMA,
+            inputSchema = canvasInput.schema,
         )
 
     override fun execute(
@@ -66,7 +66,7 @@ class CanvasTool(
     ): ToolResult {
         val input = parseObject(inputJson)
         return runCatching {
-            when (input.string("action") ?: "get") {
+            when (input.string("action") ?: canvasInput.default("action")) {
                 "get" -> snapshot()
                 "clear" -> success(CanvasToolConstants.TOOL_ID, canvas.clear())
                 "drawText" -> drawText(input)

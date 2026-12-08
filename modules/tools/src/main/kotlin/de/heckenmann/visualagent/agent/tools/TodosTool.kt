@@ -67,7 +67,7 @@ class TodosTool(
                     "Moves a todo to a new position (0 = first).\n" +
                     "- get-result: {\"action\":\"get-result\",\"id\":\"...\"}. " +
                     "Reads the stored result summary for a completed/cancelled todo.",
-            inputSchema = TODO_INPUT_SCHEMA,
+            inputSchema = todoToolInput.schema,
         )
 
     override fun execute(
@@ -75,7 +75,7 @@ class TodosTool(
         context: Map<String, Any>,
     ): ToolResult {
         val input = parseObject(inputJson)
-        val action = input.string("action") ?: "list"
+        val action = input.string("action") ?: todoToolInput.default("action")
         if (isSubAgentRequest(context) && action !in SUB_AGENT_READ_ONLY_ACTIONS) {
             return failure(
                 "todos",
