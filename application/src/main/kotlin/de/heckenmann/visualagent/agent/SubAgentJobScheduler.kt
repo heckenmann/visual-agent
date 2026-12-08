@@ -216,7 +216,7 @@ class SubAgentJobScheduler(
 
     private fun publishSnapshot() {
         val current = snapshot()
-        queueListeners.forEach { listener -> runCatching { listener(current) } }
+        queueListeners.forEach { listener -> runCatching { listener(current) }.fold(onSuccess = {}, onFailure = {}) }
     }
 
     private fun isExecutionAllowed(agentId: String?): Boolean = executionControl?.isExecutionAllowed(agentId) != false

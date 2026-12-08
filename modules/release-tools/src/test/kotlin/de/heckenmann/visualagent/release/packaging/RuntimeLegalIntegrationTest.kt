@@ -85,7 +85,7 @@ class RuntimeLegalIntegrationTest {
 
     @Test
     fun `rejects missing module inventory changed notices changed source and incomplete provenance`() {
-        listOf(
+        listOf<Pair<String, (RuntimeLegalFixture) -> Unit>>(
             "Missing MODULES runtime metadata" to
                 { f: RuntimeLegalFixture -> f.write("packaged-runtime/release", "JAVA_VERSION=\"27.0.1\"\n") },
             "Retained JDK notice changed" to
@@ -108,7 +108,7 @@ class RuntimeLegalIntegrationTest {
 
     @Test
     fun `rejects missing empty or injected required metadata and licenses`() {
-        listOf(
+        listOf<Pair<String, (RuntimeLegalFixture) -> Unit>>(
             "Missing or escaping source-JDK file" to { f: RuntimeLegalFixture -> Files.delete(f.jdk.resolve("legal/java.base/LICENSE")) },
             "Empty source-JDK legal/input file: legal/java.base/LICENSE" to
                 { f: RuntimeLegalFixture -> f.write("fixture-jdk/legal/java.base/LICENSE", "") },

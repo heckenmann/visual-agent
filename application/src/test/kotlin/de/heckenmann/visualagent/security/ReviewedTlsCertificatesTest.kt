@@ -244,7 +244,7 @@ class ReviewedTlsCertificatesTest {
                                 socket.soTimeout = 5_000
                                 socket.startHandshake()
                             }
-                        }
+                        }.fold(onSuccess = {}, onFailure = {})
                     }
                 }
             try {

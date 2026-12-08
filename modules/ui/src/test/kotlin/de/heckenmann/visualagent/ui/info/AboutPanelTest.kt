@@ -124,7 +124,7 @@ class AboutPanelTest {
         compose.waitForIdle()
 
         val rightmostTab = compose.onNodeWithText("Open-source licenses")
-        rightmostTab.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        rightmostTab.performSemanticsAction(SemanticsActions.RequestFocus) { it().let {} }
         rightmostTab.performKeyInput {
             keyDown(Key.Enter)
             keyUp(Key.Enter)

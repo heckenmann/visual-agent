@@ -133,7 +133,7 @@ class JvmHttpDiagnosticTransport(
                 .method(method, HttpRequest.BodyPublishers.noBody())
                 .build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofInputStream())
-        runCatching { response.body().close() }
+        runCatching { response.body().close() }.fold(onSuccess = {}, onFailure = {})
         return HttpDiagnosticResponse(
             status = response.statusCode(),
             contentType = response.headers().firstValue("content-type").orElse(null),

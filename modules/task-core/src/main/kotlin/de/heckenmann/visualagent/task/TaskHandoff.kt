@@ -126,8 +126,8 @@ data class TaskAttemptResult(
     fun encode(): String =
         resultJson.encodeToString(this).also { require(it.length <= 262_144) { "Attempt record exceeds the size limit" } }
 
-    private companion object {
-        val resultJson = Json { encodeDefaults = true }
+    companion object {
+        private val resultJson = Json { encodeDefaults = true }
     }
 }
 

@@ -219,7 +219,7 @@ class ConversationEscapeTest {
 
         // The trailing stop button is inside the field decorator but does not own the shortcut.
         val stop = compose.onNodeWithContentDescription("Cancel response")
-        stop.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        stop.performSemanticsAction(SemanticsActions.RequestFocus) { it().let {} }
         stop.assertIsFocused().performKeyInput { pressKey(Key.Escape) }
         assertFalse(activeToken.get().isCancelled)
 

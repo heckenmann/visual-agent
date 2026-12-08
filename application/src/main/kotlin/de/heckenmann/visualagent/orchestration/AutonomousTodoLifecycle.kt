@@ -30,7 +30,7 @@ internal fun persistTodoCompletion(
                 "Agent ${agent.name} (${agent.id}) completed todo $todoId.\n\n" +
                     "Result:\n${result.take(2000)}\n\nUse `todos` with `get-result` to read the full stored result.",
             success = true,
-            persistMessage = { persistMessage(it.copy(conversationRequestId = requestId)) },
+            persistMessage = { persistMessage(it.copy(conversationRequestId = requestId)).let {} },
             attempt = attempt,
             executionId = executionId,
             todoId = todoId,

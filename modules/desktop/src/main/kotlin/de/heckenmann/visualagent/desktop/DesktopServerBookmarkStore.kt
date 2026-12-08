@@ -175,7 +175,7 @@ class DesktopServerBookmarkStore(
     private fun restrictPermissions(file: Path) {
         runCatching {
             Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"))
-        }
+        }.fold(onSuccess = {}, onFailure = {})
     }
 }
 

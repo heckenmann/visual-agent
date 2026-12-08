@@ -127,7 +127,7 @@ internal class CodexAppServerTransport(
         incoming.close()
         responses.values.forEach { it.cancel() }
         responses.clear()
-        writer?.runCatching { close() }
+        writer?.runCatching { close() }?.fold(onSuccess = {}, onFailure = {})
         process?.let { child ->
             child.destroy()
             if (!child.waitFor(TERMINATION_GRACE_MILLIS, TimeUnit.MILLISECONDS) && child.isAlive) {

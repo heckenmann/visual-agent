@@ -152,7 +152,7 @@ class ConversationDraftScrollbarTest {
             .onNode(
                 SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult) and
                     SemanticsMatcher.keyIsDefined(SemanticsActions.InsertTextAtCursor),
-            ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results).let {} }
         return results.single().size.width
     }
 

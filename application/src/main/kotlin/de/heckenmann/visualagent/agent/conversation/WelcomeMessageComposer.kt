@@ -83,7 +83,7 @@ class WelcomeMessageComposer(
                 null
             }
         val welcome = generated?.takeIf { it.isNotBlank() } ?: fallbackWelcome(userInstruction)
-        persist(Message(role = "assistant", content = welcome))
+        persist(Message(role = "assistant", content = welcome)).let {}
         return if (generated.isNullOrBlank()) {
             WelcomeResult.Fallback(welcome, IllegalStateException("Provider chat request failed"))
         } else {
@@ -96,7 +96,7 @@ class WelcomeMessageComposer(
         userInstruction: String,
     ): String {
         val fallback = fallbackWelcome(userInstruction)
-        persist(Message(role = "assistant", content = fallback))
+        persist(Message(role = "assistant", content = fallback)).let {}
         return fallback
     }
 

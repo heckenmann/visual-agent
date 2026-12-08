@@ -198,7 +198,7 @@ class TodosTool(
         status: String,
     ): ToolResult {
         val id = input.requiredString("id")
-        todos.list().firstOrNull { it.id == id } ?: return failure("todos", "Todo not found")
+        if (todos.list().none { it.id == id }) return failure("todos", "Todo not found")
         val success = todos.setStatus(id, status)
         return if (success) {
             success("todos", "Set todo $id to $status")

@@ -185,7 +185,7 @@ class SubAgentExecutionControl(
                     globalPaused = previousGlobalPaused
                     pausedAgentIds.clear()
                     pausedAgentIds += previousPausedAgentIds
-                    runCatching { persistState(previousGlobalPaused, previousPausedAgentIds) }
+                    runCatching { persistState(previousGlobalPaused, previousPausedAgentIds) }.fold(onSuccess = {}, onFailure = {})
                     throw error
                 }
                 val previousSignal = stateChanged

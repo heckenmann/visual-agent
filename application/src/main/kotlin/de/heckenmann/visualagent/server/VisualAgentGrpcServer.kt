@@ -84,7 +84,7 @@ class VisualAgentGrpcServer(
     override fun close() {
         listOfNotNull(remoteServer, inProcessServer).forEach { server ->
             server.shutdown()
-            runCatching { server.awaitTermination(2, TimeUnit.SECONDS) }
+            runCatching { server.awaitTermination(2, TimeUnit.SECONDS) }.fold(onSuccess = {}, onFailure = {})
         }
         remoteServer = null
         inProcessServer = null

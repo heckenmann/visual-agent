@@ -55,7 +55,7 @@ class ServerTerminalConsentTest {
 
         verifyOrder {
             affected.cancel()
-            save()
+            save().let {}
         }
         verify(exactly = 0) { otherGrant.cancel() }
         verify(exactly = 0) { workspace.cancel() }
