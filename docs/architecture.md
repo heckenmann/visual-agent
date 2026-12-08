@@ -233,9 +233,10 @@ without request-content or identity labels.
 Request budgeting prioritizes the complete latest user message, then completed assistant
 answers from newest to oldest through the tenth answer, retaining each answer with its
 initiating user message. The minimal `tool_help` callback and one-line JSON example are
-reserved for tooling-capable requests. Full tool schemas use only the budget remaining
-after this dialogue history; when those schemas do not fit, `tool_help` lists, documents,
-and delegates to only the tools enabled for that request. History or tool-schema reduction
+reserved when the helper is enabled on a tooling-capable request. Full tool schemas use
+only the budget remaining after this dialogue history. If those schemas do not fit, the
+enabled `tool_help` lists, documents, and invokes only tools callable for that request.
+History or tool-schema reduction
 is reported to the conversation UI as a request-scoped warning.
 
 Only static application policy is sent with the `system` role. Runtime state, durable
@@ -399,9 +400,37 @@ the authoritative source.
 Tools retain canonical Internal Tool IDs for configuration, UI, persistence,
 and audit events, while `ToolRegistry` maps each ID deterministically to one
 lowercase snake-case Provider Function Name. Model-facing prompts, provider
-schemas, strict guards, and callback dispatch use Provider Function Names
-exclusively; internal IDs and internal action names never appear in model
-instructions. The full inventory lives in `AGENTS.md`; the runtime split is:
+schemas, strict guards, and callback dispatch use Provider Function Names for invocation.
+The read-only Main Agent inventory may show Internal Tool IDs as reference labels;
+those IDs cannot be used as function names or grant access.
+
+### Tool definition and input schema
+
+- Implement a focused, registered `VisualAgentTool` with a stable Tool ID and one
+  provider-neutral `ToolDefinition`. Derive the function name from the ID and do not
+  maintain a separate name or action list in the UI.
+- Keep the model-facing description to the purpose and the constraints needed before
+  calling, including material data transfers or destructive effects. Put types and
+  defaults in the schema. Put examples, prerequisites and recovery guidance in the
+  shared on-demand reference rendered by Tool Help and the built-in manual.
+- Use a top-level JSON Schema object with explicit `properties`. Multi-action tools
+  declare supported operations in an `action` enum. Use `required` for fields mandatory
+  on every call. Document action-specific requirements and alternatives on their
+  properties and enforce them in the handler. Describe defaults, optional and nullable
+  values precisely; do not silently make accepted inputs invalid. Model nested inputs
+  explicitly where supported and retain open maps where the contract needs them.
+- The registry adds common `timeoutSeconds` and `async` fields. Avoid root unions and
+  blanket strict transformations. Before adding provider-specific constraints, verify
+  serialized definitions, native calls and helper-only calls through the relevant
+  adapters. Include denied targets and omitted optional fields in compatibility tests.
+- Keep registration, permissions and runtime readiness distinct. A tool without a
+  backend can remain visible with a short unavailable reason, but has no callable
+  schema and cannot be selected as an eligible delegate. Discovery never replaces
+  dispatch authorization, consent, sandboxing or input validation. Return structured,
+  sanitized results through the registry.
+
+See [UC-0000118](usecases/uc_0000118_tool_help_and_context_budget.md) for the discovery
+and fallback flow. The full inventory lives in `AGENTS.md`; the runtime split is:
 
 Agent inventory tools return Provider Function Names. `agent_update` validates
 those names against the registry and stores the corresponding Internal Tool IDs;

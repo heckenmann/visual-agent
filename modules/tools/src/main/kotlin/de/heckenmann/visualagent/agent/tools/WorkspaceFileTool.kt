@@ -33,8 +33,12 @@ class WorkspaceFileTool(
         ToolDefinition(
             id = ToolId(TOOL_ID),
             name = ToolId(TOOL_ID).toFunctionName(),
-            description = workspaceFileToolDescription(),
-            inputSchema = STRING_SCHEMA,
+            description =
+                "Manage workspace and granted files through Visual Agent. Discover roots with listRoots; do not invent paths. " +
+                    "This tool checks access; do not use terminal permission checks. Use skills for skill documents. " +
+                    "analyzeFile sends content to the selected model.",
+            help = workspaceFileToolHelp(),
+            inputSchema = WORKSPACE_FILE_INPUT_SCHEMA,
         )
 
     override fun executeReactive(

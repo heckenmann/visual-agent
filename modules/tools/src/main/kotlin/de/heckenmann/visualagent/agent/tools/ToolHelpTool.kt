@@ -32,14 +32,7 @@ class ToolHelpTool(
             "list" ->
                 success(
                     TOOL_ID,
-                    if (availableTools.isEmpty()) {
-                        "No tools are enabled for this agent."
-                    } else {
-                        "Available tools:\n" +
-                            availableTools.joinToString("\n") { tool -> "- ${tool.name}: ${tool.description.lineSequence().first()}" } +
-                            "\nTo inspect a tool, call tool_help with {\"action\":\"show\",\"name\":\"<function_name>\"}. " +
-                            "To invoke one, call tool_help with {\"action\":\"call\",\"name\":\"<function_name>\",\"arguments\":{}}."
-                    },
+                    listTools(context, availableTools),
                 )
             "show" -> show(input.string("name"), availableTools)
             "call" -> invoke(input, context, availableTools)
@@ -59,6 +52,27 @@ class ToolHelpTool(
         return success(TOOL_ID, "$name: $summary")
     }
 
+    private fun listTools(
+        context: Map<String, Any>,
+        available: List<ToolDefinition>,
+    ): String =
+        buildString {
+            if (available.isEmpty()) {
+                append("No tools are available to call for this agent.")
+            } else {
+                appendLine("Available tools:")
+                append(available.joinToString("\n") { "- ${it.name}: ${it.description.lineSequence().first()}" })
+                append("\nTo inspect a tool, call tool_help with {\"action\":\"show\",\"name\":\"<function_name>\"}. ")
+                append("To invoke one, call tool_help with {\"action\":\"call\",\"name\":\"<function_name>\",\"arguments\":{}}.")
+            }
+            val allowedIds = context.enabledToolIds()
+            val unavailable = registry().toolDefinitions().filter { it.id in allowedIds && it.unavailableReason != null }
+            if (unavailable.isNotEmpty()) {
+                append("\nUnavailable in this runtime:\n")
+                append(unavailable.joinToString("\n") { "- ${it.name}: ${it.unavailableReason}" })
+            }
+        }
+
     private fun show(
         name: String?,
         availableTools: List<ToolDefinition>,
@@ -68,7 +82,7 @@ class ToolHelpTool(
                 ?: return failure(TOOL_ID, "Tool not available to this agent: ${name.orEmpty()}")
         return success(
             TOOL_ID,
-            "${tool.name}: ${tool.description}\nInput schema:\n${tool.inputSchema}",
+            "${tool.name}: ${tool.referenceDescription()}\nInput schema:\n${tool.inputSchema}",
         )
     }
 

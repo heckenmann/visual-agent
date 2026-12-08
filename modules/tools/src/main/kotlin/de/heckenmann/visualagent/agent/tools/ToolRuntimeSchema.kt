@@ -10,6 +10,13 @@ import kotlinx.serialization.json.put
 /** Adds the registry-owned runtime fields to one provider-visible tool definition. */
 public fun ToolDefinition.withRuntimeParameters(): ToolDefinition = copy(inputSchema = inputSchema.withRuntimeParameters())
 
+/** Adds runtime metadata without representing unimplemented tools as callable. */
+internal fun ToolDefinition.forDiscovery(): ToolDefinition =
+    unavailableReason?.let { copy(description = "Unavailable: $it") } ?: withRuntimeParameters()
+
+/** Shared source for both on-demand explanations. */
+internal fun ToolDefinition.referenceDescription(): String = help ?: description
+
 /** Adds the registry-owned runtime fields to a JSON object schema. */
 public fun String.withRuntimeParameters(): String {
     val schema = runCatching { json.parseToJsonElement(this).jsonObject }.getOrElse { return this }

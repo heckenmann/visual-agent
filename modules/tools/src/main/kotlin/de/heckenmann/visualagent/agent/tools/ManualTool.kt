@@ -82,7 +82,7 @@ class ManualTool(
             val toolDefinitions =
                 allTools
                     .filter { it.definition.id.value in enabledIds }
-                    .map { it.definition.withRuntimeParameters() }
+                    .map { it.definition.forDiscovery() }
                     .sortedBy { it.name }
             put(
                 "index",
@@ -95,7 +95,7 @@ class ManualTool(
                 - `{"action":"show","topic":"todos"}`
                 
                 ## Available Topics
-                ${toolDefinitions.joinToString("\n") { "- ${it.name}" }}
+                ${toolDefinitions.joinToString("\n") { "- ${it.name}${if (it.unavailableReason != null) " (unavailable)" else ""}" }}
                 - markdown
                 """.trimIndent(),
             )
@@ -112,13 +112,20 @@ class ManualTool(
         }
 
     private fun toolReference(tool: ToolDefinition): String =
+        if (tool.unavailableReason != null) {
+            "# ${tool.name}\n\n${tool.description}"
+        } else {
+            callableToolReference(tool)
+        }
+
+    private fun callableToolReference(tool: ToolDefinition): String =
         """
         # ${tool.name}
         
         - **Function name:** `${tool.name}`
         
         ## Description
-        ${tool.description}
+        ${tool.referenceDescription()}
         
         ## Input Schema (JSON)
         ```json

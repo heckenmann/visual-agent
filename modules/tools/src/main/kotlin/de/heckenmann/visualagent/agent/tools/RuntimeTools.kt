@@ -154,11 +154,9 @@ class BrowserTool : VisualAgentTool {
         ToolDefinition(
             id = ToolId("browser"),
             name = ToolId("browser").toFunctionName(),
-            description =
-                "Browser automation interface. " +
-                    "Currently not available — no browser backend is configured. " +
-                    "Input: {}.",
+            description = "Browser automation.",
             inputSchema = STRING_SCHEMA,
+            unavailableReason = "No browser backend is configured.",
         )
 
     override fun execute(
@@ -178,11 +176,9 @@ class SearchTool : VisualAgentTool {
         ToolDefinition(
             id = ToolId("search"),
             name = ToolId("search").toFunctionName(),
-            description =
-                "Search interface. " +
-                    "Currently not available — no search backend is configured. " +
-                    "Input: {}.",
+            description = "Web search.",
             inputSchema = STRING_SCHEMA,
+            unavailableReason = "No search backend is configured.",
         )
 
     override fun execute(

@@ -1,7 +1,7 @@
 package de.heckenmann.visualagent.agent.tools
 
-/** Returns the tool description for workspace:file with all actions and their parameters. */
-internal fun workspaceFileToolDescription(): String =
+/** Returns the on-demand workspace:file reference with actions, examples, and side effects. */
+internal fun workspaceFileToolHelp(): String =
     "Manage workspace files through the Visual Agent server. This tool remains available even when " +
         "the model runtime's native filesystem sandbox is read-only. For managed workspace files, do not run " +
         "native or terminal permission preflight checks such as `test -w`, and do not abort because they report " +

@@ -33,6 +33,10 @@ data class ToolDefinition(
     val inputSchema: String,
     /** Conservative scheduling policy for independent bulk calls. */
     val batchSafety: ToolBatchSafety = ToolBatchSafety.SEQUENTIAL_ONLY,
+    /** A runtime limitation, independent of user and agent permissions. */
+    val unavailableReason: String? = null,
+    /** Optional reference text, rendered on demand rather than sent with function schemas. */
+    val help: String? = null,
 )
 
 /**

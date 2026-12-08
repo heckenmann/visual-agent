@@ -2,31 +2,32 @@
 
 ## Goal
 
-Return explicit unavailable responses for browser and web search tools until their backends are implemented.
+Show why browser and web search are unavailable until their backends are implemented.
 
 ## Primary Actor
 
-Enabled agent.
+Main Agent inspecting tool availability.
 
 ## Preconditions
 
-- Browser or search tool is enabled.
+- Browser or search is registered as a placeholder.
 - No concrete backend is integrated.
 
 ## Main Flow
 
-1. The model calls browser or search.
-2. The placeholder tool receives the request.
-3. The tool returns a structured unavailable response.
+1. The catalog retains browser and search and marks their runtime readiness.
+2. The Main Agent can use Tool Help's metadata-only `describe` action if Tool Help is enabled.
+   The placeholders have no callable schema and are not eligible for delegation.
+3. If code invokes a placeholder directly, it still returns a structured unavailable response.
 
 ## Result
 
-The model receives a clear failure instead of assuming the action succeeded.
+The model can choose another strategy without trying a function that has no backend.
 
 ## Tool Calls
 
-- `browser`: returns a structured unavailable result.
-- `search`: returns a structured unavailable result.
+- `tool_help` with `{"action":"describe","name":"browser"}` or `name="search"` reports the reason.
+- Neither `browser` nor `search` is exposed as a callable function until a backend is ready.
 
 ## Code Entry Points
 
@@ -36,4 +37,5 @@ The model receives a clear failure instead of assuming the action succeeded.
 ## Acceptance Criteria
 
 - Placeholder tools do not perform hidden network/browser work.
+- Runtime readiness is separate from permissions; an enabled placeholder is still not callable.
 - Failure text is explicit enough for the model to choose another strategy.

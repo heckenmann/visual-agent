@@ -3,15 +3,40 @@ package de.heckenmann.visualagent.agent.tools
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
+import de.heckenmann.visualagent.agent.tools.canvas.CanvasTool
+import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import de.heckenmann.visualagent.agent.ToolId as ProviderToolId
 
 /** Verifies provider callback execution through the registry's function-name contract. */
 class SpringAiToolCallbacksAdapterTest {
+    @Test
+    fun `native definitions carry typed inputs but omit help and missing backends`() {
+        val tools = listOf(TodosTool(mockk()), CanvasTool(mockk()), WorkspaceFileTool(mockk()), BrowserTool(), SearchTool())
+        val registry = ToolRegistry(tools, ToolEventBus())
+        val enabled = tools.map { ProviderToolId(it.definition.id.value) }.toSet()
+        val callbacks = SpringAiToolCallbacksAdapter(registry).functionCallbacks(enabled).map { it.toolDefinition }
+
+        assertEquals(setOf("todos", "canvas", "workspace_file"), callbacks.map { it.name() }.toSet())
+        for (callback in callbacks) {
+            val original = registry.toolDefinitions().single { it.name == callback.name() }
+            assertEquals(original.description, callback.description())
+            assertTrue(original.help.orEmpty().length > callback.description().length)
+            val properties =
+                Json
+                    .parseToJsonElement(callback.inputSchema())
+                    .jsonObject
+                    .getValue("properties")
+                    .jsonObject
+            assertTrue(properties.keys.containsAll(setOf("action", "async", "timeoutSeconds")))
+        }
+    }
+
     @Test
     fun `does not inject globally disabled tool help into provider callbacks`() {
         val regularTool =
