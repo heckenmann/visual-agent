@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -22,8 +26,7 @@ class SystemThreadsTool(
                 "Inspect platform threads in the Visual Agent server JVM; virtual threads are not included. " +
                     "Thread dumps include names, states, lock owners, and bounded stack frames only. " +
                     "Input: {\"action\":\"summary|deadlocks|dump\",\"state\":\"RUNNABLE\",\"maxThreads\":50,\"maxFrames\":12}.",
-            inputSchema =
-                """{"type":"object","properties":{"action":{"type":"string","enum":["summary","deadlocks","dump"]},"state":{"type":"string","enum":["NEW","RUNNABLE","BLOCKED","WAITING","TIMED_WAITING","TERMINATED"]},"maxThreads":{"type":"integer","minimum":1,"maximum":100},"maxFrames":{"type":"integer","minimum":1,"maximum":32}},"additionalProperties":false}""",
+            input = systemThreadsToolInput,
         )
 
     override fun execute(
@@ -154,3 +157,19 @@ private fun ThreadDiagnosticsResult.toJson() =
             }
         }
     }
+
+private val systemThreadsToolInput = AnnotatedToolInput(SystemThreadsToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class SystemThreadsToolInput(
+    @ToolInputField(choices = ["summary", "deadlocks", "dump"])
+    val action: String?,
+    @ToolInputField(choices = ["NEW", "RUNNABLE", "BLOCKED", "WAITING", "TIMED_WAITING", "TERMINATED"])
+    val state: String?,
+    @ToolInputField(minimum = "1", maximum = "100")
+    val maxThreads: Int?,
+    @ToolInputField(minimum = "1", maximum = "32")
+    val maxFrames: Int?,
+)

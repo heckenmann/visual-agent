@@ -1,8 +1,12 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ConversationHistoryPort
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonObject
 
@@ -25,7 +29,7 @@ class HistoryTool(
                     "Searches conversation history by keyword. limit (1-100).\n" +
                     "Use search when you need information from earlier in the conversation " +
                     "that is not in your current context.",
-            inputSchema = STRING_SCHEMA,
+            input = historyToolInput,
         )
 
     override fun execute(
@@ -34,7 +38,7 @@ class HistoryTool(
     ): ToolResult {
         val input = parseObject(inputJson)
         val sessionId = context["sessionId"]?.toString().orEmpty().ifBlank { "main" }
-        return when (input.string("action") ?: "load") {
+        return when (input.string("action") ?: historyToolInput.default("action")) {
             "load" -> loadPage(sessionId, input)
             "search" -> search(sessionId, input)
             else -> failure("history", "Unsupported history action")
@@ -45,8 +49,8 @@ class HistoryTool(
         sessionId: String,
         input: JsonObject,
     ): ToolResult {
-        val limit = (input.int("limit") ?: 20).coerceIn(1, 100)
-        val offset = (input.int("offset") ?: 0).coerceAtLeast(0)
+        val limit = (input.int("limit") ?: historyToolInput.default("limit").toInt()).coerceIn(1, 100)
+        val offset = (input.int("offset") ?: historyToolInput.default("offset").toInt()).coerceAtLeast(0)
         val rows = conversationHistory.loadPage(sessionId, limit, offset)
         if (rows.isEmpty()) return success("history", "No messages found for load request.")
         val content =
@@ -61,7 +65,7 @@ class HistoryTool(
         input: JsonObject,
     ): ToolResult {
         val query = input.requiredString("query")
-        val limit = (input.int("limit") ?: 20).coerceIn(1, 100)
+        val limit = (input.int("limit") ?: historyToolInput.default("limit").toInt()).coerceIn(1, 100)
         val rows = conversationHistory.search(sessionId, query, limit)
         if (rows.isEmpty()) return success("history", "No messages matched query '$query'.")
         val content =
@@ -71,3 +75,19 @@ class HistoryTool(
         return success("history", content)
     }
 }
+
+private val historyToolInput = AnnotatedToolInput(HistoryToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class HistoryToolInput(
+    @ToolInputField(choices = ["load", "search"], defaultValue = "load")
+    val action: String?,
+    @ToolInputField(description = "Search text, required for search.")
+    val query: String?,
+    @ToolInputField(description = "Offset for load.", minimum = "0", defaultValue = "0")
+    val offset: Int?,
+    @ToolInputField(minimum = "1", maximum = "100", defaultValue = "20")
+    val limit: Int?,
+)

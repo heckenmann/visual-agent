@@ -23,7 +23,7 @@ class NetworkInterfacesTool(
             description =
                 "List server-side network interface state, flags, MTU, and assigned IP addresses. " +
                     "Hardware addresses and unrelated host data are omitted. Input: {}.",
-            inputSchema = STRING_SCHEMA,
+            input = emptyOpenToolInput,
         )
 
     override fun execute(

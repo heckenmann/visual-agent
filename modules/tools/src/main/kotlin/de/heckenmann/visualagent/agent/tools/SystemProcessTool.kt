@@ -18,7 +18,7 @@ class SystemProcessTool(
             description =
                 "Report PID, start time, CPU time/load, JVM uptime, and JVM memory for the current Visual Agent server process. " +
                     "Does not inspect other processes, command lines, or environment values. Input: {}.",
-            inputSchema = EMPTY_OBJECT_SCHEMA,
+            input = emptyClosedToolInput,
         )
 
     override fun execute(
@@ -35,7 +35,6 @@ class SystemProcessTool(
 
     private companion object {
         val TOOL_ID = ToolId("system:process")
-        const val EMPTY_OBJECT_SCHEMA = """{"type":"object","properties":{},"additionalProperties":false}"""
     }
 }
 

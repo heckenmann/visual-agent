@@ -413,12 +413,13 @@ those IDs cannot be used as function names or grant access.
   calling, including material data transfers or destructive effects. Put types and
   defaults in the schema. Put examples, prerequisites and recovery guidance in the
   shared on-demand reference rendered by Tool Help and the built-in manual.
-- Generate input schemas for new or migrated tools through the shared, provider-neutral
-  `AnnotatedToolInput` API. Mark model-facing input objects with `@ToolInputContract`
-  and declare parameters, allowed values, descriptions, defaults and required/null
-  behavior with `@ToolInputField`. Extend this shared contract when new metadata is
-  needed. Do not add a per-tool schema generator, parallel JSON schema, or duplicate
-  choice list. Keep runtime validation and authorization in the handler.
+- All built-in tools define their model-facing inputs through the shared, provider-neutral
+  `AnnotatedToolInput` API and the typed `ToolDefinition` constructor. Mark input objects
+  with `@ToolInputContract`; declare model-facing fields using `@ToolInputField`. The same
+  generator covers argument-free tools, nested inputs, bounds, defaults and required
+  alternatives. Extend the shared contract when new metadata is needed. Do not write
+  parallel schema JSON or per-tool generators. Runtime validation and authorization
+  remain in the handler.
 - Generate a top-level JSON Schema object with explicit `properties`. Multi-action tools
   declare supported operations in an `action` enum. Use `required` for fields mandatory
   on every call. Document action-specific requirements and alternatives on their

@@ -31,7 +31,7 @@ class AgentCreateTool(
                     "templateName selects the tool set: researcher (read/search), coder (write/terminal), analyst (analysis). " +
                     "Supports enabledCapabilities and capabilityModels (provider::model) for specialized models. " +
                     "Returns the new agent ID and its assigned tools.",
-            inputSchema = STRING_SCHEMA,
+            input = agentCreateToolInput,
         )
 
     override fun execute(
@@ -41,7 +41,7 @@ class AgentCreateTool(
         val input = parseObject(inputJson)
         val name = input.requiredString("name")
         val role = input.requiredString("role")
-        val templateName = input.string("templateName")?.takeIf(String::isNotBlank) ?: "researcher"
+        val templateName = input.string("templateName")?.takeIf(String::isNotBlank) ?: agentCreateToolInput.default("templateName")
         val requestedCapabilityConfig =
             if ("enabledCapabilities" in input || "capabilityModels" in input) {
                 runCatching {
@@ -89,7 +89,7 @@ class AgentUpdateTool(
                     "enabledCapabilities, and capabilityModels (provider::model) (optional). " +
                     "For tools, use provider function names from an available agent inventory. " +
                     "Unknown function names are rejected. Only provided fields are updated.",
-            inputSchema = STRING_SCHEMA,
+            input = agentUpdateToolInput,
         )
 
     override fun execute(
@@ -182,7 +182,7 @@ class AgentDeleteTool(
                 "Delete a sub-agent. " +
                     "Input: {\"id\":\"123\"}. " +
                     "Permanently removes the agent. Any todos assigned to this agent will need reassignment.",
-            inputSchema = STRING_SCHEMA,
+            input = agentIdToolInput,
         )
 
     override fun execute(
@@ -213,7 +213,7 @@ class AgentLogTool(
                 "Read the persisted work log for a sub-agent. " +
                     "Input: {\"id\":\"123\"}. " +
                     "Returns up to 50 recent log entries with timestamps.",
-            inputSchema = STRING_SCHEMA,
+            input = agentIdToolInput,
         )
 
     override fun execute(
@@ -246,7 +246,7 @@ class AgentShowTool(
                 "Show full details for one sub-agent including tools, model, status, current task, and recent log. " +
                     "Input: {\"id\":\"123\"}. " +
                     "Use this to inspect an agent's capabilities before assigning work.",
-            inputSchema = STRING_SCHEMA,
+            input = agentIdToolInput,
         )
 
     override fun execute(

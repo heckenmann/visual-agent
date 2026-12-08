@@ -67,7 +67,7 @@ class TodosTool(
                     "Moves a todo to a new position (0 = first).\n" +
                     "- get-result: {\"action\":\"get-result\",\"id\":\"...\"}. " +
                     "Reads the stored result summary for a completed/cancelled todo.",
-            inputSchema = todoToolInput.schema,
+            input = todoToolInput,
         )
 
     override fun execute(

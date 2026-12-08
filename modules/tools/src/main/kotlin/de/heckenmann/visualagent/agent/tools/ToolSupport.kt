@@ -68,9 +68,6 @@ private fun redactUriSecrets(value: String): String =
         "${it.groupValues[1]}[redacted]"
     }
 
-/** Default permissive JSON schema used by tools without a richer schema. */
-public const val STRING_SCHEMA = """{"type":"object","additionalProperties":true}"""
-
 /** Minimum model-selectable duration for one tool call. */
 public const val MIN_TOOL_TIMEOUT_SECONDS = 1
 
@@ -204,7 +201,3 @@ public fun failure(
     toolId: String,
     error: String,
 ): ToolResult = ToolResult(toolId, false, "", error)
-
-/** Builds a required single-string JSON schema. */
-public fun requiredStringSchema(name: String): String =
-    """{"type":"object","properties":{"$name":{"type":"string"}},"required":["$name"]}"""

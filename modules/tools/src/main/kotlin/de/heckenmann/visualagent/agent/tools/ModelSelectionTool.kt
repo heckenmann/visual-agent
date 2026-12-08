@@ -1,10 +1,14 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.MODEL_SELECTION_TOOL_ID
 import de.heckenmann.visualagent.agent.tools.api.ModelSelectionPort
 import de.heckenmann.visualagent.agent.tools.api.ModelSelectionRequest
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -33,20 +37,7 @@ class ModelSelectionTool(
                     "set requires modelId and optionally providerId. Main-agent changes update Conversation settings; " +
                     "sub-agent changes affect only the caller and require an explicit tool grant. " +
                     "Changes apply to the next agent request, not the current in-flight provider request.",
-            inputSchema =
-                """
-                {
-                    "type":"object",
-                    "properties":{
-                        "action":{"type":"string","enum":["get","listProviders","listModels","refreshModels","set"]},
-                        "providerId":{"type":"string","minLength":1},
-                        "modelId":{"type":"string","minLength":1},
-                        "offset":{"type":"integer","minimum":0,"maximum":100000},
-                        "limit":{"type":"integer","minimum":1,"maximum":50}
-                    },
-                    "required":["action"],"additionalProperties":false
-                }
-                """.trimIndent(),
+            input = modelSelectionToolInput,
         )
 
     override fun execute(
@@ -79,3 +70,21 @@ class ModelSelectionTool(
                 )
             }
 }
+
+private val modelSelectionToolInput = AnnotatedToolInput(ModelSelectionToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class ModelSelectionToolInput(
+    @ToolInputField(required = true, choices = ["get", "listProviders", "listModels", "refreshModels", "set"])
+    val action: String,
+    @ToolInputField(minLength = 1)
+    val providerId: String?,
+    @ToolInputField(minLength = 1)
+    val modelId: String?,
+    @ToolInputField(minimum = "0", maximum = "100000")
+    val offset: Int?,
+    @ToolInputField(minimum = "1", maximum = "50")
+    val limit: Int?,
+)

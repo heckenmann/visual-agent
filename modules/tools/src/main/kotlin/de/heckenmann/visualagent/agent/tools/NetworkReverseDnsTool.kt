@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -20,8 +24,7 @@ class NetworkReverseDnsTool(
             description =
                 "Perform a reverse DNS PTR lookup for one numeric IPv4 or IPv6 address from the Visual Agent server. " +
                     "Optionally select a DNS server IP and port. Input: {\"address\":\"192.0.2.53\",\"dnsServer\":\"192.0.2.1\"}.",
-            inputSchema =
-                """{"type":"object","properties":{"address":{"type":"string"},"dnsServer":{"type":"string"},"dnsPort":{"type":"integer","minimum":1,"maximum":65535}},"required":["address"],"additionalProperties":false}""",
+            input = networkReverseDnsToolInput,
         )
 
     override fun execute(
@@ -67,3 +70,17 @@ class NetworkReverseDnsTool(
         const val MAX_NAMES = 32
     }
 }
+
+private val networkReverseDnsToolInput = AnnotatedToolInput(NetworkReverseDnsToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class NetworkReverseDnsToolInput(
+    @ToolInputField(required = true)
+    val address: String,
+    @ToolInputField
+    val dnsServer: String?,
+    @ToolInputField(minimum = "1", maximum = "65535")
+    val dnsPort: Int?,
+)

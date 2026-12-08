@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import de.heckenmann.visualagent.agent.tools.api.UpdateAssetInfo
 import de.heckenmann.visualagent.agent.tools.api.UpdateCheckPort
@@ -25,7 +29,7 @@ class UpdateCheckTool(
                     "The default channel is stable; set includePrerelease=true only when preview releases are wanted. " +
                     "This tool detects updates only and never downloads or installs them. " +
                     "Input: {\"includePrerelease\":false,\"packageType\":\"optional-package-id\"}.",
-            inputSchema = UPDATE_CHECK_SCHEMA,
+            input = updateCheckToolInput,
         )
 
     override fun execute(
@@ -48,8 +52,6 @@ class UpdateCheckTool(
 
     private companion object {
         const val TOOL_ID = "update:check"
-        const val UPDATE_CHECK_SCHEMA =
-            """{"type":"object","properties":{"includePrerelease":{"type":"boolean"},"packageType":{"type":"string"}},"additionalProperties":false}"""
     }
 }
 
@@ -77,3 +79,15 @@ private fun UpdateAssetInfo.toJson() =
         put("sizeBytes", sizeBytes)
         digest?.let { put("sha256", it) }
     }
+
+private val updateCheckToolInput = AnnotatedToolInput(UpdateCheckToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class UpdateCheckToolInput(
+    @ToolInputField
+    val includePrerelease: Boolean?,
+    @ToolInputField
+    val packageType: String?,
+)

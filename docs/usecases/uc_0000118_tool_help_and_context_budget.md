@@ -62,7 +62,9 @@ unavailable through both native callbacks and the help dispatcher.
 
 ## Acceptance Criteria
 
-- For tools migrated to the [shared annotated input contract](../architecture.md#tool-definition-and-input-schema), Tool Help and native callbacks use the same generated input schema. The rendering path does not introduce a separate tool-specific contract.
+- For built-in tools, Tool Help and native callbacks expose the same schema generated
+  from the [shared annotated input contract](../architecture.md#tool-definition-and-input-schema).
+  The rendering path does not introduce a separate tool-specific contract.
 
 - The full latest user request is never silently truncated or displaced by tool schemas.
 - Up to ten recent final assistant answers are prioritized after the complete latest user

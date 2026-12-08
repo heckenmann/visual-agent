@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
@@ -23,8 +27,7 @@ class TerminalTool(
             description =
                 "Run a non-interactive shell command on the application server. " +
                     "Returns combined stdout and stderr and the exit status.",
-            inputSchema =
-                """{"type":"object","properties":{"target":{"type":"string","enum":["server"]},"command":{"type":"string"},"grantId":{"type":"string"},"workingDirectory":{"type":"string"}},"required":["target","command"],"additionalProperties":false}""",
+            input = terminalToolInput,
         )
 
     override fun execute(
@@ -155,7 +158,7 @@ class BrowserTool : VisualAgentTool {
             id = ToolId("browser"),
             name = ToolId("browser").toFunctionName(),
             description = "Browser automation.",
-            inputSchema = STRING_SCHEMA,
+            input = emptyOpenToolInput,
             unavailableReason = "No browser backend is configured.",
         )
 
@@ -177,7 +180,7 @@ class SearchTool : VisualAgentTool {
             id = ToolId("search"),
             name = ToolId("search").toFunctionName(),
             description = "Web search.",
-            inputSchema = STRING_SCHEMA,
+            input = emptyOpenToolInput,
             unavailableReason = "No search backend is configured.",
         )
 
@@ -202,7 +205,7 @@ class SleepTool : LiveVisualAgentTool {
                 "Wait for a specified duration. " +
                     "Input: {\"seconds\":2}. " +
                     "seconds range: 0-300. Use for waiting between operations or polling.",
-            inputSchema = STRING_SCHEMA,
+            input = sleepToolInput,
         )
 
     override fun execute(
@@ -210,7 +213,7 @@ class SleepTool : LiveVisualAgentTool {
         context: Map<String, Any>,
     ): ToolResult {
         val input = parseObject(inputJson)
-        val seconds = (input.int("seconds") ?: 1).coerceIn(0, 300)
+        val seconds = (input.int("seconds") ?: sleepToolInput.default("seconds").toInt()).coerceIn(0, 300)
         runCatching { TimeUnit.SECONDS.sleep(seconds.toLong()) }
             .onFailure { error -> return failure("sleep", error.message ?: "Interrupted") }
         return success("sleep", "slept ${seconds}s")
@@ -222,7 +225,7 @@ class SleepTool : LiveVisualAgentTool {
         reporter: ToolLiveReporter,
     ): reactor.core.publisher.Mono<ToolResult> =
         reactor.core.publisher.Mono.defer {
-            val seconds = (parseObject(inputJson).int("seconds") ?: 1).coerceIn(0, 300)
+            val seconds = (parseObject(inputJson).int("seconds") ?: sleepToolInput.default("seconds").toInt()).coerceIn(0, 300)
             reporter.report(
                 de.heckenmann.visualagent.model.ToolLiveState(
                     executionId = "",
@@ -240,3 +243,29 @@ class SleepTool : LiveVisualAgentTool {
                 .map { success("sleep", "slept ${seconds}s") }
         }
 }
+
+private val terminalToolInput = AnnotatedToolInput(TerminalToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class TerminalToolInput(
+    @ToolInputField(required = true, choices = ["server"])
+    val target: String,
+    @ToolInputField(required = true)
+    val command: String,
+    @ToolInputField
+    val grantId: String?,
+    @ToolInputField
+    val workingDirectory: String?,
+)
+
+private val sleepToolInput = AnnotatedToolInput(SleepToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class SleepToolInput(
+    @ToolInputField(minimum = "0", maximum = "300", defaultValue = "1")
+    val seconds: Int?,
+)

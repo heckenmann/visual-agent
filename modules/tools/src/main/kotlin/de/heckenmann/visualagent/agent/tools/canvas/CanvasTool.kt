@@ -57,7 +57,7 @@ class CanvasTool(
                     "Saves snapshot as a conversation image attachment; " +
                     "do not invent a Markdown path or claim success if the action fails. " +
                     "Coordinates are canvas coordinates. Use get before making layout-sensitive changes.",
-            inputSchema = canvasInput.schema,
+            input = canvasInput,
         )
 
     override fun execute(

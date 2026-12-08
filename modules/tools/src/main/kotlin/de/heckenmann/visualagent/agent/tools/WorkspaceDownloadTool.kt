@@ -1,8 +1,12 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolDownloadRequest
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import de.heckenmann.visualagent.agent.tools.api.ToolWorkspaceFile
 import de.heckenmann.visualagent.agent.tools.api.WorkspaceFileToolPort
@@ -25,7 +29,7 @@ class WorkspaceDownloadTool(
                     "\"directory\":\"downloads\",\"filename\":\"optional-name.pdf\"}. " +
                     "The default directory is downloads. Credentials, local paths, redirects, and " +
                     "unsupported protocols are rejected; never include secrets in the source.",
-            inputSchema = DOWNLOAD_SCHEMA,
+            input = workspaceDownloadToolInput,
         )
 
     override fun execute(
@@ -81,8 +85,6 @@ class WorkspaceDownloadTool(
 
     private companion object {
         const val TOOL_ID = "workspace:download"
-        const val DOWNLOAD_SCHEMA =
-            """{"type":"object","properties":{"source":{"type":"string"},"directory":{"type":"string"},"filename":{"type":"string"}},"required":["source"],"additionalProperties":false}"""
     }
 }
 
@@ -97,3 +99,17 @@ private fun ToolWorkspaceFile.toJson() =
         put("importedAt", importedAt.toString())
         put("updatedAt", updatedAt.toString())
     }
+
+private val workspaceDownloadToolInput = AnnotatedToolInput(WorkspaceDownloadToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class WorkspaceDownloadToolInput(
+    @ToolInputField(required = true)
+    val source: String,
+    @ToolInputField
+    val directory: String?,
+    @ToolInputField
+    val filename: String?,
+)

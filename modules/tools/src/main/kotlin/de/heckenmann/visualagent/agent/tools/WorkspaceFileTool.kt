@@ -38,7 +38,7 @@ class WorkspaceFileTool(
                     "This tool checks access; do not use terminal permission checks. Use skills for skill documents. " +
                     "analyzeFile sends content to the selected model.",
             help = workspaceFileToolHelp(),
-            inputSchema = workspaceFileInput.schema,
+            input = workspaceFileInput,
         )
 
     override fun executeReactive(

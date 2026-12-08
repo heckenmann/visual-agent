@@ -21,7 +21,7 @@ class DiagnosticsDatabaseTool(
             description =
                 "Inspect the Visual Agent server database connection and schema migration status. " +
                     "This read-only diagnostic never queries application records or returns database paths, credentials, or SQL. Input: {}.",
-            inputSchema = """{"type":"object","properties":{},"additionalProperties":false}""",
+            input = emptyClosedToolInput,
         )
 
     override fun execute(

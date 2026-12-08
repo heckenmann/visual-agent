@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -26,8 +30,7 @@ class NetworkDnsTool(
                 "Resolve one hostname from the Visual Agent server. " +
                     "family may be ipv4, ipv6, or all (default). Optionally select a DNS server IP and port. " +
                     "Input: {\"host\":\"example.org\",\"family\":\"all\",\"dnsServer\":\"192.0.2.53\"}.",
-            inputSchema =
-                """{"type":"object","properties":{"host":{"type":"string"},"family":{"type":"string","enum":["ipv4","ipv6","all"]},"dnsServer":{"type":"string"},"dnsPort":{"type":"integer","minimum":1,"maximum":65535}},"required":["host"],"additionalProperties":false}""",
+            input = networkDnsToolInput,
         )
 
     override fun execute(
@@ -125,3 +128,19 @@ internal fun String.toNumericIpAddress(): InetAddress {
 
 private const val DEFAULT_DNS_PORT = 53
 private const val MAX_DNS_PORT = 65535
+
+private val networkDnsToolInput = AnnotatedToolInput(NetworkDnsToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class NetworkDnsToolInput(
+    @ToolInputField(required = true)
+    val host: String,
+    @ToolInputField(choices = ["ipv4", "ipv6", "all"])
+    val family: String?,
+    @ToolInputField
+    val dnsServer: String?,
+    @ToolInputField(minimum = "1", maximum = "65535")
+    val dnsPort: Int?,
+)

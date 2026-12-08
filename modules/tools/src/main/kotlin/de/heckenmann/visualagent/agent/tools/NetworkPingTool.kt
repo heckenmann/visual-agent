@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -18,8 +22,7 @@ class NetworkPingTool(
             description =
                 "Run a bounded reachability check from the Visual Agent server. The JVM may use ICMP or a platform-specific fallback; " +
                     "a missing response does not prove a host is down. Input: {\"host\":\"example.org\",\"family\":\"auto\",\"count\":4,\"timeoutSeconds\":5}.",
-            inputSchema =
-                """{"type":"object","properties":{"host":{"type":"string"},"family":{"type":"string","enum":["auto","ipv4","ipv6"]},"count":{"type":"integer","minimum":1,"maximum":10},"timeoutSeconds":{"type":"integer","minimum":1,"maximum":30}},"required":["host"],"additionalProperties":false}""",
+            input = networkPingToolInput,
         )
 
     override fun execute(
@@ -122,3 +125,19 @@ fun interface MonotonicTimeSource {
     /** Return a monotonic timestamp in nanoseconds. */
     fun nanoTime(): Long
 }
+
+private val networkPingToolInput = AnnotatedToolInput(NetworkPingToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class NetworkPingToolInput(
+    @ToolInputField(required = true)
+    val host: String,
+    @ToolInputField(choices = ["auto", "ipv4", "ipv6"])
+    val family: String?,
+    @ToolInputField(minimum = "1", maximum = "10")
+    val count: Int?,
+    @ToolInputField(minimum = "1", maximum = "30")
+    val timeoutSeconds: Int?,
+)

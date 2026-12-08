@@ -1,11 +1,13 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
 
 /** Adds the registry-owned runtime fields to one provider-visible tool definition. */
 public fun ToolDefinition.withRuntimeParameters(): ToolDefinition = copy(inputSchema = inputSchema.withRuntimeParameters())
@@ -24,25 +26,8 @@ public fun String.withRuntimeParameters(): String {
     val runtimeProperties =
         buildJsonObject {
             properties.forEach { (name, value) -> put(name, value) }
-            if ("timeoutSeconds" !in properties) {
-                put(
-                    "timeoutSeconds",
-                    buildJsonObject {
-                        put("type", "integer")
-                        put("minimum", MIN_TOOL_TIMEOUT_SECONDS)
-                        put("maximum", MAX_TOOL_TIMEOUT_SECONDS)
-                        put("description", "Optional maximum duration for this call in seconds")
-                    },
-                )
-            }
-            if ("async" !in properties) {
-                put(
-                    "async",
-                    buildJsonObject {
-                        put("type", "boolean")
-                        put("description", "Run this call in the background when the tool supports it")
-                    },
-                )
+            runtimeFields.forEach { (name, value) ->
+                if (name !in properties) put(name, value)
             }
         }
     return buildJsonObject {
@@ -51,3 +36,22 @@ public fun String.withRuntimeParameters(): String {
         put("properties", runtimeProperties)
     }.toString()
 }
+
+private val runtimeFields =
+    json
+        .parseToJsonElement(AnnotatedToolInput(RuntimeToolInput::class.java).schema)
+        .jsonObject
+        .getValue("properties")
+        .jsonObject
+
+@ToolInputContract
+private class RuntimeToolInput(
+    @ToolInputField(
+        description = "Optional maximum duration for this call in seconds",
+        minimum = "$MIN_TOOL_TIMEOUT_SECONDS",
+        maximum = "$MAX_TOOL_TIMEOUT_SECONDS",
+    )
+    val timeoutSeconds: Int?,
+    @ToolInputField(description = "Run this call in the background when the tool supports it")
+    val async: Boolean?,
+)

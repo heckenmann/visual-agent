@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.JsonObject
 
@@ -17,8 +21,7 @@ class ToolHelpTool(
                 "Discover tools available to this agent. Use action=list to list them, action=show with a function name " +
                     "to inspect its description and JSON schema, or action=call with name and arguments to invoke it. " +
                     "The main agent can use action=describe with a catalog tool ID for metadata only.",
-            inputSchema =
-                """{"type":"object","properties":{"action":{"type":"string","enum":["list","show","call","describe"]},"name":{"type":"string"},"arguments":{"type":"object","additionalProperties":true}},"required":["action"],"additionalProperties":false}""",
+            input = toolHelpToolInput,
         )
 
     /** Lists, documents, or invokes a tool permitted in the current request. */
@@ -130,3 +133,22 @@ class ToolHelpTool(
         const val TOOL_ID = "tool:help"
     }
 }
+
+private val toolHelpToolInput = AnnotatedToolInput(ToolHelpToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class ToolHelpToolInputArgumentsItem
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class ToolHelpToolInput(
+    @ToolInputField(required = true, choices = ["list", "show", "call", "describe"])
+    val action: String,
+    @ToolInputField
+    val name: String?,
+    @ToolInputField
+    val arguments: ToolHelpToolInputArgumentsItem?,
+)

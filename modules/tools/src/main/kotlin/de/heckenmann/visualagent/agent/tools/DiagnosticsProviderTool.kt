@@ -23,7 +23,7 @@ class DiagnosticsProviderTool(
             description =
                 "Check whether the configured Visual Agent provider responds to a model-catalog request. " +
                     "This read-only check does not change the catalog or expose credentials or raw errors. Input: {}.",
-            inputSchema = """{"type":"object","properties":{},"additionalProperties":false}""",
+            input = emptyClosedToolInput,
         )
 
     override fun execute(

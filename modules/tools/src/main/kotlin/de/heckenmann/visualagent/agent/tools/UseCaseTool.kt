@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 
 /**
@@ -16,7 +20,7 @@ class UseCaseTool : VisualAgentTool {
             id = ToolId(TOOL_ID),
             name = ToolId(TOOL_ID).toFunctionName(),
             description = useCaseToolDescription(),
-            inputSchema = STRING_SCHEMA,
+            input = useCaseToolInput,
         )
 
     /**
@@ -33,7 +37,7 @@ class UseCaseTool : VisualAgentTool {
     ): ToolResult =
         runCatching {
             val input = parseObject(inputJson)
-            when ((input.string("action") ?: "list").lowercase()) {
+            when ((input.string("action") ?: useCaseToolInput.default("action")).lowercase()) {
                 "list" -> listUseCases(input.int("limit") ?: DEFAULT_LIST_LIMIT)
                 "show" -> showUseCase(input.string("id"), input.string("file"))
                 "search" -> searchUseCases(input.requiredString("query"), input.int("limit") ?: DEFAULT_SEARCH_LIMIT)
@@ -190,3 +194,21 @@ class UseCaseTool : VisualAgentTool {
                 "- search: {\"action\":\"search\",\"query\":\"canvas\",\"limit\":20}. Searches use case content by keyword."
     }
 }
+
+private val useCaseToolInput = AnnotatedToolInput(UseCaseToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class UseCaseToolInput(
+    @ToolInputField(choices = ["list", "show", "search"], defaultValue = "list")
+    val action: String?,
+    @ToolInputField(description = "Use-case ID for show; alternatively provide file.")
+    val id: String?,
+    @ToolInputField(description = "Use-case filename for show; alternatively provide id.")
+    val file: String?,
+    @ToolInputField(description = "Required for search.")
+    val query: String?,
+    @ToolInputField(description = "List defaults to 100; search defaults to 20.")
+    val limit: Int?,
+)

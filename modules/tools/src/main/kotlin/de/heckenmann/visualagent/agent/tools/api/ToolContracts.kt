@@ -37,7 +37,20 @@ data class ToolDefinition(
     val unavailableReason: String? = null,
     /** Optional reference text, rendered on demand rather than sent with function schemas. */
     val help: String? = null,
-)
+    /** Whether the built-in tool declared its schema through the shared input contract. */
+    val usesAnnotatedInput: Boolean = false,
+) {
+    /** Defines a built-in tool from its typed input contract. */
+    constructor(
+        id: ToolId,
+        name: String,
+        description: String,
+        input: AnnotatedToolInput,
+        batchSafety: ToolBatchSafety = ToolBatchSafety.SEQUENTIAL_ONLY,
+        unavailableReason: String? = null,
+        help: String? = null,
+    ) : this(id, name, description, input.schema, batchSafety, unavailableReason, help, true)
+}
 
 /**
  * Structured result returned by a tool execution.

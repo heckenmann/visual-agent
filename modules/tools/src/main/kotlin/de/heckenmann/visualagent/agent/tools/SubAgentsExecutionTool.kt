@@ -1,9 +1,13 @@
 package de.heckenmann.visualagent.agent.tools
 
 import de.heckenmann.visualagent.agent.tools.api.AgentToolPort
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolAgentExecutionStatus
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 
 /**
@@ -25,7 +29,7 @@ class SubAgentsExecutionTool(
                     "{\"action\":\"status|pause|resume\",\"agentId\":\"optional-agent-id\"}. " +
                     "Without agentId, pause/resume controls all sub-agents. " +
                     "The main agent remains active and individual pauses survive global resume.",
-            inputSchema = STRING_SCHEMA,
+            input = subAgentsExecutionToolInput,
         )
 
     override fun execute(
@@ -33,7 +37,7 @@ class SubAgentsExecutionTool(
         context: Map<String, Any>,
     ): ToolResult {
         val input = parseObject(inputJson)
-        val action = input.string("action")?.ifBlank { null } ?: "status"
+        val action = input.string("action")?.ifBlank { null } ?: subAgentsExecutionToolInput.default("action")
         val agentId = input.string("agentId")
         return runCatching { agents.control(action, agentId) }
             .fold(
@@ -51,3 +55,15 @@ class SubAgentsExecutionTool(
             append("Individually paused agents: ${status.pausedAgentIds.ifEmpty { listOf("none") }.joinToString(", ")}")
         }
 }
+
+private val subAgentsExecutionToolInput = AnnotatedToolInput(SubAgentsExecutionToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class SubAgentsExecutionToolInput(
+    @ToolInputField(choices = ["status", "pause", "resume"], defaultValue = "status")
+    val action: String?,
+    @ToolInputField(description = "Omit for the global gate. Supply an existing sub-agent ID to target it.")
+    val agentId: String?,
+)

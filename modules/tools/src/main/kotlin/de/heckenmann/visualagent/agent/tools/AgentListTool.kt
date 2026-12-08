@@ -27,7 +27,7 @@ class AgentListTool(
                     "No input parameters required. " +
                     "Input: {}. " +
                     "Use this first to discover available agents before assigning work.",
-            inputSchema = STRING_SCHEMA,
+            input = emptyOpenToolInput,
         )
 
     override fun execute(

@@ -23,7 +23,7 @@ class SystemFilesystemTool(
             description =
                 "Inspect capacity and access status for the Visual Agent server data, workspace, database, and temporary locations. " +
                     "The tool does not enumerate arbitrary mounts or return filesystem paths. Input: {}.",
-            inputSchema = STRING_SCHEMA,
+            input = emptyOpenToolInput,
         )
 
     override fun execute(

@@ -1,7 +1,11 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import de.heckenmann.visualagent.agent.tools.api.ToolSettingsPort
 import de.heckenmann.visualagent.agent.tools.api.ToolSettingsUpdate
@@ -21,7 +25,7 @@ class SettingsTool(
                     "Input: {\"action\":\"get|set\",\"fontSize\":14,\"uiScalePercent\":125,\"provider\":\"ollama\"," +
                     "\"model\":\"llama3\"}. " +
                     "Font size range: 10-24. API keys are reported as configured/not configured only.",
-            inputSchema = STRING_SCHEMA,
+            input = settingsToolInput,
         )
 
     override fun execute(
@@ -29,7 +33,7 @@ class SettingsTool(
         context: Map<String, Any>,
     ): ToolResult {
         val input = parseObject(inputJson)
-        when (input.string("action") ?: "get") {
+        when (input.string("action") ?: settingsToolInput.default("action")) {
             "set" -> {
                 settings.update(
                     ToolSettingsUpdate(
@@ -78,7 +82,7 @@ class ContextTool(
                 "Return current model, session, agent, workspace, and enabled tool context. " +
                     "No input parameters required. " +
                     "Input: {}.",
-            inputSchema = STRING_SCHEMA,
+            input = emptyOpenToolInput,
         )
 
     override fun execute(
@@ -115,3 +119,23 @@ class ContextTool(
         val SAFE_CONTEXT_KEYS = setOf("agent", "agentId", "agentName", "agentRole", "requestId", "sessionId", "trigger")
     }
 }
+
+private val settingsToolInput = AnnotatedToolInput(SettingsToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.ALLOW,
+)
+private class SettingsToolInput(
+    @ToolInputField(choices = ["get", "set"], defaultValue = "get")
+    val action: String?,
+    @ToolInputField(minimum = "10", maximum = "24")
+    val fontSize: Int?,
+    @ToolInputField
+    val uiScalePercent: Int?,
+    @ToolInputField
+    val provider: String?,
+    @ToolInputField
+    val model: String?,
+    @ToolInputField
+    val openAiBaseUrl: String?,
+)

@@ -1,10 +1,14 @@
 package de.heckenmann.visualagent.agent.tools
 
+import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ServerLogDiagnosticEntry
 import de.heckenmann.visualagent.agent.tools.api.ServerLogDiagnosticsPort
 import de.heckenmann.visualagent.agent.tools.api.ServerLogQuery
 import de.heckenmann.visualagent.agent.tools.api.ToolDefinition
 import de.heckenmann.visualagent.agent.tools.api.ToolId
+import de.heckenmann.visualagent.agent.tools.api.ToolInputAdditionalProperties
+import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
+import de.heckenmann.visualagent.agent.tools.api.ToolInputField
 import de.heckenmann.visualagent.agent.tools.api.ToolResult
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -25,8 +29,7 @@ class DiagnosticsLogsTool(
             description =
                 "Search a bounded in-memory window of recent Visual Agent server logs. Results are filtered and secret-redacted; " +
                     "this tool cannot read arbitrary log files. Optional filters: level, loggerContains, query, correlationId, limit (1-100).",
-            inputSchema =
-                """{"type":"object","properties":{"level":{"type":"string","enum":["TRACE","DEBUG","INFO","WARN","ERROR"]},"loggerContains":{"type":"string","maxLength":128},"query":{"type":"string","maxLength":256},"correlationId":{"type":"string","maxLength":128},"limit":{"type":"integer","minimum":1,"maximum":100}},"additionalProperties":false}""",
+            input = diagnosticsLogsToolInput,
         )
 
     override fun execute(
@@ -112,3 +115,21 @@ class DiagnosticsLogsTool(
         const val MAX_INPUT_LENGTH = 4_096
     }
 }
+
+private val diagnosticsLogsToolInput = AnnotatedToolInput(DiagnosticsLogsToolInput::class.java)
+
+@ToolInputContract(
+    additionalProperties = ToolInputAdditionalProperties.DENY,
+)
+private class DiagnosticsLogsToolInput(
+    @ToolInputField(choices = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"])
+    val level: String?,
+    @ToolInputField(maxLength = 128)
+    val loggerContains: String?,
+    @ToolInputField(maxLength = 256)
+    val query: String?,
+    @ToolInputField(maxLength = 128)
+    val correlationId: String?,
+    @ToolInputField(minimum = "1", maximum = "100")
+    val limit: Int?,
+)
