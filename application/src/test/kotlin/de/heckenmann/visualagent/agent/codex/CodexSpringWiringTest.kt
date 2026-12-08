@@ -31,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import java.time.Duration
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -93,14 +94,8 @@ internal class CodexSpringWiringTest {
             agentManager.conversationOps
                 .buildMainRequest(conversation)
                 .copy(contextWindow = ContextWindow(configuredLimit = 4096))
-        val inventory =
-            request.messages
-                .first()
-                .content
-                .lineSequence()
-                .filter { it.startsWith("main=") }
-                .toList()
-        val discovered = inventory.flatMap { it.substringAfter(": ").split(", ") }
+        val inventory = catalogRows(request.messages.first().content)
+        val discovered = inventory.map { it.removePrefix("- ").substringBefore(" [") }
         assertEquals(toolRegistry.allToolIds().map { it.value }.toSet(), discovered.toSet())
         assertEquals(discovered.size, discovered.toSet().size)
         assertEquals(agentToolConfigService.mainAgentTools(), request.enabledTools)
@@ -158,6 +153,50 @@ internal class CodexSpringWiringTest {
     }
 
     @Test
+    fun `main request built without tools preserves catalog discovery and removes tool policy`() {
+        val request =
+            agentManager.conversationOps.buildMainRequest(
+                listOf(Message("user", "Summarize the result")),
+                allowTools = false,
+            )
+        val prompt = request.messages.first().content
+        val inventory = catalogRows(prompt)
+
+        assertTrue(request.enabledTools.isEmpty())
+        assertTrue(inventory.all { " [-] [" in it })
+        assertEquals(
+            toolRegistry.allToolIds().map { it.value }.toSet(),
+            inventory.map { it.removePrefix("- ").substringBefore(" [") }.toSet(),
+        )
+        assertFalse("## Tool Policy" in prompt)
+    }
+
+    @Test
+    fun `main request without callable help still describes the registered tools`() {
+        val request =
+            agentManager.conversationOps.buildMainRequest(
+                listOf(
+                    Message("user", "Let's discuss tooling."),
+                    Message("assistant", "I can explain the available categories."),
+                    Message("user", "Which tools exist?"),
+                ),
+                allowTools = false,
+            )
+        val prompt = request.messages.first().content
+        val summaries =
+            catalogRows(prompt).associate { it.removePrefix("- ").substringBefore(" [") to it.substringAfter("]: ", "") }
+
+        assertEquals(toolRegistry.allToolIds().map { it.value }.toSet(), summaries.keys)
+        assertTrue(summaries.getValue("system:time").startsWith("Return the current Visual Agent server time"))
+        assertTrue(summaries.values.all { it.isNotBlank() && it.length <= 72 })
+        assertFalse("zoneId" in summaries.getValue("system:time"))
+        assertFalse("describe action" in prompt)
+        val bounded = RequestContextBudgeter().fit(request.copy(contextWindow = ContextWindow(configuredLimit = 4096)), request.messages)
+        assertTrue(bounded.messages.any { it.content == "I can explain the available categories." })
+        assertEquals(prompt, bounded.messages.first().content)
+    }
+
+    @Test
     fun `Ollama fallback lists and creates agents at 4096 tokens`() {
         val model = mockk<ChatModel>()
         val client = createClient(model, mockk(), toolRegistry, appConfig)
@@ -208,6 +247,9 @@ internal class CodexSpringWiringTest {
             agentManager.getSubAgents().filter { it.name == name }.forEach { agentManager.deleteAgent(it.id) }
         }
     }
+
+    private fun catalogRows(prompt: String): List<String> =
+        prompt.lineSequence().filter { it.startsWith("- ") && (" [+] [" in it || " [-] [" in it) }.toList()
 
     private fun helpCall(
         id: String,

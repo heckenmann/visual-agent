@@ -23,7 +23,7 @@ class AgentListTool(
             id = ToolId("agent:list"),
             name = ToolId("agent:list").toFunctionName(),
             description =
-                "List all sub-agents with their status, assigned tools, model, and current task. " +
+                "List all sub-agents with their status, eligible tools, model, and current task. " +
                     "No input parameters required. " +
                     "Input: {}. " +
                     "Use this first to discover available agents before assigning work.",
@@ -50,7 +50,7 @@ class AgentListTool(
     }
 
     private fun formatAgentLine(agent: ToolAgent): String {
-        val tools = agents.tools(agent.id).map { ToolId(it).toFunctionName() }.sorted()
+        val tools = agents.discoverableTools(agent.id).map { ToolId(it).toFunctionName() }.sorted()
         val model = agent.config.model?.ifBlank { null } ?: "inherited"
         val template = resolveTemplateName(agent)
         return buildString {

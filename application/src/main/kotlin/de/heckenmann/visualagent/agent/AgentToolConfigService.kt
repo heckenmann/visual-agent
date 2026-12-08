@@ -88,21 +88,26 @@ class AgentToolConfigService(
         return filterSubAgentTools((configured ?: emptyList()) + listOf(TOOL_HELP_ID, "tools:batch")).map(::ToolId).toSet()
     }
 
-    /** Returns tools available to at least one existing tool-capable sub-agent. */
-    internal fun delegatableTools(agents: List<SubAgent>): Set<ToolId> =
-        agents
-            .asSequence()
-            .filter { modelCapabilities?.supportsTools(it) != false }
-            .flatMap { toolsFor(it).asSequence() }
-            .toSet()
+    /** Reports effective worker eligibility without changing its saved tool configuration. */
+    internal fun discoverableToolsFor(
+        agent: SubAgent,
+        registered: Set<ToolId>? = registeredTools(),
+    ): Set<ToolId> {
+        if (modelCapabilities?.supportsTools(agent) == false) return emptySet()
+        val configured = toolsFor(agent)
+        return registered?.let(configured::intersect) ?: configured
+    }
 
     /** Returns executable registry identities without treating template placeholders as capabilities. */
-    fun registeredTools(): Set<ToolId>? =
+    fun registeredTools(): Set<ToolId>? = registry?.ifAvailable?.allToolIds()?.mapTo(linkedSetOf()) { ToolId(it.value) }
+
+    /** Returns bounded descriptions only, without tool schemas or runtime data. */
+    internal fun toolCatalogSummaries(): Map<ToolId, String> =
         registry
             ?.ifAvailable
-            ?.allToolIds()
-            ?.map { ToolId(it.value) }
-            ?.toSet()
+            ?.catalogSummaries()
+            ?.mapKeys { ToolId(it.key.value) }
+            .orEmpty()
 
     /** Resolves the model-visible function identity from the live registry. */
     fun providerToolName(id: String): String = resolveProviderToolName(registry, id)

@@ -42,7 +42,7 @@ class AgentControlToolsTest {
         every { manager.getSubAgentJobQueueSnapshot() } returns SubAgentJobQueueSnapshot(active = 1, queued = 2)
         every { manager.getSubAgents() } returns listOf(agent)
         every { manager.getSubAgent("agent-1") } returns agent
-        every { agentToolConfigService.toolsFor(agent) } returns setOf(ToolId("file:write"), ToolId("terminal"))
+        every { agentToolConfigService.discoverableToolsFor(agent) } returns setOf(ToolId("file:write"), ToolId("terminal"))
         every { agentToolConfigService.findConfigIdFor(agent) } returns "coder"
 
         val result = agentListTool(manager, agentToolConfigService).execute("{}")
@@ -247,7 +247,7 @@ class AgentControlToolsTest {
                 every { searchMemories("agent:agent-1:log", 10) } returns emptyList()
             }
         every { manager.agentToolConfigService } returns agentToolConfigService
-        every { agentToolConfigService.toolsFor(agent) } returns setOf(ToolId("canvas"), ToolId("file:read"))
+        every { agentToolConfigService.discoverableToolsFor(agent) } returns setOf(ToolId("canvas"), ToolId("file:read"))
         every { agentToolConfigService.findConfigIdFor(agent) } returns "coder"
         every { agentToolConfigService.descriptionForConfigId("coder") } returns "Implement code changes"
 

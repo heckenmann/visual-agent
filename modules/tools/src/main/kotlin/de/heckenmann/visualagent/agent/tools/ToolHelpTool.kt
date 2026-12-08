@@ -53,20 +53,10 @@ class ToolHelpTool(
         context: Map<String, Any>,
     ): ToolResult {
         if (context["agent"] != "main") return failure(TOOL_ID, "Catalog descriptions are available to the main agent only.")
-        val definition =
-            registry().toolDefinitions().firstOrNull { it.id.value == name }
-                ?: return failure(TOOL_ID, "Unknown catalog tool: ${name.orEmpty()}")
         val summary =
-            definition.description
-                .lineSequence()
-                .firstOrNull()
-                .orEmpty()
-                .substringBefore("Input:")
-                .substringBefore("Actions:")
-                .substringBefore(". ")
-                .trim()
-                .take(120)
-        return success(TOOL_ID, "${definition.id.value}: $summary")
+            name?.let { registry().catalogDescription(ToolId(it)) }
+                ?: return failure(TOOL_ID, "Unknown catalog tool: ${name.orEmpty()}")
+        return success(TOOL_ID, "$name: $summary")
     }
 
     private fun show(

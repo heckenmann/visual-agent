@@ -5,11 +5,13 @@ import de.heckenmann.visualagent.agent.SubAgent
 import de.heckenmann.visualagent.agent.ToolId
 import de.heckenmann.visualagent.agent.config.AgentToolConfigService
 import de.heckenmann.visualagent.agent.config.SubAgentToolConfig
+import de.heckenmann.visualagent.agent.config.catalogWorkers
 import de.heckenmann.visualagent.knowledge.PreferenceStore
 import de.heckenmann.visualagent.knowledge.SubAgentConfigStore
 import de.heckenmann.visualagent.todo.Todo
 import de.heckenmann.visualagent.todo.TodoStatus
 import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -26,16 +28,15 @@ class MainSystemPromptComposerTest {
                 role = "Research",
                 config = AgentConfig(tools = listOf("system:time", "system:client-runtime", "terminal")),
             )
+        val registered = setOf(ToolId("system:time"), ToolId("system:client-runtime"), ToolId("terminal"))
 
-        assertTrue(ToolId("system:time") in service.delegatableTools(listOf(worker)))
+        assertEquals(mapOf(ToolId("system:time") to listOf("worker")), service.catalogWorkers(listOf(worker), registered))
         assertFalse(ToolId("system:time") in service.mainAgentTools())
-        assertFalse(ToolId("system:client-runtime") in service.delegatableTools(listOf(worker)))
-        assertFalse(ToolId("terminal") in service.delegatableTools(listOf(worker)))
-        assertTrue(service.delegatableTools(emptyList()).isEmpty())
+        assertTrue(service.catalogWorkers(emptyList(), registered).isEmpty())
 
         service.setToolGloballyEnabled("system:time", enabled = false)
 
-        assertFalse(ToolId("system:time") in service.delegatableTools(listOf(worker)))
+        assertTrue(service.catalogWorkers(listOf(worker), registered).isEmpty())
     }
 
     @Test

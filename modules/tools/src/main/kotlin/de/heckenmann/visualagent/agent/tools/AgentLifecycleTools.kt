@@ -260,7 +260,7 @@ class AgentShowTool(
     }
 
     private fun formatAgentDetails(agent: ToolAgent): String {
-        val tools = agents.providerToolNames(agent.id)
+        val tools = agents.discoverableTools(agent.id).map { ToolId(it).toFunctionName() }.sorted()
         val configId = agents.configId(agent.id)
         val description = configId?.let(agents::configDescription).orEmpty()
         val model = agent.config.model?.ifBlank { null } ?: "inherited"

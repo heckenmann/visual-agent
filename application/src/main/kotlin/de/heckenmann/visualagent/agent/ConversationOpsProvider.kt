@@ -17,7 +17,7 @@ class ConversationOpsProvider(
 ) {
     val finishedToolEventsByRequestId = ConcurrentHashMap<String, MutableList<ToolCallEvent>>()
 
-    private var buildMainRequest: ((List<Message>, String?, CancellationToken?) -> ChatRequestContext)? = null
+    private var buildMainRequest: ((List<Message>, String?, CancellationToken?, Boolean) -> ChatRequestContext)? = null
     private var buildMainSystemContextPrompt: (() -> String)? = null
     private var loadRecentHistoryFromDb: ((Int) -> List<Message>)? = null
     private var loadMainAgentContextFromDb: ((Int, Int) -> List<Message>)? = null
@@ -35,7 +35,7 @@ class ConversationOpsProvider(
     /**
      * Sets the lambda for building a main-agent chat request.
      */
-    fun setBuildMainRequest(fn: (List<Message>, String?, CancellationToken?) -> ChatRequestContext) {
+    fun setBuildMainRequest(fn: (List<Message>, String?, CancellationToken?, Boolean) -> ChatRequestContext) {
         buildMainRequest = fn
     }
 
@@ -72,8 +72,11 @@ class ConversationOpsProvider(
         history: List<Message>,
         requestId: String? = null,
         token: CancellationToken? = null,
+        allowTools: Boolean = true,
     ): ChatRequestContext =
-        checkNotNull(buildMainRequest) { "buildMainRequest not wired; ensure AgentManager.init completed" }(history, requestId, token)
+        checkNotNull(
+            buildMainRequest,
+        ) { "buildMainRequest not wired; ensure AgentManager.init completed" }(history, requestId, token, allowTools)
 
     /**
      * Builds the main-agent system context prompt string.

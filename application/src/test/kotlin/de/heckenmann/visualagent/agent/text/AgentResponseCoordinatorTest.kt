@@ -6,7 +6,9 @@ import de.heckenmann.visualagent.agent.ConversationOpsProvider
 import de.heckenmann.visualagent.agent.LLMProvider
 import de.heckenmann.visualagent.agent.Message
 import de.heckenmann.visualagent.agent.ProviderReplayState
+import de.heckenmann.visualagent.agent.ToolId
 import de.heckenmann.visualagent.agent.ToolResult
+import de.heckenmann.visualagent.agent.context.MainToolDiscoveryPrompt
 import de.heckenmann.visualagent.agent.tools.ToolCallEvent
 import de.heckenmann.visualagent.agent.tools.ToolEventBus
 import io.mockk.every
@@ -27,7 +29,7 @@ class AgentResponseCoordinatorTest {
     private val requests = mutableListOf<ChatRequestContext>()
     private val conversationOps =
         ConversationOpsProvider(mockk<ToolEventBus>(relaxed = true)).apply {
-            setBuildMainRequest { history, requestId, _ ->
+            setBuildMainRequest { history, requestId, _, _ ->
                 ChatRequestContext(history, metadata = mapOf("requestId" to requestId.orEmpty())).also(requests::add)
             }
             setBuildMainSystemContextPrompt { "system context" }
@@ -86,6 +88,30 @@ class AgentResponseCoordinatorTest {
             assertEquals(2, requests.size)
             assertEquals("request-1", requests.first().metadata["requestId"])
             assertEquals("request-1:finalize", requests.last().metadata["requestId"])
+        }
+
+    @Test
+    fun `tool finalization does not advertise direct access to tools`() =
+        runTest {
+            val catalog = setOf(ToolId("workspace:file"))
+            conversationOps.setBuildMainRequest { history, _, _, allowTools ->
+                val enabled = if (allowTools) catalog else emptySet()
+                val inventory = MainToolDiscoveryPrompt.compose(catalog, enabled, emptyMap())
+                ChatRequestContext(listOf(Message("system", inventory)) + history, enabledTools = enabled)
+            }
+            conversationOps.finishedToolEventsByRequestId["inventory"] = mutableListOf(toolEvent(success = true))
+            every { provider.chatReactive(any<ChatRequestContext>()) } answers {
+                requests += firstArg<ChatRequestContext>()
+                Mono.just(response("Final answer"))
+            }
+
+            assertEquals("Final answer", coordinator.completeToolOnlyTurnWithFollowup("inventory"))
+
+            val finalizer = requests.single()
+            assertTrue(finalizer.enabledTools.isEmpty())
+            val catalogPrompt = finalizer.messages.first().content
+            assertTrue("- workspace:file [-] []" in catalogPrompt, catalogPrompt)
+            assertFalse("- workspace:file [+]" in catalogPrompt, catalogPrompt)
         }
 
     @Test

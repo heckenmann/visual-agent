@@ -37,6 +37,9 @@ interface AgentToolPort {
     /** Resolves enabled tool identifiers. */
     fun tools(id: String): List<String>
 
+    /** Resolves registered tools the agent's current model and policy make eligible for delegation. */
+    fun discoverableTools(id: String): List<String>
+
     /** Resolves the matching configuration identifier. */
     fun configId(id: String): String?
 

@@ -263,7 +263,8 @@ internal class AgentManagerConversationOps(
         history: List<Message>,
         requestId: String? = null,
         token: CancellationToken? = null,
-    ): ChatRequestContext = contextOps.buildMainRequest(history, requestId, token)
+        allowTools: Boolean = true,
+    ): ChatRequestContext = contextOps.buildMainRequest(history, requestId, token, allowTools)
 
     /** Builds the provider-neutral system context prompt for the current active model. */
     fun buildMainSystemContextPrompt(): String = contextOps.buildMainSystemContextPrompt()

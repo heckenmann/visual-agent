@@ -8,6 +8,7 @@ import de.heckenmann.visualagent.agent.ContextWindow
 import de.heckenmann.visualagent.agent.ConversationContextPolicy
 import de.heckenmann.visualagent.agent.Message
 import de.heckenmann.visualagent.agent.ToolId
+import de.heckenmann.visualagent.agent.config.catalogWorkers
 import de.heckenmann.visualagent.agent.context.MainAgentLongTermMemoryPrompt
 import de.heckenmann.visualagent.agent.context.MainAgentRuntimeStatePrompt
 import de.heckenmann.visualagent.agent.context.MainToolDiscoveryPrompt
@@ -22,8 +23,9 @@ internal class AgentManagerContextOps(
         history: List<Message>,
         requestId: String? = null,
         token: CancellationToken? = null,
+        allowTools: Boolean = true,
     ): ChatRequestContext {
-        val toolingAvailable = owner.providerCatalog.activeModelSupportsToolCalling()
+        val toolingAvailable = allowTools && owner.providerCatalog.activeModelSupportsToolCalling()
         val enabledTools =
             owner.agentToolConfigService
                 .mainAgentTools()
@@ -31,11 +33,13 @@ internal class AgentManagerContextOps(
                 ?.toSet()
                 .orEmpty()
         val subAgents = owner.getSubAgents()
+        val registered = owner.agentToolConfigService.registeredTools().orEmpty()
         val discoveryPrompt =
             MainToolDiscoveryPrompt.compose(
-                registered = owner.agentToolConfigService.registeredTools().orEmpty(),
+                registered = registered,
                 main = enabledTools,
-                delegated = owner.agentToolConfigService.delegatableTools(subAgents),
+                workersByTool = owner.agentToolConfigService.catalogWorkers(subAgents, registered),
+                descriptions = owner.agentToolConfigService::toolCatalogSummaries,
             )
         val contextPrompt =
             listOf(
