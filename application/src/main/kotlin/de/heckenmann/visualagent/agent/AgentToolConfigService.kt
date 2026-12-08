@@ -72,7 +72,6 @@ class AgentToolConfigService(
     fun mainToolRestriction(id: String): String? =
         when {
             id in UNIMPLEMENTED_MAIN_TOOLS -> "Not implemented in this build"
-            id == "javascript:execute" && !isToolGloballyEnabled(id) -> "Isolated JavaScript runtime unavailable"
             id == "terminal" && !isToolGloballyEnabled(id) -> "Enable Terminal Access first"
             id in SERVER_TLS_TOOL_IDS && !isToolGloballyEnabled(id) -> "Requires approval for the managed certificate store"
             !isToolGloballyEnabled(id) -> "Disabled by global tool policy"
@@ -135,7 +134,7 @@ class AgentToolConfigService(
         agent: SubAgent,
         operation: de.heckenmann.visualagent.task.TaskOperation,
     ): Boolean {
-        if (!isToolGloballyEnabled(operation.tool)) return false
+        if (operation.tool == MAIN_JAVASCRIPT_TOOL_ID || !isToolGloballyEnabled(operation.tool)) return false
         if (modelCapabilities?.supportsTools(agent) == false) return false
         val tool = registry?.ifAvailable?.resolve(setOf(RegistryToolId(operation.tool)))?.singleOrNull() ?: return false
         return operation.action == null || tool.supportedActions?.contains(operation.action) != false
@@ -376,6 +375,7 @@ private const val DISABLED_TOOLS_KEY = "tools.disabled.global"
 private const val SECURITY_TOOLS_INITIALIZED_KEY = "tools.security-management.defaults.v1"
 private const val LOG_DIAGNOSTICS_INITIALIZED_KEY = "tools.log-diagnostics.defaults.v1"
 private const val TOOL_HELP_ID = "tool:help"
+private const val MAIN_JAVASCRIPT_TOOL_ID = "javascript:execute"
 private const val LOG_DIAGNOSTICS_TOOL_ID = "diagnostics:logs"
 private const val SERVER_TLS_TRUST_TOOL_ID = "security:truststore"
 private const val SERVER_TLS_KEY_TOOL_ID = "security:keystore"
@@ -383,6 +383,7 @@ private val SERVER_TLS_TOOL_IDS = setOf(SERVER_TLS_TRUST_TOOL_ID, SERVER_TLS_KEY
 private val MAIN_AGENT_ONLY_TOOL_IDS =
     SERVER_TLS_TOOL_IDS +
         setOf(
+            MAIN_JAVASCRIPT_TOOL_ID,
             "diagnostics:config",
             "diagnostics:provider",
             "diagnostics:health",

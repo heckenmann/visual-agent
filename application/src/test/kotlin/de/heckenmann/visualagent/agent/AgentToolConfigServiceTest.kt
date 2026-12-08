@@ -5,7 +5,6 @@ import de.heckenmann.visualagent.agent.config.SubAgentToolConfig
 import de.heckenmann.visualagent.knowledge.PreferenceStore
 import de.heckenmann.visualagent.knowledge.SubAgentConfigStore
 import org.junit.jupiter.api.Test
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -45,7 +44,7 @@ class AgentToolConfigServiceTest {
     }
 
     @Test
-    fun `JavaScript execution is unavailable to every agent until an untrusted sandbox is verified`() {
+    fun `JavaScript execution requires Main Agent opt-in and remains unavailable to sub-agents`() {
         val service = AgentToolConfigService(MapSubAgentConfigStore())
         val javascriptTool = ToolId("javascript:execute")
         val researcher =
@@ -63,13 +62,12 @@ class AgentToolConfigServiceTest {
                 config = AgentConfig(tools = listOf(javascriptTool.value)),
             )
 
-        assertFalse(service.isToolGloballyEnabled(javascriptTool.value))
+        assertTrue(service.isToolGloballyEnabled(javascriptTool.value))
         assertFalse(javascriptTool in service.mainAgentTools())
         assertFalse(javascriptTool in service.toolsFor(researcher))
         assertFalse(javascriptTool in service.toolsFor(explicitlyConfigured))
-        assertFailsWith<IllegalArgumentException> {
-            service.setToolGloballyEnabled(javascriptTool.value, enabled = true)
-        }
+        service.setToolGloballyEnabled(javascriptTool.value, enabled = false)
+        assertFalse(service.isToolGloballyEnabled(javascriptTool.value))
     }
 
     @Test
