@@ -468,12 +468,13 @@ val installPackagedKeytool =
         }
     }
 
-installPackagedKeytool.configure {
-    mustRunAfter("createRuntimeImage")
+tasks.matching { it.name == "createDistributableImpl" }.configureEach {
+    // jpackage must see the launcher before it copies the trimmed runtime into the application image.
+    dependsOn(installPackagedKeytool)
 }
 
 tasks.matching { it.name == "createDistributable" }.configureEach {
-    dependsOn(generatedBranding, installPackagedKeytool)
+    dependsOn(generatedBranding)
     // A task dependency alone does not invalidate a previously signed app image.
     inputs.dir(prepareDistributionLegalResources.map { it.destinationDir }).withPropertyName("distributionLegalMaterials")
 }
