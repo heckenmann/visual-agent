@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.components.ScrollableActionFooter
+import de.heckenmann.visualagent.ui.modal.ComposeConfirmationModal
 
 /** Renders onboarding navigation while preserving the optional agent-creation exit. */
 @Composable
@@ -85,3 +86,20 @@ internal fun OnboardingNavigation(
 private const val REVIEW_STEP = 3
 private const val AGENT_STEP = 4
 internal const val TERMINAL_ACCESS_STEP = 5
+
+/** Describes the exit based on whether the provider and model have already been saved. */
+internal fun onboardingSkipConfirmation(
+    providerSaved: Boolean,
+    onConfirm: () -> Unit,
+): ComposeConfirmationModal =
+    ComposeConfirmationModal(
+        title = if (providerSaved) "Finish setup?" else "Skip provider setup?",
+        message =
+            if (providerSaved) {
+                "Your provider and model are saved. You can create sub-agents later from the conversation."
+            } else {
+                "Setup will not open automatically again. You can run it later from Providers and models."
+            },
+        confirmDescription = if (providerSaved) "Finish setup" else "Skip setup",
+        onConfirm = onConfirm,
+    )

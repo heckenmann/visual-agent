@@ -1,10 +1,13 @@
 package de.heckenmann.visualagent.ui.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,8 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import de.heckenmann.visualagent.protocol.DirectProviderAuthMode
 import de.heckenmann.visualagent.protocol.ProviderAdapter
 import de.heckenmann.visualagent.protocol.ProviderModel
@@ -54,6 +55,7 @@ internal fun ProviderProfileEditor(
     formState: MutableState<ProviderProfileFormState> = remember { mutableStateOf(initial) },
 ) {
     var state by formState
+    val apiKeyState = remember { TextFieldState(state.apiKey) }
     var apiKeyVisible by remember { mutableStateOf(false) }
     val validation = state.validationError()
     ModalDialogLayout(
@@ -79,17 +81,13 @@ internal fun ProviderProfileEditor(
                 options = ProviderAdapter.entries.map { PanelSelectOption(it.name, it.name.replace('_', ' ')) },
                 onSelected = { selected ->
                     val adapter = ProviderAdapter.valueOf(selected)
+                    if (adapter == ProviderAdapter.CODEX_CLI) {
+                        apiKeyState.edit { replace(0, length, "") }
+                        apiKeyVisible = false
+                    }
                     state =
                         state.copy(
                             adapter = adapter,
-                            apiKey =
-                                if (adapter ==
-                                    ProviderAdapter.CODEX_CLI
-                                ) {
-                                    ""
-                                } else {
-                                    state.apiKey
-                                },
                             baseUrl =
                                 if (adapter == ProviderAdapter.CODEX_DIRECT) {
                                     "https://api.openai.com"
@@ -118,12 +116,10 @@ internal fun ProviderProfileEditor(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (state.adapter != ProviderAdapter.CODEX_DIRECT || state.directAuthMode == DirectProviderAuthMode.API_KEY) {
-                    OutlinedTextField(
-                        value = state.apiKey,
-                        onValueChange = { state = state.copy(apiKey = it) },
+                    OutlinedSecureTextField(
+                        state = apiKeyState,
                         label = { Text("API key") },
-                        singleLine = true,
-                        visualTransformation = if (apiKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        textObfuscationMode = if (apiKeyVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                         trailingIcon = {
                             TextButton(
                                 onClick = { apiKeyVisible = !apiKeyVisible },
@@ -169,12 +165,12 @@ internal fun ProviderProfileEditor(
                 modalPrimaryButton(
                     label = "Create provider",
                     enabled = validation == null,
-                    onClick = { onSave(state.toProviderProfile(existing)) },
+                    onClick = { onSave(state.copy(apiKey = apiKeyState.text.toString()).toProviderProfile(existing)) },
                 )
             } else {
                 modalSaveButton(
                     enabled = validation == null,
-                    onClick = { onSave(state.toProviderProfile(existing)) },
+                    onClick = { onSave(state.copy(apiKey = apiKeyState.text.toString()).toProviderProfile(existing)) },
                 )
             }
         },

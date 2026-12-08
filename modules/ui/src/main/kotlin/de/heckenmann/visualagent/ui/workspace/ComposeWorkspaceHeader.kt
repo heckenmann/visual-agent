@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -83,19 +81,24 @@ internal fun PanelWidthSlider(
     onWidthChange: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var sliderValue by remember(current) { mutableFloatStateOf(current.toFloat()) }
+    val sliderState =
+        remember(current) {
+            SliderState(
+                value = current.toFloat(),
+                trackRange = MIN_PANEL_WIDTH.toFloat()..MAX_PANEL_WIDTH.toFloat(),
+            )
+        }
     ModalDialogLayout(
         body = {
             Text(
-                text = "${sliderValue.toInt()} px",
+                text = "${sliderState.value.toInt()} px",
                 color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyLarge,
             )
             Slider(
-                value = sliderValue,
-                onValueChange = { sliderValue = it },
-                onValueChangeFinished = { onWidthChange(sliderValue.toInt().coerceIn(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH)) },
-                valueRange = MIN_PANEL_WIDTH.toFloat()..MAX_PANEL_WIDTH.toFloat(),
+                state = sliderState,
+                onValueChange = { sliderState.value = it },
+                onValueChangeFinished = { onWidthChange(sliderState.value.toInt().coerceIn(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH)) },
                 modifier = Modifier.fillMaxWidth(),
             )
         },
@@ -104,7 +107,7 @@ internal fun PanelWidthSlider(
             modalPrimaryButton(
                 label = "Apply width",
                 onClick = {
-                    onWidthChange(sliderValue.toInt().coerceIn(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH))
+                    onWidthChange(sliderState.value.toInt().coerceIn(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH))
                     onDismiss()
                 },
             )

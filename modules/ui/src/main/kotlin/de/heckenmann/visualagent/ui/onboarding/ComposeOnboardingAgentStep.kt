@@ -56,7 +56,7 @@ internal fun OnboardingAgentStep(
         VerticalScrollViewport(rememberScrollbarAdapter(state), "Sub-agents scrollbar", Modifier.heightIn(max = listHeight)) {
             LazyColumn(Modifier.fillMaxWidth(), state = state) {
                 items(agents) { agent ->
-                    ListItem(headlineContent = { Text(agent.name) }, supportingContent = { Text(agent.role) })
+                    ListItem(supportingContent = { Text(agent.role) }) { Text(agent.name) }
                 }
             }
         }

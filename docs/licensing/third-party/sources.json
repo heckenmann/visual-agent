@@ -97,6 +97,19 @@
     },
     {
       "sourceArtifacts": {
+        "org.jetbrains.skiko:skiko-awt:0.156.1": "7a86a4b649127c944a0e3117b9115f5ff256162b84a768019665bbac1aa38322"
+      },
+      "proposedLicense": "Apache-2.0",
+      "upstreamCommit": "16bca5bed16bb926b6ae62c0a3fd937a7a159690",
+      "materialPaths": ["skiko-0.150.2/LICENSE", "skiko-0.150.2/NOTICE"],
+      "reviewStatus": "unreviewed",
+      "reviewNotes": "The LICENSE and NOTICE from the exact Skiko v0.156.1 upstream commit match the retained v0.150.2 copies byte for byte. This record covers the JVM wrapper; it does not verify the updated native Skiko runtime artifacts.",
+      "remaining": [
+        "Verify the wrapper JAR and required material against every final package. Track the native Skia and ANGLE payloads separately."
+      ]
+    },
+    {
+      "sourceArtifacts": {
         "org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.150.2": "c6c1f9fa37464fd0bcca6e486a6b35307b6e2436199de9d009f877121de1c5c2",
         "org.jetbrains.skiko:skiko-awt-runtime-macos-arm64:0.150.2": "abea519fa519f7245412011cc3ab7a5852cb333b3dc3cac08a83f5bd806c7bec",
         "org.jetbrains.skiko:skiko-awt-runtime-macos-x64:0.150.2": "f77b1f3a76e94daba2676780e37807697d51d300e31cacc43699709f3ccdff96",
@@ -123,7 +136,34 @@
     },
     {
       "sourceArtifacts": {
-        "org.jetbrains.skiko:skiko-awt-runtime-angle-windows-x64:0.150.2": "8b09a0b92fabcbbb7cf9f61a66f684a5a4aaffc4d037e73454c35e7c5bddebbf"
+        "org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.156.1": "974151100edae274eef5becf21412f1fc4c0574a8af2328ef73f744c91529b30",
+        "org.jetbrains.skiko:skiko-awt-runtime-macos-arm64:0.156.1": "892296e5c988a3a8b75925d7e83e50b2f307811423b0a643baddcdce892fc1d5",
+        "org.jetbrains.skiko:skiko-awt-runtime-macos-x64:0.156.1": "488e005f5ba12ab1e14f49ee76fbe9370294b72afc7522b3899c7702cc832868",
+        "org.jetbrains.skiko:skiko-awt-runtime-windows-x64:0.156.1": "ee603f10737bad9bd373418b60b34f649ef1a3d36b013915220f872b1c1c37ef"
+      },
+      "proposedLicense": "BSD-3-Clause",
+      "upstreamCommit": "6416302ae5e66d164eb51100efb06c9eee332b99",
+      "materialPaths": [
+        "skia-m150-a3f509bf52/LICENSE", "skia-m150-a3f509bf52/ATTRIBUTIONS.txt",
+        "expat-6154446f/COPYING", "harfbuzz-9cb1fee5/COPYING",
+        "d3d12allocator-169895d5/LICENSE.txt", "libwebp-845d5476/COPYING", "libwebp-845d5476/PATENTS",
+        "libpng-d5515b5b/LICENSE", "libjpeg-turbo-e14cbfaa/LICENSE.md", "libjpeg-turbo-e14cbfaa/README.ijg",
+        "zlib-646b7f56/LICENSE", "icu-d578f2e8/LICENSE", "freetype-264b5fbf/LICENSE.TXT",
+        "freetype-264b5fbf/FTL.TXT", "freetype-264b5fbf/bdf-README", "freetype-264b5fbf/pcf-README",
+        "dng-sdk-dbe0a676/LICENSE", "dng-sdk-dbe0a676/DNG-PATENT-NOTICE.txt",
+        "piex-bb217acd/LICENSE", "piex-bb217acd/NOTICE", "wuffs-e3f919cc/LICENSE"
+      ],
+      "reviewStatus": "unreviewed",
+      "reviewNotes": "Skiko v0.156.1 pins this exact Skia commit. Its LICENSE matches the retained copy byte for byte. The original ICU license is from the new Skia DEPS revision; the other referenced dependency revisions are unchanged. The retained notice set is conservative and does not assert that every library is linked on every platform.",
+      "remaining": [
+        "Map each exact native payload and required notices into its final platform release packages.",
+        "Review actual compiled dependencies, including optional targets changed in Skia DEPS, and determine applicable source delivery obligations before clearance."
+      ]
+    },
+    {
+      "sourceArtifacts": {
+        "org.jetbrains.skiko:skiko-awt-runtime-angle-windows-x64:0.150.2": "8b09a0b92fabcbbb7cf9f61a66f684a5a4aaffc4d037e73454c35e7c5bddebbf",
+        "org.jetbrains.skiko:skiko-awt-runtime-angle-windows-x64:0.156.1": "8b09a0b92fabcbbb7cf9f61a66f684a5a4aaffc4d037e73454c35e7c5bddebbf"
       },
       "proposedLicense": "BSD-3-Clause",
       "upstreamCommit": "ec4d8f8e4d3f1a9e64430abd8b6b436253732adf",
@@ -973,6 +1013,11 @@
       "path": "zlib-646b7f56/LICENSE",
       "sha256": "e1cfcc55c325b3f78cf55df9664abaa066e2271dffe8213347d9fccdfbac8f2c",
       "url": "https://chromium.googlesource.com/chromium/src/third_party/zlib/+/646b7f569718921d7d4b5b8e22572ff6c76f2596/LICENSE"
+    },
+    {
+      "path": "icu-d578f2e8/LICENSE",
+      "sha256": "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af",
+      "url": "https://chromium.googlesource.com/chromium/deps/icu/+/d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738/LICENSE?format=TEXT"
     },
     {
       "path": "icu-364118a1/LICENSE",
