@@ -1,6 +1,6 @@
 package de.heckenmann.visualagent.agent.context
 
-import de.heckenmann.visualagent.agent.config.AgentToolConfigService
+import de.heckenmann.visualagent.agent.ToolId
 
 /** Builds the compact, prioritized system context for the main agent. */
 internal object MainSystemPromptComposer {
@@ -11,17 +11,15 @@ internal object MainSystemPromptComposer {
      * therefore contains policy essentials only, so small local models can focus on the latest
      * user request instead of repeating their instructions.
      *
-     * @param toolConfigService Service to resolve tool sets for main agent and sub-agent roles
+     * @param enabledTools Effective tool set already resolved for this request
      * @param userModelInstruction Optional custom instruction from user settings
-     * @param toolingAvailable Whether the selected model may receive tool instructions
      * @return Prioritized system prompt text for the main agent request
      */
     fun compose(
-        toolConfigService: AgentToolConfigService,
+        enabledTools: Set<ToolId>,
         userModelInstruction: String = "",
-        toolingAvailable: Boolean = true,
     ): String {
-        val toolsExposed = toolingAvailable && toolConfigService.mainAgentTools().isNotEmpty()
+        val toolsExposed = enabledTools.isNotEmpty()
         val preference = userModelInstruction.trim().ifBlank { "Reply in the language of the latest user message." }
         val toolPolicy =
             if (toolsExposed) {
@@ -68,7 +66,7 @@ internal object MainSystemPromptComposer {
             appendLine("## Current State")
             appendLine("Resume an interrupted request only when there is no newer user request.")
             appendLine(runtimeStateGuidance)
-            if (toolsExposed && toolConfigService.mainAgentTools().any { it.value == "agent:update" }) {
+            if (ToolId("agent:update") in enabledTools) {
                 appendLine(
                     "Sub-agent capabilities: CHAT is always enabled; VISION, AUDIO_INPUT, AUDIO_OUTPUT, " +
                         "IMAGE_GENERATION, EMBEDDING and TOOLS may be enabled separately.",

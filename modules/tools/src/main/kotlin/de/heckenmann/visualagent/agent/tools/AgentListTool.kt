@@ -50,7 +50,7 @@ class AgentListTool(
     }
 
     private fun formatAgentLine(agent: ToolAgent): String {
-        val tools = agents.discoverableTools(agent.id).map { ToolId(it).toFunctionName() }.sorted()
+        val tools = agents.discoverableTools(agent.id).toSortedProviderToolNames()
         val model = agent.config.model?.ifBlank { null } ?: "inherited"
         val template = resolveTemplateName(agent)
         return buildString {

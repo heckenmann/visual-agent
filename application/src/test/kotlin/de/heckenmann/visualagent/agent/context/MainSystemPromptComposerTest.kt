@@ -41,7 +41,7 @@ class MainSystemPromptComposerTest {
 
     @Test
     fun `prompt puts language and direct answer priority before tool policy`() {
-        val prompt = MainSystemPromptComposer.compose(toolConfigService, userModelInstruction = "Sprich deutsch")
+        val prompt = MainSystemPromptComposer.compose(toolConfigService.mainAgentTools(), userModelInstruction = "Sprich deutsch")
 
         assertTrue(prompt.startsWith("You are Visual Agent's main orchestrator."))
         assertTrue(prompt.contains("Apply this durable user preference silently: Sprich deutsch"))
@@ -52,14 +52,14 @@ class MainSystemPromptComposerTest {
 
     @Test
     fun `prompt remains compact enough for local models`() {
-        val prompt = MainSystemPromptComposer.compose(toolConfigService)
+        val prompt = MainSystemPromptComposer.compose(toolConfigService.mainAgentTools())
 
         assertTrue(prompt.length < 6_000, "Main-agent prompt is ${prompt.length} characters")
     }
 
     @Test
     fun `prompt contains provider neutral tool policy and direct execution rules`() {
-        val prompt = MainSystemPromptComposer.compose(toolConfigService)
+        val prompt = MainSystemPromptComposer.compose(toolConfigService.mainAgentTools())
 
         assertTrue("Answer simple requests directly" in prompt)
         assertTrue("a todo is not required" in prompt)
@@ -69,7 +69,7 @@ class MainSystemPromptComposerTest {
 
     @Test
     fun `prompt never exposes internal tool identifiers or action names`() {
-        val prompt = MainSystemPromptComposer.compose(toolConfigService)
+        val prompt = MainSystemPromptComposer.compose(toolConfigService.mainAgentTools())
 
         assertFalse("agent:list" in prompt)
         assertFalse("agent:create" in prompt)
@@ -88,7 +88,7 @@ class MainSystemPromptComposerTest {
                 )
             }
 
-        val prompt = MainSystemPromptComposer.compose(AgentToolConfigService(disabledStore))
+        val prompt = MainSystemPromptComposer.compose(AgentToolConfigService(disabledStore).mainAgentTools())
 
         assertFalse("agent:list" in prompt)
         assertFalse("agent:create" in prompt)
@@ -98,7 +98,7 @@ class MainSystemPromptComposerTest {
 
     @Test
     fun `prompt omits tool policy when tooling is explicitly unavailable`() {
-        val prompt = MainSystemPromptComposer.compose(toolConfigService, toolingAvailable = false)
+        val prompt = MainSystemPromptComposer.compose(emptySet())
 
         assertFalse("## Tool Policy" in prompt)
         assertFalse("tool list" in prompt)
@@ -137,7 +137,7 @@ class MainSystemPromptComposerTest {
 
     @Test
     fun `prompt keeps concise safety and recovery rules`() {
-        val prompt = MainSystemPromptComposer.compose(toolConfigService)
+        val prompt = MainSystemPromptComposer.compose(toolConfigService.mainAgentTools())
 
         assertTrue("On a tool failure, inspect the error" in prompt)
         assertTrue("Respond in the user's language" in prompt)

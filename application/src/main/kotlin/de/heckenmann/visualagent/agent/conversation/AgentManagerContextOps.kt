@@ -11,6 +11,7 @@ import de.heckenmann.visualagent.agent.ToolId
 import de.heckenmann.visualagent.agent.config.catalogWorkers
 import de.heckenmann.visualagent.agent.context.MainAgentLongTermMemoryPrompt
 import de.heckenmann.visualagent.agent.context.MainAgentRuntimeStatePrompt
+import de.heckenmann.visualagent.agent.context.MainSystemPromptComposer
 import de.heckenmann.visualagent.agent.context.MainToolDiscoveryPrompt
 
 /** Builds bounded, provider-safe request context for the main agent. */
@@ -26,24 +27,21 @@ internal class AgentManagerContextOps(
         allowTools: Boolean = true,
     ): ChatRequestContext {
         val toolingAvailable = allowTools && owner.providerCatalog.activeModelSupportsToolCalling()
-        val enabledTools =
-            owner.agentToolConfigService
-                .mainAgentTools()
-                .takeIf { toolingAvailable }
-                ?.toSet()
-                .orEmpty()
+        val toolConfig = owner.agentToolConfigService
+        val availability = toolConfig.toolAvailability()
+        val enabledTools = if (toolingAvailable) toolConfig.mainAgentTools(availability) else emptySet()
         val subAgents = owner.getSubAgents()
-        val registered = owner.agentToolConfigService.registeredTools().orEmpty()
+        val registered = toolConfig.registeredTools().orEmpty()
         val discoveryPrompt =
             MainToolDiscoveryPrompt.compose(
                 registered = registered,
                 main = enabledTools,
-                workersByTool = owner.agentToolConfigService.catalogWorkers(subAgents, registered),
-                descriptions = owner.agentToolConfigService::toolCatalogSummaries,
+                workersByTool = toolConfig.catalogWorkers(subAgents, registered, availability),
+                descriptions = toolConfig::toolCatalogSummaries,
             )
         val contextPrompt =
             listOf(
-                buildMainSystemContextPrompt(toolingAvailable),
+                MainSystemPromptComposer.compose(enabledTools, owner.appConfig.userModelInstruction),
                 discoveryPrompt,
             ).filter(String::isNotBlank).joinToString("\n\n")
         val runtimeStatePrompt =
@@ -98,11 +96,9 @@ internal class AgentManagerContextOps(
             else -> message
         }
 
-    internal fun buildMainSystemContextPrompt(toolingAvailable: Boolean = owner.providerCatalog.activeModelSupportsToolCalling()): String =
-        de.heckenmann.visualagent.agent.context.MainSystemPromptComposer
-            .compose(
-                toolConfigService = owner.agentToolConfigService,
-                userModelInstruction = owner.appConfig.userModelInstruction,
-                toolingAvailable = toolingAvailable,
-            )
+    internal fun buildMainSystemContextPrompt(): String {
+        val enabledTools =
+            if (owner.providerCatalog.activeModelSupportsToolCalling()) owner.agentToolConfigService.mainAgentTools() else emptySet()
+        return MainSystemPromptComposer.compose(enabledTools, owner.appConfig.userModelInstruction)
+    }
 }

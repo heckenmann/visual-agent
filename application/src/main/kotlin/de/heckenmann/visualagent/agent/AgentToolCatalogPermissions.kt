@@ -7,10 +7,11 @@ import de.heckenmann.visualagent.agent.ToolId
 internal fun AgentToolConfigService.catalogWorkers(
     agents: List<SubAgent>,
     registered: Set<ToolId>,
+    availability: ToolAvailabilitySnapshot = toolAvailability(),
 ): Map<ToolId, List<String>> =
     buildMap<ToolId, MutableList<String>> {
         for (agent in agents) {
-            for (tool in discoverableToolsFor(agent, registered)) {
+            for (tool in discoverableToolsFor(agent, registered, availability)) {
                 getOrPut(tool, ::mutableListOf).add(agent.id)
             }
         }
