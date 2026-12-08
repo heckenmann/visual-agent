@@ -36,40 +36,48 @@ class AgentToolConfigService(
      */
     fun mainAgentTools(): Set<ToolId> = mainAgentTools(toolAvailability())
 
-    /** Resolves main-agent tools using the same global decision snapshot as catalog discovery. */
-    internal fun mainAgentTools(availability: ToolAvailabilitySnapshot): Set<ToolId> =
-        setOf(
-            "agent:list",
-            "agent:show",
-            "agent:create",
-            "agent:update",
-            "agent:delete",
-            "agent:log",
-            "subagents:execution",
-            "todos",
-            "workspace:file",
-            "workspace:download",
-            "terminal",
-            "update:check",
-            "context",
-            "model:selection",
-            "system:client-runtime",
-            "system:processes",
-            "system:client-processes",
-            "system:env",
-            "diagnostics:config",
-            "diagnostics:database",
-            "diagnostics:provider",
-            "diagnostics:health",
-            "diagnostics:connectors",
-            "diagnostics:logs",
-            SERVER_TLS_TRUST_TOOL_ID,
-            SERVER_TLS_KEY_TOOL_ID,
-            "memory",
-            "skills",
-            TOOL_HELP_ID,
-            "tools:batch",
-        ).filter(availability::isEnabled).mapTo(linkedSetOf(), ::ToolId)
+    /** Resolves saved Main Agent selection against the same snapshot used for catalog discovery. */
+    internal fun mainAgentTools(availability: ToolAvailabilitySnapshot): Set<ToolId> {
+        val registered = registeredTools()?.mapTo(linkedSetOf()) { it.value }
+        return mainSelection
+            .selected(registered)
+            .filter { availability.isEnabled(it) && it !in UNIMPLEMENTED_MAIN_TOOLS }
+            .mapTo(linkedSetOf(), ::ToolId)
+    }
+
+    private val mainSelection = MainAgentToolSelection(preferenceStore)
+
+    /** Reads selection separately from effective availability in this runtime. */
+    fun mainToolSelected(id: String): Boolean = mainSelection.isSelected(id, isToolGloballyEnabled(id))
+
+    /** Persists a desktop-user election without changing any global or sub-agent grant. */
+    fun setMainToolSelected(
+        id: String,
+        selected: Boolean,
+    ) {
+        require(registeredTools()?.contains(ToolId(id)) == true) { "Unknown main-agent tool." }
+        mainSelection.setSelected(id, selected)
+    }
+
+    /** Only the owner can explicitly unblock the managed certificate tools from desktop Settings. */
+    fun canApproveMainCertificateTool(id: String): Boolean = id in SERVER_TLS_TOOL_IDS && !isToolGloballyEnabled(id) && mainToolSelected(id)
+
+    /** Runs the existing user policy change separately from ordinary selection. */
+    fun approveMainCertificateTool(id: String) {
+        require(canApproveMainCertificateTool(id)) { "This certificate tool is not awaiting approval." }
+        setToolGloballyEnabled(id, true)
+    }
+
+    /** Explains a policy or implementation barrier independently of the user's selection. */
+    fun mainToolRestriction(id: String): String? =
+        when {
+            id in UNIMPLEMENTED_MAIN_TOOLS -> "Not implemented in this build"
+            id == "javascript:execute" && !isToolGloballyEnabled(id) -> "Isolated JavaScript runtime unavailable"
+            id == "terminal" && !isToolGloballyEnabled(id) -> "Enable Terminal Access first"
+            id in SERVER_TLS_TOOL_IDS && !isToolGloballyEnabled(id) -> "Requires approval for the managed certificate store"
+            !isToolGloballyEnabled(id) -> "Disabled by global tool policy"
+            else -> null
+        }
 
     /**
      * Return enabled tools for a sub-agent.

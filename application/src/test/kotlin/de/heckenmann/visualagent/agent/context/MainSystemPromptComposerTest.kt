@@ -26,15 +26,16 @@ class MainSystemPromptComposerTest {
                 id = "worker",
                 name = "Worker",
                 role = "Research",
-                config = AgentConfig(tools = listOf("system:time", "system:client-runtime", "terminal")),
+                config = AgentConfig(tools = listOf("network:dns", "system:client-runtime", "terminal")),
             )
-        val registered = setOf(ToolId("system:time"), ToolId("system:client-runtime"), ToolId("terminal"))
+        val registered = setOf(ToolId("network:dns"), ToolId("system:client-runtime"), ToolId("terminal"))
 
-        assertEquals(mapOf(ToolId("system:time") to listOf("worker")), service.catalogWorkers(listOf(worker), registered))
-        assertFalse(ToolId("system:time") in service.mainAgentTools())
+        assertEquals(mapOf(ToolId("network:dns") to listOf("worker")), service.catalogWorkers(listOf(worker), registered))
+        assertFalse(ToolId("network:dns") in service.mainAgentTools())
+        assertTrue(ToolId("system:time") in service.mainAgentTools())
         assertTrue(service.catalogWorkers(emptyList(), registered).isEmpty())
 
-        service.setToolGloballyEnabled("system:time", enabled = false)
+        service.setToolGloballyEnabled("network:dns", enabled = false)
 
         assertTrue(service.catalogWorkers(listOf(worker), registered).isEmpty())
     }
