@@ -23,7 +23,7 @@ upload_missing_release_assets() {
       missing+=("$file")
       continue
     fi
-    size="$(stat -c '%s' "$file")"
+    size="$(stat -c '%s' "$file" 2>/dev/null || stat -f '%z' "$file")"
     digest="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
     jq -e --argjson size "$size" --arg digest "$digest" \
       '.[0].state == "uploaded" and .[0].size == $size and .[0].digest == $digest' <<< "$records" >/dev/null || {
@@ -38,9 +38,12 @@ upload_missing_release_assets() {
       echo 'Immutable releases must have all verified assets before publication.' >&2
       return 1
     fi
-    for id in "${placeholders[@]}"; do
-      gh api -X DELETE "repos/$GH_REPO/releases/assets/$id"
-    done
+    # macOS Bash 3.2 treats expansion of an empty array as unset under nounset.
+    if ((${#placeholders[@]})); then
+      for id in "${placeholders[@]}"; do
+        gh api -X DELETE "repos/$GH_REPO/releases/assets/$id"
+      done
+    fi
     gh release upload "$RELEASE_TAG" "${missing[@]}" --repo "$GH_REPO"
   fi
   gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets?per_page=100" | bash scripts/release-tools.sh verify-assets --assets "$assets_dir" --uploaded

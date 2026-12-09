@@ -42,7 +42,7 @@ class PosixSmokeTest {
             run(
                 listOf("bash", script.toString(), "linux", "jar", artifact.toString()),
                 mapOf(
-                    "FIXTURE_ARTIFACT" to artifact.toString(),
+                    "FIXTURE_ARTIFACT" to artifact.toRealPath().toString(),
                 ),
             )
         assertEquals(0, result.first, result.second)
