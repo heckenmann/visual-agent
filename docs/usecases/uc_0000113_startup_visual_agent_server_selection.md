@@ -1,73 +1,28 @@
-# UC-0000113: Select a Visual Agent server at startup
+# UC-0000113: Start the desktop runtime
 
 ## Goal
 
-Allow the desktop client to show the built-in local Visual Agent server and saved
-remote Visual Agent server bookmarks before any application server is contacted.
-
-## Primary Actors
-
-- User
-- Desktop startup host
-
-## Preconditions
-
-- The desktop application is starting.
+Start one interactive desktop application without asking the user to select a Visual Agent server. The splash remains responsive through local startup, errors and retry.
 
 ## Main Flow
 
-1. The splash screen loads client-local server bookmarks from the operating-system user-config directory.
-2. The built-in Local server is always shown as the only currently executable target.
-3. The user can add, edit, or delete a remote Visual Agent server bookmark in the shared modal frame.
-4. Bookmark changes are validated and atomically persisted without contacting a Visual Agent server.
-5. Remote entries visibly state that connecting is not available yet.
-6. The user explicitly selects Local.
-7. Only then does the desktop start the local application server, connect its protocol client, and evaluate server-owned onboarding.
+1. Compose opens a splash with startup status and an accessible Close Visual Agent action.
+2. The desktop host starts the bundled Spring runtime automatically in the same process, without opening a Visual Agent TCP listener.
+3. The host checks readiness over in-process gRPC before loading layout, settings and onboarding state.
+4. Once ready, the desktop opens onboarding or the workspace as appropriate.
 
-## Result
+## Alternatives
 
-Server-location bootstrap data remains separate from LLM provider configuration, credentials, models, and server persistence. The client-local bootstrap file remains client-owned after connection; server-owned settings are read later through `ApplicationPort`, never through direct database access.
-
-## Close Application
-
-The splash logo uses a narrow inset, a subtle one-dp outline, and low elevation
-on a translucent neutral theme surface rather than a thick accent-colored frame.
-
-The frameless splash provides an always-enabled, icon-only **Close Visual Agent**
-button in its upper-right corner, with a matching tooltip and accessibility label.
-It uses the window's existing application shutdown callback during server selection,
-connection/startup, and failure; it does not start a server or bypass lifecycle cleanup.
-
-## Tool Calls
-
-- None.
-
-## Code Entry Points
-
-- `de.heckenmann.visualagent.desktop.DesktopServerBookmarkStore`
-- `de.heckenmann.visualagent.desktop.ComposeStartupServerBookmarks`
-- `de.heckenmann.visualagent.desktop.ComposeStartupHost`
+- If an explicit legacy remote-endpoint setting is present, show a clear error without dialing it or automatically switching profiles.
+- The old server bookmark controls are removed; the desktop does not read or modify saved bookmarks at startup.
+- If startup fails, show a safe message and provide Retry and Close Visual Agent. Closing uses the normal lifecycle cleanup.
 
 ## Acceptance Criteria
 
-- Local is available when the bookmark file is missing or invalid.
-- Bookmark JSON contains only Visual Agent server locations and no secrets.
-- Remote server bookmarks cannot start an unsupported remote transport.
-- Rendering the splash or loading bookmarks never starts a local server.
-- Selecting Local starts the bundled server only after the selection action.
-- Client and server storage roots are resolved independently; a remote client never receives or computes the server database path.
-- The splash uses a decorative bundled light/dark background with centered
-  aspect-preserving crop and a theme-derived contrast overlay. Status, errors,
-  and server-selection controls remain readable and accessible.
-- Before connecting, appearance follows the operating system because theme
-  configuration belongs to the server database. No duplicate client theme
-  preference or direct database access is introduced. Once settings are loaded,
-  startup screens use the server-selected Light, Dark, or System mode.
-- Startup, onboarding, and the workspace share Compose's system-theme resolver.
-  Unknown platform appearance uses the same light fallback everywhere; no OS
-  command is executed during composition to determine appearance.
-- Missing or invalid images fall back to the theme background without stopping
-  startup. Resource reads and image decoding run off the UI thread.
+- A normal desktop launch starts without a local/remote choice or an extra click.
+- Progress, retry, and close remain accessible. The workspace never opens before readiness.
+- The in-process gRPC handshake still runs. Outbound LLM provider configuration stays separate.
+- Startup initially follows system appearance and switches to the saved theme once loaded. Invalid or missing images do not block startup.
 
 ## Background Assets and Dependency Decision
 

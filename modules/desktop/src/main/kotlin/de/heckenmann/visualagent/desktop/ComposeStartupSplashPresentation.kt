@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -49,16 +48,12 @@ private val SplashContentShape = RoundedCornerShape(28.dp)
 private val SplashStatusShape = RoundedCornerShape(18.dp)
 private val SplashIconShape = RoundedCornerShape(24.dp)
 
-/** Renders the polished server-selection experience inside the desktop splash window. */
+/** Renders the local startup progress inside the desktop splash window. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ComposeStartupSplashPresentation(
     status: StartupStatus,
-    bookmarks: DesktopServerBookmarkLoadResult,
-    onStartLocal: () -> Unit,
     onRetry: () -> Unit,
-    onCreateServer: () -> Unit,
-    onEditServer: (DesktopServerBookmark) -> Unit,
     darkTheme: Boolean,
     onCloseRequest: () -> Unit,
 ) {
@@ -80,15 +75,9 @@ internal fun ComposeStartupSplashPresentation(
                 ) {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(if (showHero) 28.dp else 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
                     ) {
-                        ComposeStartupServerBookmarks(
-                            loadResult = bookmarks,
-                            onStartLocal = onStartLocal,
-                            onCreateServer = onCreateServer,
-                            onEditServer = onEditServer,
-                            modifier = Modifier.fillMaxWidth().weight(1f),
-                        )
+                        Text("Starting Visual Agent", style = MaterialTheme.typography.titleLarge)
                         SplashStatus(status = status, onRetry = onRetry)
                     }
                 }
@@ -145,16 +134,6 @@ private fun SplashHero(modifier: Modifier) {
             style = MaterialTheme.typography.titleMedium,
             color = colors.onSurfaceVariant,
         )
-        Spacer(Modifier.height(24.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = colors.tertiary)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                "Choose a Visual Agent server to begin.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-            )
-        }
     }
 }
 
@@ -173,7 +152,7 @@ private fun SplashStatus(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (status.phase != StartupPhase.WAITING_FOR_SERVER_SELECTION && status.phase != StartupPhase.FAILED) {
+            if (status.phase != StartupPhase.FAILED) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(12.dp))
             }

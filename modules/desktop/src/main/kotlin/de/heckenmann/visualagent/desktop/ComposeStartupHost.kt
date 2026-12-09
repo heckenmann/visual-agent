@@ -65,15 +65,7 @@ private fun ComposeStartupHost(
 ) {
     val renderLog = LocalStartupRenderLog.current
     var startupAttempt by remember { mutableStateOf(0) }
-    var startupStatus by remember { mutableStateOf(StartupStatus.waitingForServerSelection()) }
-    var startRequested by
-        remember {
-            mutableStateOf(
-                DesktopStartupSmokeSupport.autoStartRequested(
-                    System.getProperty(DesktopStartupSmokeSupport.AUTO_START_PROPERTY),
-                ),
-            )
-        }
+    var startupStatus by remember { mutableStateOf(StartupStatus.initial()) }
     var springContext by remember { mutableStateOf<ConfigurableApplicationContext?>(null) }
     var serverConnection by remember { mutableStateOf<ApplicationConnection?>(null) }
     var dependencies by remember { mutableStateOf<ComposeApplicationDependencies?>(null) }
@@ -85,19 +77,10 @@ private fun ComposeStartupHost(
     var startupThemeMode by remember { mutableStateOf(ThemeMode.SYSTEM) }
     val currentContext = rememberUpdatedState(springContext)
     val currentConnection = rememberUpdatedState(serverConnection)
-    val bookmarkStore = remember { DesktopServerBookmarkStore() }
-    var bookmarks by remember {
-        mutableStateOf<DesktopServerBookmarkLoadResult>(DesktopServerBookmarkLoadResult.Loaded(DesktopServerBookmarkState()))
-    }
     val composeScope = rememberCoroutineScope()
 
-    LaunchedEffect(bookmarkStore) {
-        bookmarks = withContext(Dispatchers.IO) { bookmarkStore.load() }
-    }
-
-    LaunchedEffect(startupAttempt, startRequested) {
-        if (!startRequested) return@LaunchedEffect
-        startupStatus = StartupStatus.resolvingEndpoint()
+    LaunchedEffect(startupAttempt) {
+        startupStatus = StartupStatus.startingServer()
         dependencies = null
         persistedLayout = null
         onboardingState = null
@@ -109,28 +92,21 @@ private fun ComposeStartupHost(
             previousConnection?.close()
             previousContext?.close()
         }
-        var endpoint: DesktopServerEndpoint? = null
         var context: ConfigurableApplicationContext? = null
         var contextPublished = false
         try {
-            endpoint = withContext(Dispatchers.IO) { selectEndpoint() }
-            val selectedEndpoint = endpoint
-            if (selectedEndpoint is DesktopServerEndpoint.RemoteTls) {
-                startupStatus = StartupStatus.connectingRemote()
-                startupStatus = StartupStatus.handshaking()
-                withContext(Dispatchers.IO) { awaitProtocolHandshake(selectedEndpoint) }
-                error("Remote application transport is not available in this desktop build")
+            if (!System.getProperty(DesktopServerEndpointSelector.REMOTE_ENDPOINT_PROPERTY).isNullOrBlank()) {
+                startupStatus =
+                    StartupStatus.failed("The remote endpoint setting is no longer supported. Remove it and restart Visual Agent.")
+                return@LaunchedEffect
             }
-            val localEndpoint =
-                selectedEndpoint as? DesktopServerEndpoint.LocalInProcess
-                    ?: error("Unsupported desktop server endpoint")
-            startupStatus = StartupStatus.startingServer()
+            val localEndpoint = withContext(Dispatchers.IO) { selectEndpoint() } as DesktopServerEndpoint.LocalInProcess
             context =
                 runInterruptible(Dispatchers.IO) {
                     SpringApplicationBuilder(VisualAgentApplication::class.java)
                         .web(WebApplicationType.NONE)
                         .properties("visualagent.server.in-process-name=${localEndpoint.name}")
-                        .run()
+                        .run("--visualagent.server.port=0")
                 }
             springContext = context
             contextPublished = true
@@ -143,7 +119,7 @@ private fun ComposeStartupHost(
         } catch (failure: Exception) {
             val migrationFailure = failure.databaseMigrationFailure()
             if (migrationFailure == null) {
-                logger.error("Could not start the desktop server", failure)
+                logger.error("Could not start the desktop application", failure)
             } else {
                 logger.error(
                     "Database migration failed: reason={}, backup={}, causeType={}",
@@ -153,12 +129,7 @@ private fun ComposeStartupHost(
                 )
             }
             withContext(Dispatchers.IO + NonCancellable) { context?.close() }
-            startupStatus =
-                if (endpoint is DesktopServerEndpoint.RemoteTls) {
-                    StartupStatus.failed("The remote server could not be used by this desktop build")
-                } else {
-                    StartupStatus.failed(migrationFailure?.userMessage())
-                }
+            startupStatus = StartupStatus.failed(migrationFailure?.userMessage())
         }
     }
 
@@ -174,6 +145,7 @@ private fun ComposeStartupHost(
                 LocalApplicationConnection(localServer) {
                     context.getBean(ApplicationPort::class.java)
                 }
+            startupStatus = StartupStatus.handshaking()
             withContext(Dispatchers.IO) { connection.awaitReady() }
             serverConnection = connection
             startupStatus = StartupStatus.loadingRuntime()
@@ -242,27 +214,7 @@ private fun ComposeStartupHost(
             ComposeStartupSplashWindow(
                 themeMode = startupThemeMode,
                 status = startupStatus,
-                bookmarks = bookmarks,
-                onSaveBookmarks = { next ->
-                    composeScope.launch {
-                        bookmarks =
-                            runCatching {
-                                withContext(Dispatchers.IO) {
-                                    bookmarkStore.save(next)
-                                    DesktopServerBookmarkLoadResult.Loaded(next)
-                                }
-                            }.getOrElse {
-                                DesktopServerBookmarkLoadResult.Invalid(
-                                    "Could not save server bookmarks. The previous file was left unchanged.",
-                                )
-                            }
-                    }
-                },
-                onStartLocal = { startRequested = true },
-                onRetry = {
-                    startRequested = true
-                    startupAttempt += 1
-                },
+                onRetry = { startupAttempt += 1 },
                 onCloseRequest = {
                     if (shutdownCoordinator.requestExit()) {
                         exitApplication()
