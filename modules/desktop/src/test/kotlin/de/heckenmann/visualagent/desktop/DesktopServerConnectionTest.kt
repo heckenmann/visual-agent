@@ -1,6 +1,5 @@
 package de.heckenmann.visualagent.desktop
 
-import de.heckenmann.visualagent.protocol.ApplicationPort
 import de.heckenmann.visualagent.protocol.ConversationPort
 import de.heckenmann.visualagent.protocol.v1.ServerFrame
 import de.heckenmann.visualagent.server.VisualAgentGrpcServer
@@ -12,7 +11,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** Verifies the desktop-to-server in-process transport without a network socket. */
@@ -52,13 +50,12 @@ class DesktopServerConnectionTest {
     @Test
     fun `local application connection exposes ports only after readiness`() {
         runBlocking {
-            val application = mockk<ApplicationPort>(relaxed = true)
-            val connection = LocalApplicationConnection(server) { application }
+            val connection = LocalApplicationConnection(server.inProcessServerName())
 
             assertFailsWith<IllegalStateException> { connection.application }
             server.start()
             connection.awaitReady()
-            assertSame(application, connection.application)
+            assertTrue(connection.application is GrpcDesktopApplicationPort)
 
             connection.close()
             assertFailsWith<IllegalStateException> { connection.application }

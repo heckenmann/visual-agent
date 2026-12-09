@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Permission assigned to one explicitly approved directory root. */
 enum class DirectoryAccessMode { READ_ONLY, READ_WRITE }
 
@@ -7,6 +9,7 @@ enum class DirectoryAccessMode { READ_ONLY, READ_WRITE }
 enum class DirectoryGrantOrigin { SERVER, CLIENT }
 
 /** User-facing directory grant state returned through the protocol boundary. */
+@Serializable
 data class DirectoryGrantView(
     val id: String,
     val displayName: String,
@@ -19,6 +22,7 @@ data class DirectoryGrantView(
 )
 
 /** One server-owned directory offered by the direct-user directory picker. */
+@Serializable
 data class ServerDirectoryPickerEntry(
     val selectionId: String,
     val displayName: String,
@@ -27,6 +31,7 @@ data class ServerDirectoryPickerEntry(
 )
 
 /** One bounded page from the direct-user server directory browser. */
+@Serializable
 data class ServerDirectoryPickerPage(
     val entries: List<ServerDirectoryPickerEntry>,
     val nextPageToken: String?,

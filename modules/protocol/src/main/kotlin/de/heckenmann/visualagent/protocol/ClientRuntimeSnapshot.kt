@@ -1,6 +1,9 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Bounded, non-secret runtime metrics reported by the desktop client for one conversation request. */
+@Serializable
 data class ClientRuntimeSnapshot(
     /** Client process identifier, used only to determine whether local client/server share a process. */
     val processId: Long,

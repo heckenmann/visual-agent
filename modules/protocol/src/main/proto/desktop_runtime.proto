@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Local lifecycle and status operations, not published on the network endpoint. */
+service DesktopRuntimeService {
+  rpc ReadState(DesktopRuntimeRequest) returns (DesktopRuntimeState);
+  rpc BeginShutdown(DesktopRuntimeRequest) returns (DesktopRuntimeAck);
+  rpc CancelActiveWork(DesktopRuntimeRequest) returns (DesktopRuntimeAck);
+  rpc ReadInformation(DesktopRuntimeRequest) returns (DesktopRuntimeInformation);
+}
+message DesktopRuntimeRequest {}
+message DesktopRuntimeAck {}
+message DesktopRuntimeState {
+  bool closing = 1;
+}
+message DesktopRuntimeInformation {
+  string version = 1;
+  string runtime_name = 2;
+  string runtime_version = 3;
+  string operating_system = 4;
+  string operating_system_version = 5;
+  string architecture = 6;
+}

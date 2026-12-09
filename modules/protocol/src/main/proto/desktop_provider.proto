@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** The bundled desktop provider catalog, not exposed by the legacy network endpoint. */
+service DesktopProviderService {
+  rpc ListProviders(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc EnabledProviders(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc GetProvider(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc SelectableModels(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc ActiveProviderId(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc ActiveModelId(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc SetActiveProvider(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc SetActiveSelection(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc SaveProvider(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc ReplaceProfiles(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc TaskModelAssignments(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc ReplaceTaskModelAssignments(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc DeleteProvider(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc RefreshModels(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc DiscoverModels(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc ModelDetails(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc ProbeModelCapability(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc BeginDirectSignIn(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc BeginStagedDirectSignIn(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc AwaitDirectSignIn(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc CancelDirectSignIn(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc SignOutDirectProvider(DesktopProviderValue) returns (DesktopProviderValue);
+  rpc WatchProviders(DesktopProviderValue) returns (stream DesktopProviderValue);
+}
+message DesktopProviderValue {
+  // The explicitly named RPC determines the Kotlin-serialized request and result types.
+  string json = 1;
+}

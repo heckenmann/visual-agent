@@ -1,6 +1,9 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** One bounded, point-in-time page from the explicitly requested client process inventory. */
+@Serializable
 data class ClientProcessInventorySnapshot(
     /** Zero-based offset used for a list request, or zero for a show request. */
     val offset: Int,
@@ -13,6 +16,7 @@ data class ClientProcessInventorySnapshot(
 )
 
 /** Bounded server request for a client process inventory page or one process. */
+@Serializable
 data class ClientProcessInventoryRequest(
     /** Either `list` or `show`. */
     val action: String,
@@ -32,14 +36,15 @@ data class ClientProcessInventoryRequest(
         }
     }
 
-    private companion object {
-        const val LIST_ACTION = "list"
-        const val SHOW_ACTION = "show"
-        const val MAX_PAGE_SIZE = 100
+    companion object {
+        private const val LIST_ACTION = "list"
+        private const val SHOW_ACTION = "show"
+        private const val MAX_PAGE_SIZE = 100
     }
 }
 
 /** One client-host process entry as reported by the local operating system. */
+@Serializable
 data class ClientProcessEntry(
     /** Process identifier on the desktop client. */
     val pid: Long,

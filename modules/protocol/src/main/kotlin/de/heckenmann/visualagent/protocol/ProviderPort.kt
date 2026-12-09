@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Provider catalog and model discovery operations exposed to the UI. */
 interface ProviderPort {
     /** Lists every configured provider profile. */
@@ -97,6 +99,7 @@ interface ProviderPort {
 }
 
 /** Provider-qualified application-wide model choice for one task capability. */
+@Serializable
 data class TaskModelAssignment(
     val capability: String,
     val providerId: String,
@@ -104,6 +107,7 @@ data class TaskModelAssignment(
 )
 
 /** Browser instructions; authorization URLs may contain identity hints and must never be logged. */
+@Serializable
 data class ProviderSignInSession(
     val id: String,
     val authorizationUrl: String,
@@ -112,6 +116,7 @@ data class ProviderSignInSession(
 }
 
 /** Safe account-registration reference returned after successful server-side validation. */
+@Serializable
 data class ProviderSignInResult(
     val credentialReference: String,
     val accountLabel: String,
@@ -141,6 +146,7 @@ enum class DirectProviderAuthMode {
 }
 
 /** Configured provider profile; OAuth secrets are represented only by an opaque server reference. */
+@Serializable
 data class ProviderProfile(
     val id: String,
     val name: String,
@@ -158,6 +164,7 @@ data class ProviderProfile(
 )
 
 /** Configured model metadata. */
+@Serializable
 data class ProviderModel(
     val id: String,
     val name: String = id,
@@ -180,6 +187,7 @@ data class ProviderModel(
  * @property capabilitiesOverridden Whether a legacy whole-set override is active
  * @property capabilityOverrides Per-capability user overrides
  */
+@Serializable
 data class ModelDetails(
     val model: String,
     val modifiedAt: String,

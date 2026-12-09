@@ -1,10 +1,12 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Immutable conversation message transferred across the UI/server boundary. */
+@Serializable
 data class ConversationMessage(
     val role: String,
     val content: String,
@@ -24,6 +26,7 @@ data class ConversationMessage(
 )
 
 /** Safe per-response diagnostics displayed without parsing provider payloads in the UI. */
+@Serializable
 data class ConversationResponseTelemetry(
     val model: String,
     val finishReason: String? = null,
@@ -37,6 +40,7 @@ data class ConversationResponseTelemetry(
 )
 
 /** Page of persisted conversation messages returned by the server. */
+@Serializable
 data class ConversationHistoryPage(
     val messages: List<ConversationMessage>,
     val offset: Int,
@@ -162,6 +166,7 @@ interface ConversationPort {
 }
 
 /** One exact text delta assigned to its structural assistant-turn identity. */
+@Serializable
 data class ConversationStreamUpdate(
     val assistantTurnId: String,
     val textDelta: String,
@@ -175,11 +180,13 @@ data class ConversationStreamResult(
 )
 
 /** Result of clearing a conversation and composing its new welcome message. */
+@Serializable
 data class ConversationClearResult(
     val warning: String? = null,
 )
 
 /** Persisted conversation-panel preferences exposed through the protocol boundary. */
+@Serializable
 data class ConversationPreferences(
     val inputPlacement: ConversationInputPlacement = ConversationInputPlacement.CONVERSATION_MESSAGE,
     val queueFlushMode: String = "ONE_BY_ONE",

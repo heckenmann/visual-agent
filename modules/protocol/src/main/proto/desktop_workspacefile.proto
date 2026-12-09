@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Desktop-only workspacefile operations. */
+service DesktopWorkspaceFileService {
+  rpc WorkspaceRoot(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc ListFiles(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc ListDirectories(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc CreateDirectory(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc ActiveDownloads(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc PauseDownload(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc ResumeDownload(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc CancelDownload(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc SyncMetadataWithFilesystem(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc RenameFile(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc DeleteFile(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc DeleteDirectory(DesktopWorkspaceFileValue) returns (DesktopWorkspaceFileValue);
+  rpc ImportFile(DesktopWorkspaceUpload) returns (DesktopWorkspaceFileValue);
+  rpc CreateManagedFile(DesktopWorkspaceUpload) returns (DesktopWorkspaceFileValue);
+  rpc ReadBytes(DesktopWorkspaceFileValue) returns (DesktopWorkspaceBytes);
+  rpc WatchFiles(DesktopWorkspaceFileValue) returns (stream DesktopWorkspaceFileValue);
+  rpc WatchDownloads(DesktopWorkspaceFileValue) returns (stream DesktopWorkspaceFileValue);
+}
+message DesktopWorkspaceFileValue {
+  string json = 1;
+}
+message DesktopWorkspaceUpload {
+  string directory = 1;
+  string name = 2;
+  bytes contents = 3;
+  optional string mime_type = 4;
+}
+message DesktopWorkspaceBytes {
+  bytes contents = 1;
+}

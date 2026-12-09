@@ -9,20 +9,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.application
 import de.heckenmann.visualagent.AppIdentity
-import de.heckenmann.visualagent.VisualAgentApplication
-import de.heckenmann.visualagent.protocol.ApplicationConnection
-import de.heckenmann.visualagent.protocol.ApplicationPort
 import de.heckenmann.visualagent.protocol.LayoutPosition
 import de.heckenmann.visualagent.protocol.LayoutSize
 import de.heckenmann.visualagent.protocol.LayoutWindowState
 import de.heckenmann.visualagent.protocol.OnboardingState
 import de.heckenmann.visualagent.protocol.ThemeMode
 import de.heckenmann.visualagent.protocol.WorkspaceLayoutSnapshot
-import de.heckenmann.visualagent.server.VisualAgentGrpcServer
 import de.heckenmann.visualagent.ui.application.ComposeApplicationDependencies
 import de.heckenmann.visualagent.ui.application.StartupStatus
 import kotlinx.coroutines.CancellationException
@@ -32,9 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
-import org.springframework.boot.WebApplicationType
-import org.springframework.boot.builder.SpringApplicationBuilder
-import org.springframework.context.ConfigurableApplicationContext
 
 private val logger = LoggerFactory.getLogger("de.heckenmann.visualagent.desktop.ComposeStartupHost")
 
@@ -66,8 +58,7 @@ private fun ComposeStartupHost(
     val renderLog = LocalStartupRenderLog.current
     var startupAttempt by remember { mutableStateOf(0) }
     var startupStatus by remember { mutableStateOf(StartupStatus.initial()) }
-    var springContext by remember { mutableStateOf<ConfigurableApplicationContext?>(null) }
-    var serverConnection by remember { mutableStateOf<ApplicationConnection?>(null) }
+    val runtime = remember { DesktopRuntimeBootstrap() }
     var dependencies by remember { mutableStateOf<ComposeApplicationDependencies?>(null) }
     var persistedLayout by remember { mutableStateOf<WorkspaceLayoutSnapshot?>(null) }
     var persistedWindows by remember { mutableStateOf<List<LayoutWindowState>>(emptyList()) }
@@ -75,8 +66,6 @@ private fun ComposeStartupHost(
     var manualOnboardingRequested by remember { mutableStateOf(false) }
     var mainWindowStarted by remember { mutableStateOf(false) }
     var startupThemeMode by remember { mutableStateOf(ThemeMode.SYSTEM) }
-    val currentContext = rememberUpdatedState(springContext)
-    val currentConnection = rememberUpdatedState(serverConnection)
     val composeScope = rememberCoroutineScope()
 
     LaunchedEffect(startupAttempt) {
@@ -84,37 +73,31 @@ private fun ComposeStartupHost(
         dependencies = null
         persistedLayout = null
         onboardingState = null
-        val previousConnection = serverConnection
-        serverConnection = null
-        val previousContext = springContext
-        springContext = null
-        withContext(Dispatchers.IO) {
-            previousConnection?.close()
-            previousContext?.close()
-        }
-        var context: ConfigurableApplicationContext? = null
-        var contextPublished = false
         try {
             if (!System.getProperty(DesktopServerEndpointSelector.REMOTE_ENDPOINT_PROPERTY).isNullOrBlank()) {
                 startupStatus =
                     StartupStatus.failed("The remote endpoint setting is no longer supported. Remove it and restart Visual Agent.")
                 return@LaunchedEffect
             }
-            val localEndpoint = withContext(Dispatchers.IO) { selectEndpoint() } as DesktopServerEndpoint.LocalInProcess
-            context =
+            val session =
                 runInterruptible(Dispatchers.IO) {
-                    SpringApplicationBuilder(VisualAgentApplication::class.java)
-                        .web(WebApplicationType.NONE)
-                        .properties("visualagent.server.in-process-name=${localEndpoint.name}")
-                        .run("--visualagent.server.port=0")
+                    runtime.stop()
+                    runtime.start()
                 }
-            springContext = context
-            contextPublished = true
+            startupStatus = StartupStatus.handshaking()
+            withContext(Dispatchers.IO) { session.connection.awaitReady() }
             startupStatus = StartupStatus.loadingRuntime()
+            val loadedDependencies = withContext(Dispatchers.IO) { session.loadDependencies() }
+            val applicationPort = loadedDependencies.applicationPort
+            val loadedLayout = withContext(Dispatchers.IO) { applicationPort.layout.report() }
+            startupThemeMode = withContext(Dispatchers.IO) { applicationPort.settings.snapshot().uiThemeMode }
+            dependencies = loadedDependencies
+            persistedLayout = loadedLayout
+            persistedWindows = loadedLayout.windows
+            onboardingState = withContext(Dispatchers.IO) { applicationPort.onboarding.state() }
+            renderLog.report("Desktop startup server readiness: ready")
+            startupStatus = StartupStatus.ready()
         } catch (cancelled: CancellationException) {
-            if (!contextPublished) {
-                withContext(Dispatchers.IO + NonCancellable) { context?.close() }
-            }
             throw cancelled
         } catch (failure: Exception) {
             val migrationFailure = failure.databaseMigrationFailure()
@@ -128,74 +111,16 @@ private fun ComposeStartupHost(
                     migrationFailure.cause?.javaClass?.simpleName,
                 )
             }
-            withContext(Dispatchers.IO + NonCancellable) { context?.close() }
+            withContext(Dispatchers.IO + NonCancellable) {
+                runCatching { runtime.stop() }.onFailure { logger.error("Could not stop the desktop runtime", it) }
+            }
             startupStatus = StartupStatus.failed(migrationFailure?.userMessage())
         }
     }
 
-    LaunchedEffect(springContext) {
-        val context = springContext ?: return@LaunchedEffect
-        var connection: ApplicationConnection? = null
-        try {
-            val localServer =
-                withContext(Dispatchers.IO) {
-                    context.getBean(VisualAgentGrpcServer::class.java)
-                }
-            connection =
-                LocalApplicationConnection(localServer) {
-                    context.getBean(ApplicationPort::class.java)
-                }
-            startupStatus = StartupStatus.handshaking()
-            withContext(Dispatchers.IO) { connection.awaitReady() }
-            serverConnection = connection
-            startupStatus = StartupStatus.loadingRuntime()
-            val applicationPort = withContext(Dispatchers.IO) { connection.application }
-            val loadedDependencies =
-                ComposeApplicationDependencies(
-                    applicationPort = applicationPort,
-                    beanDefinitionCount = context.beanDefinitionCount,
-                    clientImagePort = LocalClientImagePort(),
-                    clientRuntimeDiagnostics = JvmClientRuntimeDiagnosticsPort(),
-                    clientProcessInventoryDiagnostics = JvmClientProcessInventoryDiagnosticsPort(),
-                    clientDirectoryAccess =
-                        LocalClientDirectoryGrantAdministrationPort(
-                            context.getBean(de.heckenmann.visualagent.workspace.ClientDirectoryCapabilityRegistry::class.java),
-                            context.getBean(de.heckenmann.visualagent.workspace.VisualAgentProtectedDirectoryPolicy::class.java),
-                        ),
-                )
-            val loadedLayout = withContext(Dispatchers.IO) { applicationPort.layout.report() }
-            startupThemeMode = withContext(Dispatchers.IO) { applicationPort.settings.snapshot().uiThemeMode }
-            dependencies = loadedDependencies
-            persistedLayout = loadedLayout
-            persistedWindows = loadedLayout.windows
-            onboardingState = withContext(Dispatchers.IO) { applicationPort.onboarding.state() }
-            renderLog.report("Desktop startup server readiness: ready")
-            startupStatus = StartupStatus.ready()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            logger.error("Could not connect the desktop client to its local server", failure)
-            serverConnection = null
-            springContext = null
-            withContext(Dispatchers.IO + NonCancellable) {
-                connection?.close()
-                context.close()
-            }
-            startupStatus = StartupStatus.failed()
-        }
-    }
-
-    DisposableEffect(Unit) {
+    DisposableEffect(runtime) {
         onDispose {
-            val connection = currentConnection.value
-            val context = currentContext.value
-            shutdownCoordinator.closeResources {
-                try {
-                    connection?.close()
-                } finally {
-                    context?.close()
-                }
-            }
+            shutdownCoordinator.closeResources(runtime::close)
         }
     }
 

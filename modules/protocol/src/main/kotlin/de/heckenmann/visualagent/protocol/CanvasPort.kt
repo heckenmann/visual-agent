@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Toolkit-neutral canvas operations exposed across the UI/application boundary. */
 interface CanvasPort {
     /** Reads the current canvas snapshot. */
@@ -94,6 +96,7 @@ interface CanvasPort {
 }
 
 /** Immutable canvas state transferred to the presentation client. */
+@Serializable
 data class CanvasSnapshot(
     val figureCount: Int,
     val zoomPercent: Int,
@@ -103,6 +106,7 @@ data class CanvasSnapshot(
 )
 
 /** Immutable summary of one canvas figure. */
+@Serializable
 data class CanvasFigureSnapshot(
     val index: Int,
     val type: String,
@@ -117,12 +121,14 @@ data class CanvasFigureSnapshot(
 )
 
 /** Point used by freehand canvas strokes. */
+@Serializable
 data class CanvasPoint(
     val x: Double,
     val y: Double,
 )
 
 /** Reference to a persisted editable canvas document. */
+@Serializable
 data class CanvasDocumentReference(
     val id: String,
     val relativePath: String,
@@ -131,6 +137,7 @@ data class CanvasDocumentReference(
 )
 
 /** Encoded image produced by a canvas capture operation. */
+@Serializable
 data class CanvasImageSnapshot(
     val format: String,
     val mimeType: String,

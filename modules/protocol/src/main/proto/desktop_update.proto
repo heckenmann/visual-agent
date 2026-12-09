@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Local application update operations against the existing managed staging service. */
+service DesktopUpdateService {
+  rpc Check(DesktopUpdateRequest) returns (DesktopUpdateResult);
+  rpc Download(DesktopUpdateRequest) returns (DesktopUpdateResult);
+  rpc Install(DesktopInstallRequest) returns (DesktopUpdateResult);
+}
+message DesktopUpdateRequest {
+  bool include_prerelease = 1;
+  optional string package_type = 2;
+  optional string release_tag = 3;
+  optional string asset_name = 4;
+}
+message DesktopInstallRequest {
+  string staged_id = 1;
+}
+message DesktopUpdateResult {
+  // The method determines the Kotlin-serialized result type.
+  string json = 1;
+}

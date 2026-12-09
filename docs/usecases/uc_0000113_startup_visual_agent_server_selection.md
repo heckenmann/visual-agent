@@ -8,7 +8,7 @@ Start one interactive desktop application without asking the user to select a Vi
 
 1. Compose opens a splash with startup status and an accessible Close Visual Agent action.
 2. The desktop host starts the bundled Spring runtime automatically in the same process, without opening a Visual Agent TCP listener.
-3. The host checks readiness over in-process gRPC before loading layout, settings and onboarding state.
+3. The host checks readiness over in-process gRPC, then loads layout, settings and onboarding state through the gRPC client.
 4. Once ready, the desktop opens onboarding or the workspace as appropriate.
 
 ## Alternatives
@@ -21,7 +21,7 @@ Start one interactive desktop application without asking the user to select a Vi
 
 - A normal desktop launch starts without a local/remote choice or an extra click.
 - Progress, retry, and close remain accessible. The workspace never opens before readiness.
-- The in-process gRPC handshake still runs. Outbound LLM provider configuration stays separate.
+- The in-process gRPC handshake and subsequent presentation operations use the local channel. Outbound LLM provider configuration stays separate.
 - Startup initially follows system appearance and switches to the saved theme once loaded. Invalid or missing images do not block startup.
 
 ## Background Assets and Dependency Decision
@@ -37,3 +37,11 @@ loader. Library research on klibs.io and the official
 confirmed that packaged byte loading and decoding are already supported.
 The resource paths and safe loader live in `ComposeStartupBackground.kt`;
 foreground sizing is independent of the background's intrinsic dimensions.
+
+## Tool Calls
+
+- None. The readiness check uses internal gRPC, not a model tool.
+
+## Code Entry Points
+
+- `de.heckenmann.visualagent.desktop.ComposeStartupHost`

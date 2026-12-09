@@ -25,6 +25,7 @@ class VisualAgentGrpcServer(
     @Value("\${visualagent.server.bind-address:127.0.0.1}") private val bindAddress: String = LOOPBACK_ADDRESS,
     @Value("\${visualagent.server.tls.key-store-alias:server}") private val keyStoreAlias: String = DEFAULT_KEY_STORE_ALIAS,
     private val managedTlsMaterialService: ManagedTlsMaterialService? = null,
+    private val desktopServices: List<DesktopOnlyGrpcService> = emptyList(),
 ) : AutoCloseable {
     private var inProcessServer: Server? = null
     private var remoteServer: Server? = null
@@ -47,6 +48,7 @@ class VisualAgentGrpcServer(
                 .forName(inProcessName)
                 .directExecutor()
                 .addService(service)
+                .apply { desktopServices.forEach { addService(it) } }
                 .build()
                 .start()
         if (port > 0) {

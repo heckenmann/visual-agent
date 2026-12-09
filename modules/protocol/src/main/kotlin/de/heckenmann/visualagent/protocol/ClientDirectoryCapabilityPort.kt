@@ -1,6 +1,9 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Opaque registration emitted by the filesystem-owning desktop client. */
+@Serializable
 data class ClientDirectoryCapabilityRegistration(
     val grantId: String,
     val clientId: String,
@@ -8,6 +11,7 @@ data class ClientDirectoryCapabilityRegistration(
 )
 
 /** Safe metadata for one file or directory owned by a connected client. */
+@Serializable
 data class ClientDirectoryEntry(
     val path: String,
     val directory: Boolean,
@@ -15,6 +19,7 @@ data class ClientDirectoryEntry(
 )
 
 /** One bounded text-search match returned by a connected client. */
+@Serializable
 data class ClientDirectoryMatch(
     val path: String,
     val line: Int,

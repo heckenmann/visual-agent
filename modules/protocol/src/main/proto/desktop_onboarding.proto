@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Onboarding actions scoped to the bundled desktop process. */
+service DesktopOnboardingService {
+  rpc State(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+  rpc Providers(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+  rpc Agents(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+  rpc AgentCreationAvailability(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+  rpc Dismiss(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+  rpc DiscoverModels(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+  rpc Validate(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+  rpc Finish(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+  rpc CreateAgent(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+  rpc Complete(DesktopOnboardingValue) returns (DesktopOnboardingValue);
+}
+message DesktopOnboardingValue {
+  // The explicitly named RPC determines the Kotlin-serialized DTO type.
+  string json = 1;
+}

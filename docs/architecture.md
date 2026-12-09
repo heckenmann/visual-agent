@@ -514,8 +514,31 @@ request/response and streaming, todos, agents, providers/settings,
 workspace files, canvas operations, activity events, layout persistence, and lifecycle/cancel
 commands. Spring adapters in `application/server/` translate application services and internal
 event buses into these contracts. The local connection performs a gRPC in-process hello/readiness
-exchange without a network hop; the same session contract is the transport seam for a future
-remote deployment.
+exchange without a network hop. After readiness it exposes only a gRPC-backed
+`ApplicationPort`, with no direct delegate to the Spring application.
+
+### Desktop-only target (issue #611)
+
+The desktop bootstrap owns the Spring context and the in-process gRPC server and client
+lifecycles. Presentation receives a gRPC-backed client implementing the protocol ports,
+never a Spring context, a Spring-backed port, or another application implementation object.
+Readiness, ordinary requests, streaming, cancellation, and request-scoped desktop data
+must use the in-process protocol. This does not open a Visual Agent TCP listener.
+
+The local transport registers desktop business services separately from the legacy network
+session. The server validates locally selected grants with the existing protected-directory
+and filesystem-capability policies. Paths entered in the local picker travel only over the
+same-process channel, and capability registration does not enumerate or disclose file contents.
+
+Keep the existing Gradle modules. The `:ui` project depends on `:protocol`, not on
+`:application` or Spring. Only `:desktop` assembles the presentation and runtime;
+it must not pass runtime implementation objects into the presentation. Enforce these
+dependencies and imports in the build. No Java module descriptors or launcher changes
+are required for this boundary. It is not a security sandbox inside the JVM.
+
+Exercise real UI requests, streaming and cancellation in integration tests. After the
+in-process channel closes, a UI request must fail instead of falling back to a direct
+runtime call. A readiness-only smoke test does not meet this requirement.
 
 The dependency direction is enforced by `verifyModuleDependencies`, `verifyReactorBoundaries`, and source-import scans:
 

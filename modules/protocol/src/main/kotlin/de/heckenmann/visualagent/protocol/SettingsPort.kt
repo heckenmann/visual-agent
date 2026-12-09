@@ -3,6 +3,7 @@ package de.heckenmann.visualagent.protocol
 import de.heckenmann.visualagent.model.DEFAULT_MAX_AGENT_TURNS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 
 /** Runtime and presentation settings exchanged with the application. */
 interface SettingsPort {
@@ -56,6 +57,7 @@ enum class SettingsSection {
 }
 
 /** Serializable settings state needed by the Compose shell and panels. */
+@Serializable
 data class SettingsSnapshot(
     val providerId: String = "ollama",
     val modelId: String = "",
@@ -91,6 +93,7 @@ data class SettingsSnapshot(
  * The UI keeps this value local until the user explicitly saves the surrounding settings
  * dialog, so editing credentials or selecting another model cannot affect an active request.
  */
+@Serializable
 data class ProviderConfiguration(
     val providers: List<ProviderProfile>,
     val providerId: String,

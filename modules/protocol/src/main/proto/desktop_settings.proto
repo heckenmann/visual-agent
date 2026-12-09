@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Local presentation settings, separate from the network-facing session service. */
+service DesktopSettingsService {
+  rpc ReadSettings(DesktopSettingsRequest) returns (DesktopSettingsState);
+  rpc SaveSettings(DesktopSettingsSaveRequest) returns (DesktopSettingsAck);
+  rpc SaveSection(DesktopSettingsSectionRequest) returns (DesktopSettingsAck);
+  rpc SelectModel(DesktopSettingsModelRequest) returns (DesktopSettingsAck);
+  rpc SetFavorite(DesktopSettingsFavoriteRequest) returns (DesktopSettingsAck);
+  rpc WatchSettings(DesktopSettingsRequest) returns (stream DesktopSettingsState);
+}
+message DesktopSettingsRequest {}
+message DesktopSettingsAck {}
+message DesktopSettingsState {
+  // A Kotlin-serialized SettingsSnapshot, with no server implementation objects.
+  string snapshot_json = 1;
+}
+message DesktopSettingsSaveRequest {
+  DesktopSettingsState settings = 1;
+  // A transient ProviderConfiguration, supplied only on an explicit Save.
+  optional string provider_configuration_json = 2;
+}
+message DesktopSettingsSectionRequest {
+  string section = 1;
+  DesktopSettingsState settings = 2;
+}
+message DesktopSettingsModelRequest {
+  string provider_id = 1;
+  string model_id = 2;
+}
+message DesktopSettingsFavoriteRequest {
+  string model_id = 1;
+  bool favorite = 2;
+}

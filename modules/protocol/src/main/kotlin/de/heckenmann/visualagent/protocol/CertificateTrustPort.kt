@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Maximum size of one public PEM certificate accepted by the managed trust store. */
 const val MAX_TRUST_CERTIFICATE_PEM_BYTES = 128 * 1024
 
@@ -16,6 +18,7 @@ fun isSinglePublicCertificatePem(input: String): Boolean {
 }
 
 /** Public identity of a certificate stored on the connected Visual Agent server. */
+@Serializable
 data class TrustedCertificate(
     val alias: String,
     val subject: String,
@@ -34,6 +37,7 @@ enum class PresentedCertificateKind {
 }
 
 /** Certificate metadata for explicit trust review. */
+@Serializable
 data class PresentedCertificate(
     val certificate: TrustedCertificate,
     val kind: PresentedCertificateKind,
@@ -41,6 +45,7 @@ data class PresentedCertificate(
 )
 
 /** Public certificates presented by the named HTTPS endpoint. */
+@Serializable
 data class PresentedCertificateChain(
     val endpoint: String,
     val certificates: List<PresentedCertificate>,

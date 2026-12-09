@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Direct-user terminal and certificate administration, bound only in process. */
+service DesktopAdministrationService {
+  rpc Capabilities(DesktopAdminValue) returns (DesktopAdminCapabilities);
+  rpc TerminalSnapshot(DesktopAdminValue) returns (DesktopAdminValue);
+  rpc SetTerminalEnabled(DesktopAdminValue) returns (DesktopAdminValue);
+  rpc ListCertificates(DesktopAdminValue) returns (DesktopAdminValue);
+  rpc ImportCa(DesktopAdminValue) returns (DesktopAdminValue);
+  rpc ExportCertificate(DesktopAdminValue) returns (DesktopAdminValue);
+  rpc RemoveCertificate(DesktopAdminValue) returns (DesktopAdminValue);
+  rpc ReviewEndpoint(DesktopAdminValue) returns (DesktopAdminValue);
+  rpc ImportEndpointCertificates(DesktopAdminValue) returns (DesktopAdminValue);
+}
+message DesktopAdminValue {
+  string json = 1;
+}
+message DesktopAdminCapabilities {
+  bool terminal = 1;
+  bool certificates = 2;
+}
