@@ -16,10 +16,8 @@ import de.heckenmann.visualagent.protocol.v1.DesktopConversationOutput
 import io.grpc.Status
 import io.grpc.stub.ServerCallStreamObserver
 import io.grpc.stub.StreamObserver
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.reactor.mono
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import reactor.core.Disposable
 import java.util.UUID
@@ -39,8 +37,6 @@ internal class DesktopConversationWorkflow(
     private val closed = AtomicBoolean()
     private val subscription = AtomicReference<Disposable?>()
     private val token = CancellationTokenImpl()
-    private val clearAck = CompletableDeferred<Unit>()
-    private val expectsClearAck = AtomicBoolean()
     private val pending = ConcurrentHashMap<String, CompletableFuture<String?>>()
     private val sendLock = Any()
 
@@ -72,16 +68,10 @@ internal class DesktopConversationWorkflow(
                 begin {
                     val result =
                         conversation.clearAndCreateWelcome {
-                            expectsClearAck.set(true)
                             emit { cleared = DesktopConversationAck.getDefaultInstance() }
-                            withTimeout(30_000) { clearAck.await() }
                         }
                     emit { welcome = document(Json.encodeToString(result)) }
                 }
-
-            DesktopConversationInput.PayloadCase.CLEAR_ACK -> {
-                if (expectsClearAck.compareAndSet(true, false)) clearAck.complete(Unit) else invalid("Unexpected clear acknowledgement")
-            }
 
             DesktopConversationInput.PayloadCase.CLIENT_REPLY -> {
                 val reply = frame.clientReply
@@ -167,7 +157,6 @@ internal class DesktopConversationWorkflow(
     private fun terminate(): Boolean {
         if (!closed.compareAndSet(false, true)) return false
         token.cancel()
-        clearAck.cancel()
         pending.values.forEach { it.complete(null) }
         pending.clear()
         subscription.getAndSet(null)?.dispose()

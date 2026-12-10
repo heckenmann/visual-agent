@@ -33,12 +33,10 @@ import kotlinx.coroutines.withTimeout
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 /** Exercises the conversation port through a live same-process gRPC server, with no external providers. */
 class GrpcDesktopConversationClientTest {
@@ -60,7 +58,7 @@ class GrpcDesktopConversationClientTest {
                 }
             val entered = CompletableDeferred<Unit>()
             val serverCancelled = CompletableDeferred<Unit>()
-            val userCleared = AtomicBoolean()
+            val welcomePrepared = CompletableDeferred<Unit>()
             val error = UserFacingError(ProtocolErrorCategory.PROVIDER, "Provider issue", "User-safe details", true)
             val answerId = uuid()
             val suggestionRequest = ConversationSuggestionRequest(answerId)
@@ -92,15 +90,12 @@ class GrpcDesktopConversationClientTest {
             }
             coEvery { conversation.clearAndCreateWelcome(any()) } coAnswers {
                 firstArg<suspend () -> Unit>()()
-                assertTrue(userCleared.get())
+                welcomePrepared.complete(Unit)
                 ConversationClearResult(warning = "Welcome fallback")
             }
             VisualAgentGrpcServer(
                 sessionService = VisualAgentGrpcSessionService(conversation),
                 inProcessName = UUID.randomUUID().toString(),
-                port = 0,
-                certificateChain = "",
-                privateKey = "",
                 desktopServices =
                     listOf(
                         GrpcDesktopConversationService(conversation, suggestions),
@@ -123,7 +118,7 @@ class GrpcDesktopConversationClientTest {
                         assertEquals(
                             "Welcome fallback",
                             withTimeout(3_000) {
-                                port.clearAndCreateWelcome { userCleared.set(true) }.warning
+                                port.clearAndCreateWelcome { welcomePrepared.await() }.warning
                             },
                         )
                         val token = CancellationTokenImpl()

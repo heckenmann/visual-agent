@@ -69,7 +69,8 @@ internal class GrpcDesktopSettingsClient(
                     .setModelId(modelId)
                     .build()
             context.run {
-                async.withDeadlineAfter(30, TimeUnit.SECONDS).selectModel(
+                // The provider owns its timeout; closing the UI still cancels the RPC.
+                async.selectModel(
                     model,
                     object : StreamObserver<DesktopSettingsAck> {
                         override fun onNext(value: DesktopSettingsAck) = Unit

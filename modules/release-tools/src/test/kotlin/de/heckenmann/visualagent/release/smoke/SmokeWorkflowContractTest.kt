@@ -54,13 +54,16 @@ class SmokeWorkflowContractTest {
         ).forEach {
             assertTrue(build.contains(it), it)
         }
+    }
+
+    @Test
+    fun `package smoke launches only the desktop jar through the shared readiness harness`() {
         val workflow = read(".github/workflows/test.yml")
-        assertTrue(workflow.contains("local launch_command=(\"${'$'}java_cmd\" -Djava.awt.headless=true)"))
-        assertTrue(
-            Regex(
-                "if \\[\\[ \"\\${'$'}require_spring_startup\" == \"false\" \\]\\]; then\\s+launch_command=\\(xvfb-run -a \"\\${'$'}java_cmd\" -Dskiko.renderApi=SOFTWARE\\)",
-            ).containsMatchIn(workflow),
-        )
+        val smoke = workflow.substringAfter("  package-smoke:")
+        assertTrue(smoke.contains("find modules/desktop/build/libs"))
+        assertTrue(smoke.contains("bash scripts/smoke-release-posix.sh linux jar"))
+        assertFalse(smoke.contains("application/build/libs"))
+        assertFalse(smoke.contains("require_spring_startup"))
     }
 
     @Test

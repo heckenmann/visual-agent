@@ -144,7 +144,6 @@ Run targeted module tasks from the repository root:
 ./gradlew :tool-javascript:build :tool-javascript:test
 ./gradlew :application:build :application:test
 ./gradlew :desktop:run
-./gradlew :application:runServer
 ```
 
 See the module READMEs for ownership and migration details: [`:application`](application/README.md), [`:ui`](modules/ui/README.md), [`:provider-standard`](modules/providers/README.md), and [`:provider-openai-codex`](modules/provider-openai-codex/README.md).

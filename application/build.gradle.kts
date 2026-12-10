@@ -1,8 +1,5 @@
-import de.heckenmann.visualagent.gradle.verifyJarProjectLegalMaterials
 import org.gradle.language.jvm.tasks.ProcessResources
-import org.springframework.boot.gradle.tasks.bundling.BootJar
 import java.nio.file.Files
-import java.util.jar.JarFile
 import kotlin.io.path.extension
 
 plugins {
@@ -10,7 +7,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.spring)
     alias(libs.plugins.ktlint)
-    alias(libs.plugins.spring.boot)
     jacoco
 }
 
@@ -42,7 +38,6 @@ dependencies {
     implementation(libs.spring.boot.starter.restclient)
     implementation(libs.spring.boot.starter.flyway)
     implementation(libs.grpc.inprocess)
-    implementation(libs.grpc.netty.shaded)
     implementation(libs.spring.data.r2dbc)
     implementation(libs.spring.r2dbc)
     implementation(libs.h2)
@@ -181,74 +176,9 @@ tasks.jacocoTestCoverageVerification {
     }
 }
 
-springBoot {
-    mainClass.set("de.heckenmann.visualagent.VisualAgentApplicationKt")
-}
-
-val verifyExecutableJar =
-    tasks.register("verifyExecutableJar") {
-        group = "verification"
-        description = "Verifies that the standalone application boot JAR has an executable Spring Boot manifest."
-        dependsOn(tasks.named("bootJar"))
-        doLast {
-            val executableJar =
-                tasks
-                    .named<BootJar>("bootJar")
-                    .get()
-                    .archiveFile
-                    .get()
-                    .asFile
-            check(executableJar.isFile) { "Executable application JAR was not created: $executableJar" }
-            JarFile(executableJar).use { archive ->
-                verifyJarProjectLegalMaterials(archive, rootProject.projectDir)
-                val attributes = archive.manifest.mainAttributes
-                check(attributes.getValue("Main-Class") == "org.springframework.boot.loader.launch.JarLauncher") {
-                    "Application boot JAR must use Spring Boot's JarLauncher as Main-Class"
-                }
-                check(attributes.getValue("Start-Class") == "de.heckenmann.visualagent.VisualAgentApplicationKt") {
-                    "Application boot JAR must declare the Kotlin application entry point as Start-Class"
-                }
-                check(attributes.getValue("Enable-Native-Access") == "ALL-UNNAMED") {
-                    "Application boot JAR must authorize the Skia native renderer"
-                }
-            }
-        }
-    }
-
 tasks.named<ProcessResources>("processResources") {
     from(rootProject.file("LICENSE")) { into("META-INF/visual-agent/legal/visual-agent") }
     from(rootProject.file("docs/licensing/third-party")) { into("META-INF/visual-agent/legal/third-party") }
-}
-
-tasks.named<BootJar>("bootJar") {
-    manifest.attributes["Enable-Native-Access"] = "ALL-UNNAMED"
-}
-
-tasks.register("runServer") {
-    group = "application"
-    description = "Runs the standalone Spring Boot server without the Compose desktop host."
-    dependsOn(tasks.named("bootRun"))
-}
-
-tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
-    workingDir(rootProject.projectDir)
-    systemProperty("spring.output.ansi.enabled", "ALWAYS")
-    // Forward explicit overrides to the forked JVM; use the repository database only as the
-    // development fallback when neither the Gradle property nor the environment is configured.
-    val explicitDbPath =
-        System
-            .getProperty("visual-agent.db.path")
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?: System
-                .getenv("VISUAL_AGENT_DB_PATH")
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-    systemProperty(
-        "visual-agent.db.path",
-        explicitDbPath ?: rootProject.file("data/visual-agent.db").absolutePath,
-    )
 }
 
 kotlin {

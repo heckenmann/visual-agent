@@ -8,7 +8,6 @@ import de.heckenmann.visualagent.protocol.ConversationStreamRequest
 import de.heckenmann.visualagent.protocol.ConversationStreamResult
 import de.heckenmann.visualagent.protocol.ConversationStreamUpdate
 import de.heckenmann.visualagent.protocol.fromDesktopRpcFailure
-import de.heckenmann.visualagent.protocol.v1.DesktopConversationAck
 import de.heckenmann.visualagent.protocol.v1.DesktopConversationClientReply
 import de.heckenmann.visualagent.protocol.v1.DesktopConversationClientRequest
 import de.heckenmann.visualagent.protocol.v1.DesktopConversationInput
@@ -68,11 +67,10 @@ internal class GrpcDesktopConversationWorkflow(
     suspend fun clear(onCleared: suspend () -> Unit): ConversationClearResult =
         exchange(
             DesktopConversationInput.newBuilder().setClear(DesktopConversationRequest.getDefaultInstance()).build(),
-        ) { response, send ->
+        ) { response, _ ->
             when (response.payloadCase) {
                 DesktopConversationOutput.PayloadCase.CLEARED -> {
                     onCleared()
-                    send(DesktopConversationInput.newBuilder().setClearAck(DesktopConversationAck.getDefaultInstance()).build())
                     null
                 }
 

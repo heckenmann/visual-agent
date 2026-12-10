@@ -83,6 +83,7 @@ internal fun ComposeStartupSplashWindow(
     onRetry: () -> Unit,
     onCloseRequest: () -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    retryLabel: String = "Retry",
 ) {
     val applicationIcon = painterResource(Res.drawable.visual_agent)
     val windowState =
@@ -103,6 +104,7 @@ internal fun ComposeStartupSplashWindow(
         ComposeStartupSplash(
             status = status,
             onRetry = onRetry,
+            retryLabel = retryLabel,
             themeMode = themeMode,
             onCloseRequest = onCloseRequest,
         )
@@ -269,6 +271,7 @@ internal fun ComposeStartupSplash(
     onRetry: () -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onCloseRequest: () -> Unit = {},
+    retryLabel: String = "Retry",
 ) {
     val darkTheme = startupDarkTheme(themeMode)
     VisualAgentTheme(darkTheme, DEFAULT_STARTUP_FONT_SIZE) {
@@ -276,6 +279,7 @@ internal fun ComposeStartupSplash(
             ComposeStartupSplashPresentation(
                 status = status,
                 onRetry = onRetry,
+                retryLabel = retryLabel,
                 darkTheme = darkTheme,
                 onCloseRequest = onCloseRequest,
             )

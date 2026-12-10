@@ -6,7 +6,6 @@ import de.heckenmann.visualagent.protocol.v1.ServerFrame
 import de.heckenmann.visualagent.protocol.v1.VisualAgentSessionServiceGrpc
 import io.grpc.ManagedChannel
 import io.grpc.inprocess.InProcessChannelBuilder
-import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
 import io.grpc.stub.StreamObserver
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
@@ -18,7 +17,7 @@ sealed interface DesktopServerEndpoint {
         val name: String,
     ) : DesktopServerEndpoint
 
-    /** Remote TLS endpoint explicitly configured by the user or administrator. */
+    /** Parsed legacy bookmark value; never opens a connection. */
     data class RemoteTls(
         val host: String,
         val port: Int,
@@ -27,21 +26,13 @@ sealed interface DesktopServerEndpoint {
 
 /** Owns the client channel and generated gRPC session stub for one desktop connection. */
 class DesktopServerConnection(
-    endpoint: DesktopServerEndpoint,
+    endpoint: DesktopServerEndpoint.LocalInProcess,
 ) : AutoCloseable {
     private val channel: ManagedChannel =
-        when (endpoint) {
-            is DesktopServerEndpoint.LocalInProcess ->
-                InProcessChannelBuilder
-                    .forName(endpoint.name)
-                    .directExecutor()
-                    .build()
-            is DesktopServerEndpoint.RemoteTls ->
-                NettyChannelBuilder
-                    .forAddress(endpoint.host, endpoint.port)
-                    .useTransportSecurity()
-                    .build()
-        }
+        InProcessChannelBuilder
+            .forName(endpoint.name)
+            .directExecutor()
+            .build()
 
     /** Opens the bidirectional session stream. */
     fun openSession(responseObserver: StreamObserver<ServerFrame>): StreamObserver<ClientFrame> =

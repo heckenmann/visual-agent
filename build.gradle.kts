@@ -391,9 +391,8 @@ tasks.named("build") {
 
 tasks.register("verifyPackages") {
     group = "verification"
-    description = "Verifies executable JARs and the native desktop launcher."
+    description = "Verifies the executable desktop JAR and native launcher."
     dependsOn(
-        ":application:verifyExecutableJar",
         ":desktop:verifyExecutableJar",
         ":desktop:verifyMacOsNativeDnsResolverAbsent",
         ":desktop:verifyNativeDistributionLauncher",

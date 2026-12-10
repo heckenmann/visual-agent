@@ -4,7 +4,7 @@
 
 ## Responsibilities
 
-- Owns the Spring Boot server composition root used by both standalone and embedded desktop startup.
+- Owns the Spring Boot server composition root used by embedded desktop startup and runtime tests.
 - Exposes application capabilities through the protocol ports consumed by the desktop UI.
 - Retains agent, persistence, workspace, canvas, todo, knowledge, orchestration, and configuration logic until those capabilities receive dedicated extraction increments.
 - Owns the transactional `SkillStore`, database-backed skill search, and the model/UI adapters for the searchable skills catalog.
@@ -39,11 +39,7 @@ Run from the repository root:
 ```bash
 ./gradlew :application:build
 ./gradlew :application:test
-./gradlew :application:runServer
 ```
 
-The `:application:bootJar` task produces the executable standalone-server artifact. Its manifest
-contains Spring Boot's `JarLauncher` and `VisualAgentApplicationKt` as the start class, so it can
-be started with `java -jar application/build/libs/application-<version>.jar`. The regular
-`application-<version>-plain.jar` is an internal library artifact used by the desktop composition
-and is not intended to be launched directly.
+The application module builds an internal runtime library. Launch the interactive desktop with
+`./gradlew :desktop:run`. Tests may still bootstrap the Spring context without Compose.

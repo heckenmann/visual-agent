@@ -104,4 +104,20 @@ class ComposeStartupSplashTest {
         composeTestRule.onNodeWithText("Add server").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Local Visual Agent server").assertDoesNotExist()
     }
+
+    @Test
+    fun `legacy profile notice shows an explicit local workspace action`() {
+        var requests = 0
+        composeTestRule.setContent {
+            ComposeStartupSplash(
+                status = StartupStatus.failed("The previous workspace was remote"),
+                onRetry = { requests += 1 },
+                retryLabel = "Open local workspace",
+            )
+        }
+
+        composeTestRule.onNodeWithText("Retry").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Open local workspace").assertIsDisplayed().performClick()
+        composeTestRule.runOnIdle { assertEquals(1, requests) }
+    }
 }

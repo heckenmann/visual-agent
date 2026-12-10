@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.DirectoryAccessMode
-import de.heckenmann.visualagent.protocol.DirectoryGrantOrigin
 
 @Composable
 internal fun DirectoryAccessModeSelector(
@@ -42,28 +41,6 @@ internal fun DirectoryAccessModeSelector(
                         "Also create, edit, and delete files or folders in this directory."
                     },
             ) { onModeChange(mode) }
-        }
-    }
-}
-
-@Composable
-internal fun DirectoryGrantOriginSelector(
-    selectedOrigin: DirectoryGrantOrigin,
-    onOriginChange: (DirectoryGrantOrigin) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        DirectoryGrantOrigin.entries.forEach { origin ->
-            val client = origin == DirectoryGrantOrigin.CLIENT
-            DirectoryRadioOption(
-                selected = origin == selectedOrigin,
-                label = if (client) "This device" else "Application server",
-                description =
-                    if (client) {
-                        "Choose a directory with this device's native file picker."
-                    } else {
-                        "Browse directories available to the configured application server."
-                    },
-            ) { onOriginChange(origin) }
         }
     }
 }

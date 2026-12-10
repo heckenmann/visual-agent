@@ -9,6 +9,10 @@ import de.heckenmann.visualagent.protocol.SettingsSnapshot
 import de.heckenmann.visualagent.server.GrpcDesktopSettingsService
 import de.heckenmann.visualagent.server.VisualAgentGrpcServer
 import de.heckenmann.visualagent.server.VisualAgentGrpcSessionService
+import io.grpc.CallOptions
+import io.grpc.Channel
+import io.grpc.ClientCall
+import io.grpc.MethodDescriptor
 import io.grpc.StatusRuntimeException
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -27,9 +31,25 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 /** Checks all settings calls through the live local transport, including coroutine cancellation. */
 class GrpcDesktopSettingsClientTest {
+    @Test
+    fun `model selection is not given a transport timeout shorter than the provider timeout`() =
+        runBlocking {
+            val channel = mockk<Channel>()
+            val call = mockk<ClientCall<Any, Any>>(relaxed = true)
+            every { channel.newCall(any<MethodDescriptor<Any, Any>>(), any()) } answers {
+                assertNull(secondArg<CallOptions>().deadline)
+                call
+            }
+            every { call.start(any(), any()) } answers {
+                firstArg<ClientCall.Listener<Any>>().onClose(io.grpc.Status.OK, io.grpc.Metadata())
+            }
+            GrpcDesktopSettingsClient(channel).selectConversationModel("provider", "slow")
+        }
+
     @Test
     fun `settings preserve scoped writes and cancel a pending server selection`() =
         runBlocking {
@@ -63,9 +83,6 @@ class GrpcDesktopSettingsClientTest {
             VisualAgentGrpcServer(
                 sessionService = VisualAgentGrpcSessionService(mockk()),
                 inProcessName = UUID.randomUUID().toString(),
-                port = 0,
-                certificateChain = "",
-                privateKey = "",
                 desktopServices =
                     listOf(
                         GrpcDesktopSettingsService(settings),

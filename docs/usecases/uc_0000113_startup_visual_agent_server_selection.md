@@ -14,7 +14,8 @@ Start one interactive desktop application without asking the user to select a Vi
 ## Alternatives
 
 - If an explicit legacy remote-endpoint setting is present, show a clear error without dialing it or automatically switching profiles.
-- The old server bookmark controls are removed; the desktop does not read or modify saved bookmarks at startup.
+- If the previous selection was remote, keep the old bookmark and explain that its data remains on the former server. Do not boot or create the local workspace until the user explicitly chooses **Open local workspace**. Only the selected profile changes; endpoints and remote data are not removed.
+- Invalid bookmark configuration blocks startup with a safe error instead of silently choosing another workspace.
 - If startup fails, show a safe message and provide Retry and Close Visual Agent. Closing uses the normal lifecycle cleanup.
 
 ## Acceptance Criteria

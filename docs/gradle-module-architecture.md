@@ -189,18 +189,17 @@ from `:provider-standard`; it never depends on the provider aggregate or desktop
 - `:agent-core`, `:provider-core`, `:provider-standard`, `:provider-openai-codex`, `:provider-codex-direct`, `:providers`, `:tool-standard`, `:tool-javascript`, and `:tools` must not depend on `:application` or `:ui`.
 - The dependency graph is strictly one-way from hosts to contracts and implementations.
 - A submodule declares any contract it needs; `:application` supplies the contract implementation and composes the modules.
-- Spring and Compose composition remains in `:application` until a later module owns a complete independent runtime boundary.
+- Spring runtime composition belongs to `:application`. Compose and desktop lifecycle wiring belong to `:desktop`.
 
 ## Migration sequence
 
 1. Create the protocol and desktop host projects and preserve the application runtime in `:application`.
 2. Keep all cross-boundary operations in protocol ports and DTOs.
-3. Start Spring from `:desktop` while Compose renders the splash, then construct the UI dependency bundle from protocol beans.
+3. Start Spring from `:desktop` while Compose renders the splash, then construct the UI dependency bundle from in-process gRPC clients.
 4. Verify each module directly with `:<module>:build` and `:<module>:test`.
 5. Keep agent, persistence, workspace, canvas, todo, knowledge, orchestration, and configuration logic in `:application`.
-6. Keep remote endpoint handshakes explicit and fail-safe; replace the local adapter with a
-   complete remote gRPC `ApplicationPort` client only as a separate deployment change.
-   The standalone server remains loopback-only when networking is explicitly enabled.
+6. Keep the desktop runtime in-process only; its UI-facing application port uses gRPC without a TCP listener.
+   A legacy remote selection requires explicit confirmation before opening the local workspace.
 
 ## File-move rule
 
@@ -221,7 +220,6 @@ The final initial layout must support:
 ./gradlew :tool-javascript:build :tool-javascript:test
 ./gradlew :application:build :application:test
 ./gradlew :desktop:run
-./gradlew :application:runServer
 ```
 
 The root quality gate must continue to run the full multi-module verification suite.

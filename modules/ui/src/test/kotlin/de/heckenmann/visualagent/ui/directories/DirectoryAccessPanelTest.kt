@@ -20,18 +20,19 @@ import de.heckenmann.visualagent.ui.awaitCompletion
 import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Verifies that the directory grant panel exposes its origin and access choices. */
+/** Verifies that the directory grant panel exposes local folders and access choices. */
 class DirectoryAccessPanelTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
     @Test
-    fun `panel renders origin and access descriptions`() {
+    fun `panel renders local folder and access descriptions`() {
         val directoryAccess = mockk<DirectoryGrantAdministrationPort>(relaxed = true)
         val grantsLoaded = CompletionIdlingResource("directory grants")
         every { directoryAccess.listGrants() } answers {
@@ -60,30 +61,27 @@ class DirectoryAccessPanelTest {
                 }
             }
         }
-        composeTestRule.onNodeWithText("This device").assertExists()
-        assertEquals(2, composeTestRule.onAllNodesWithText("Application server").fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithContentDescription("Browse local directories").assertExists()
+        composeTestRule.onNodeWithText("Application server").assertDoesNotExist()
         assertTrue(composeTestRule.onAllNodesWithText("Documents").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
-    fun `selectors render both choices and update selection`() {
+    fun `access selector renders both permission levels`() {
         composeTestRule.setContent {
             MaterialTheme {
                 Column {
-                    DirectoryGrantOriginSelector(DirectoryGrantOrigin.SERVER) { }
                     DirectoryAccessModeSelector(DirectoryAccessMode.READ_ONLY) { }
                 }
             }
         }
 
-        composeTestRule.onNodeWithText("This device").performClick()
         composeTestRule.onNodeWithText("Read and write").performClick()
-        assertTrue(composeTestRule.onAllNodesWithText("Application server").fetchSemanticsNodes().isNotEmpty())
         assertTrue(composeTestRule.onAllNodesWithText("Read only").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
-    fun `panel edits an existing grant and switches the directory origin`() {
+    fun `panel edits an existing grant without offering remote directories`() {
         val directoryAccess = mockk<DirectoryGrantAdministrationPort>(relaxed = true)
         val grant =
             DirectoryGrantView(
@@ -114,9 +112,41 @@ class DirectoryAccessPanelTest {
                 }
             }
         }
-        composeTestRule.onNodeWithText("This device").performClick()
-        composeTestRule.onNodeWithText("This device directory").assertExists()
+        composeTestRule.onNodeWithText("Application server").assertDoesNotExist()
         composeTestRule.onAllNodesWithText("Save changes").get(0).performClick()
+    }
+
+    @Test
+    fun `a legacy grant with no known root stays unavailable until the folder is reselected`() {
+        val directoryAccess = mockk<DirectoryGrantAdministrationPort>()
+        val clientAccess = mockk<ClientDirectoryGrantAdministrationPort>()
+        val grantsLoaded = CompletionIdlingResource("legacy grants")
+        every { directoryAccess.listGrants() } answers {
+            grantsLoaded.complete()
+            listOf(
+                DirectoryGrantView(
+                    "legacy-grant",
+                    "Legacy folder",
+                    DirectoryGrantOrigin.CLIENT,
+                    "Previous client",
+                    DirectoryAccessMode.READ_ONLY,
+                    null,
+                    false,
+                    null,
+                ),
+            )
+        }
+        composeTestRule.awaitCompletion(grantsLoaded) {
+            composeTestRule.setContent {
+                MaterialTheme {
+                    DirectoryAccessPanel(directoryAccess, clientAccess, ComposeModalRequester { })
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Unavailable").assertExists()
+        composeTestRule.onNodeWithText("Reselect directory").assertExists()
+        verify(exactly = 0) { clientAccess.reactivateDirectoryGrant(any(), any(), any()) }
     }
 
     @Test

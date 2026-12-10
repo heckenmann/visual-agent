@@ -50,9 +50,6 @@ class GrpcDesktopUpdateClientTest {
             VisualAgentGrpcServer(
                 sessionService = VisualAgentGrpcSessionService(mockk()),
                 inProcessName = UUID.randomUUID().toString(),
-                port = 0,
-                certificateChain = "",
-                privateKey = "",
                 desktopServices =
                     listOf(
                         GrpcDesktopUpdateService(updates),

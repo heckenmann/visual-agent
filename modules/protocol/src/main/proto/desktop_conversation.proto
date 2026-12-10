@@ -22,10 +22,11 @@ service DesktopConversationService {
   rpc WatchCompletions(DesktopConversationRequest) returns (stream DesktopConversationDocument);
 }
 message DesktopConversationInput {
+  reserved 3;
+  reserved "clear_ack";
   oneof payload {
     DesktopConversationSend send = 1;
     DesktopConversationRequest clear = 2;
-    DesktopConversationAck clear_ack = 3;
     DesktopConversationClientReply client_reply = 4;
   }
 }

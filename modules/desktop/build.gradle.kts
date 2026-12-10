@@ -60,7 +60,6 @@ dependencies {
     implementation(project(":protocol"))
     implementation(project(":application"))
     implementation(libs.grpc.inprocess)
-    implementation(libs.grpc.netty.shaded)
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.compose.components.resources)

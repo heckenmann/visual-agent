@@ -58,7 +58,7 @@ private fun openEmbeddedRuntime(): DesktopRuntimeSession {
         SpringApplicationBuilder(VisualAgentApplication::class.java)
             .web(WebApplicationType.NONE)
             .properties("visualagent.server.in-process-name=${endpoint.name}")
-            .run("--visualagent.server.port=0")
+            .run()
     try {
         val server = context.getBean(VisualAgentGrpcServer::class.java)
         val connection = LocalApplicationConnection(server.inProcessServerName())

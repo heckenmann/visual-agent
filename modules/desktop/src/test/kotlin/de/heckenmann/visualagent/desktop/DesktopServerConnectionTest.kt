@@ -19,9 +19,6 @@ class DesktopServerConnectionTest {
         VisualAgentGrpcServer(
             VisualAgentGrpcSessionService(mockk<ConversationPort>(relaxed = true)),
             "desktop-connection-test",
-            0,
-            "",
-            "",
         )
 
     @AfterTest
@@ -40,11 +37,6 @@ class DesktopServerConnectionTest {
             assertTrue(observer.values.single().hasHelloAck())
             assertTrue(observer.values.single().hasSnapshot())
         }
-    }
-
-    @Test
-    fun `remote connection creates a TLS channel without local fallback`() {
-        DesktopServerConnection(DesktopServerEndpoint.RemoteTls("localhost", 7443)).close()
     }
 
     @Test

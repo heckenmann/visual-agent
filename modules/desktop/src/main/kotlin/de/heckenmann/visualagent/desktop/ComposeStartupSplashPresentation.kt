@@ -56,6 +56,7 @@ internal fun ComposeStartupSplashPresentation(
     onRetry: () -> Unit,
     darkTheme: Boolean,
     onCloseRequest: () -> Unit,
+    retryLabel: String = "Retry",
 ) {
     val colors = MaterialTheme.colorScheme
     ComposeStartupBackground(darkTheme = darkTheme, modifier = Modifier.fillMaxSize()) {
@@ -78,7 +79,7 @@ internal fun ComposeStartupSplashPresentation(
                         verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
                     ) {
                         Text("Starting Visual Agent", style = MaterialTheme.typography.titleLarge)
-                        SplashStatus(status = status, onRetry = onRetry)
+                        SplashStatus(status = status, onRetry = onRetry, retryLabel = retryLabel)
                     }
                 }
             }
@@ -141,6 +142,7 @@ private fun SplashHero(modifier: Modifier) {
 private fun SplashStatus(
     status: StartupStatus,
     onRetry: () -> Unit,
+    retryLabel: String,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -167,7 +169,7 @@ private fun SplashStatus(
                 Button(onClick = onRetry) {
                     Icon(Icons.Filled.Refresh, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Retry")
+                    Text(retryLabel)
                 }
             }
         }

@@ -29,7 +29,7 @@ The desktop client has a separate client-local bootstrap/configuration root. Its
 `startup-servers.json` contains only Visual Agent server bookmarks and the last selection. It is
 loaded before any server connection and is never stored in this database.
 
-For a packaged or standalone server, the default locations are resolved by the server process:
+The embedded desktop runtime resolves the default data locations:
 
 - Linux: `$XDG_DATA_HOME/Visual Agent/server/`, or `~/.local/share/Visual Agent/server/`
 - macOS: `~/Library/Application Support/Visual Agent/server/`
@@ -41,7 +41,7 @@ macOS `~/Library/Preferences/Visual Agent/`, or Windows `%LOCALAPPDATA%/Visual A
 
 Set `visual-agent.server.data-root` to override the server root, or set the more specific
 `visual-agent.db.path` to override only the database file. File-backed overrides must be absolute.
-These values are server-side and are never supplied by a remote UI. Gradle development tasks explicitly set the repository-local
+The embedded runtime reads these values; the UI does not supply them. Gradle development tasks explicitly set the repository-local
 `data/visual-agent.db` path; this is a development override, not the packaged default.
 
 ## Active Tables

@@ -51,9 +51,6 @@ class GrpcWorkspaceLayoutPortTest {
             VisualAgentGrpcServer(
                 sessionService = VisualAgentGrpcSessionService(mockk<ConversationPort>()),
                 inProcessName = UUID.randomUUID().toString(),
-                port = 0,
-                certificateChain = "",
-                privateKey = "",
                 desktopServices =
                     listOf(
                         GrpcDesktopWorkspaceLayoutService(serverLayout),

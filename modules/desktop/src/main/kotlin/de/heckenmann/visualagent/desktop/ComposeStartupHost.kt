@@ -59,6 +59,9 @@ private fun ComposeStartupHost(
     var startupAttempt by remember { mutableStateOf(0) }
     var startupStatus by remember { mutableStateOf(StartupStatus.initial()) }
     val runtime = remember { DesktopRuntimeBootstrap() }
+    val legacyProfile = remember { DesktopLegacyProfileGate(DesktopServerBookmarkStore()) }
+    var legacyConfirmation by remember { mutableStateOf<LegacyProfileDecision.ConfirmLocal?>(null) }
+    var confirmingLocal by remember { mutableStateOf(false) }
     var dependencies by remember { mutableStateOf<ComposeApplicationDependencies?>(null) }
     var persistedLayout by remember { mutableStateOf<WorkspaceLayoutSnapshot?>(null) }
     var persistedWindows by remember { mutableStateOf<List<LayoutWindowState>>(emptyList()) }
@@ -70,14 +73,30 @@ private fun ComposeStartupHost(
 
     LaunchedEffect(startupAttempt) {
         startupStatus = StartupStatus.startingServer()
+        legacyConfirmation = null
         dependencies = null
         persistedLayout = null
         onboardingState = null
         try {
-            if (!System.getProperty(DesktopServerEndpointSelector.REMOTE_ENDPOINT_PROPERTY).isNullOrBlank()) {
-                startupStatus =
-                    StartupStatus.failed("The remote endpoint setting is no longer supported. Remove it and restart Visual Agent.")
-                return@LaunchedEffect
+            val legacyDecision =
+                withContext(Dispatchers.IO) {
+                    legacyProfile.inspect(System.getProperty(DesktopServerEndpointSelector.REMOTE_ENDPOINT_PROPERTY))
+                }
+            when (legacyDecision) {
+                LegacyProfileDecision.Local -> Unit
+                is LegacyProfileDecision.Blocked -> {
+                    startupStatus = StartupStatus.failed(legacyDecision.message)
+                    return@LaunchedEffect
+                }
+                is LegacyProfileDecision.ConfirmLocal -> {
+                    legacyConfirmation = legacyDecision
+                    startupStatus =
+                        StartupStatus.failed(
+                            "Your previous Visual Agent workspace was remote. Its data stays on that server. " +
+                                "Continue only if you want to open this computer's separate local workspace.",
+                        )
+                    return@LaunchedEffect
+                }
             }
             val session =
                 runInterruptible(Dispatchers.IO) {
@@ -139,7 +158,28 @@ private fun ComposeStartupHost(
             ComposeStartupSplashWindow(
                 themeMode = startupThemeMode,
                 status = startupStatus,
-                onRetry = { startupAttempt += 1 },
+                retryLabel = if (legacyConfirmation == null) "Retry" else "Open local workspace",
+                onRetry = {
+                    val confirmation = legacyConfirmation
+                    if (confirmation == null) {
+                        startupAttempt += 1
+                    } else if (!confirmingLocal) {
+                        confirmingLocal = true
+                        composeScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { legacyProfile.selectLocal(confirmation) }
+                                startupAttempt += 1
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                legacyConfirmation = null
+                                startupStatus = StartupStatus.failed("Could not save your workspace choice. Retry to recheck the profile.")
+                            } finally {
+                                confirmingLocal = false
+                            }
+                        }
+                    }
+                },
                 onCloseRequest = {
                     if (shutdownCoordinator.requestExit()) {
                         exitApplication()
