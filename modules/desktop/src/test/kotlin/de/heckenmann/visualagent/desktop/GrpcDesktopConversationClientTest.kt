@@ -26,8 +26,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.util.UUID
@@ -46,6 +45,7 @@ class GrpcDesktopConversationClientTest {
             val conversation = mockk<ConversationPort>()
             val suggestions = mockk<ConversationSuggestionPort>()
             val assistant = ConversationMessage("assistant", "Answer")
+            val cancelledAssistant = ConversationMessage("assistant", "(cancelled)")
             val history = ConversationHistoryPage(listOf(assistant), 0, false)
             val snapshot = ClientRuntimeSnapshot(1, "OS", "1", "arch", 4, "27", "Vendor", "JVM", 1, 2, 3, null, null, null, null)
             val requesterCalls = AtomicInteger()
@@ -80,8 +80,11 @@ class GrpcDesktopConversationClientTest {
                 val deliver = thirdArg<(ConversationStreamUpdate) -> Unit>()
                 if (request.content == "hold") {
                     token.onCancelled { serverCancelled.complete(Unit) }
+                    deliver(ConversationStreamUpdate(request.assistantEntryId, "partial"))
                     entered.complete(Unit)
-                    awaitCancellation()
+                    serverCancelled.await()
+                    deliver(ConversationStreamUpdate(request.assistantEntryId, " (cancelled)"))
+                    return@coAnswers ConversationStreamResult(cancelledAssistant)
                 }
                 deliver(ConversationStreamUpdate(request.assistantEntryId, "Answer"))
                 assertEquals(0, requesterCalls.get())
@@ -122,13 +125,15 @@ class GrpcDesktopConversationClientTest {
                             },
                         )
                         val token = CancellationTokenImpl()
-                        val pending = launch { port.stream(ConversationStreamRequest(uuid(), uuid(), "hold"), token) {} }
+                        val cancelledChunks = mutableListOf<String>()
+                        val pending =
+                            async {
+                                port.stream(ConversationStreamRequest(uuid(), uuid(), "hold"), token) { cancelledChunks += it.textDelta }
+                            }
                         withTimeout(3_000) { entered.await() }
                         token.cancel()
-                        withTimeout(3_000) {
-                            pending.join()
-                            serverCancelled.await()
-                        }
+                        assertEquals(cancelledAssistant, withTimeout(3_000) { pending.await() }.assistantMessage)
+                        assertEquals(listOf("partial", " (cancelled)"), cancelledChunks)
                         assertEquals(1, requesterCalls.get())
                         val suggestionPort = it.application.conversationSuggestions
                         assertEquals(suggestionResult, suggestionPort.generate(suggestionRequest, CancellationTokenImpl()))

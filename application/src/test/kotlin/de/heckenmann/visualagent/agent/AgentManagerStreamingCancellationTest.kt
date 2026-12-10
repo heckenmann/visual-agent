@@ -10,8 +10,14 @@ import de.heckenmann.visualagent.todo.TodoEventBus
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.reactor.flux
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import reactor.core.publisher.Flux
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -19,6 +25,37 @@ import kotlin.test.assertTrue
 /** Verifies assistant-turn identity and side effects when a streamed response is cancelled. */
 @de.heckenmann.visualagent.testsupport.DatabaseTest
 class AgentManagerStreamingCancellationTest {
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `cancelling a silent provider releases its subscription and persists the available response`(withPartial: Boolean) =
+        runBlocking {
+            val db = KnowledgeDbTestFactory.create("jdbc:h2:mem:test")
+            val provider = mockk<LLMProvider>(relaxed = true)
+            val token = CancellationToken()
+            val ready = CompletableDeferred<Unit>()
+            val disconnected = CompletableDeferred<Unit>()
+            every { provider.streamReactive(any<ChatRequestContext>()) } returns
+                Flux.create { sink ->
+                    sink.onCancel { disconnected.complete(Unit) }
+                    if (withPartial) sink.next(ChatResponse(model = "test", message = Message("assistant", "partial"), done = false))
+                    ready.complete(Unit)
+                }
+            val manager = AgentManager(db, provider, AgentToolConfigService(db), ToolEventBus(), TodoEventBus(), AppConfigBean(db))
+            val response =
+                async { manager.streamMessage("hello", token, onChunk = {}, userEntryId = USER_ID, assistantEntryId = ASSISTANT_ID) }
+
+            withTimeout(3_000) {
+                ready.await()
+                token.cancel()
+                disconnected.await()
+                response.await()
+            }
+
+            val expected = if (withPartial) listOf("partial", "(cancelled)") else listOf("(cancelled)")
+            assertEquals(expected, manager.getHistory().filter { it.role == "assistant" }.map(Message::content))
+            verify(exactly = 0) { provider.chatReactive(any<ChatRequestContext>()) }
+        }
+
     @Test
     fun `cancelled partial stream does not publish a suggestion completion`() =
         runBlocking {

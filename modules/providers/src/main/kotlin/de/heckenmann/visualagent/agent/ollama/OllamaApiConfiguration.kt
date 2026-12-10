@@ -3,20 +3,29 @@ package de.heckenmann.visualagent.agent.ollama
 import de.heckenmann.visualagent.agent.provider.ProviderProfile
 import de.heckenmann.visualagent.agent.provider.ProviderRuntimeConfig
 import de.heckenmann.visualagent.agent.provider.ServerTrustManagerProvider
-import de.heckenmann.visualagent.agent.provider.resolveSslContext
+import de.heckenmann.visualagent.agent.provider.resolveTrustManager
+import io.netty.channel.ChannelOption
+import io.netty.handler.ssl.SslProvider
 import org.springframework.ai.ollama.OllamaChatModel
 import org.springframework.ai.ollama.api.OllamaApi
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpHeaders
 import org.springframework.http.client.JdkClientHttpRequestFactory
-import org.springframework.http.client.reactive.JdkClientHttpConnector
+import org.springframework.http.client.reactive.ReactorClientHttpConnector
 import org.springframework.web.client.RestClient
 import org.springframework.web.reactive.function.client.ClientRequest
 import org.springframework.web.reactive.function.client.ExchangeFilterFunction
 import org.springframework.web.reactive.function.client.WebClient
+import reactor.core.publisher.Flux
+import reactor.core.publisher.Mono
+import reactor.core.publisher.SignalType
+import reactor.core.publisher.Sinks
+import reactor.netty.http.Http11SslContextSpec
 import java.net.http.HttpClient
 import java.time.Duration
+import javax.net.ssl.SSLContext
+import reactor.netty.http.client.HttpClient as ReactorHttpClient
 
 /**
  * Creates authenticated Ollama API clients for synchronous and streaming endpoints.
@@ -74,16 +83,30 @@ private fun createOllamaApi(
     serverTrustManagerProvider: ServerTrustManagerProvider? = null,
 ): OllamaApi {
     val effectiveTimeout = timeoutSeconds.coerceIn(MIN_TIMEOUT_SECONDS, MAX_TIMEOUT_SECONDS)
+    val trustManager = serverTrustManagerProvider.resolveTrustManager()
+    val sslContext = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), null) }
     val httpClient =
         HttpClient
             .newBuilder()
             .connectTimeout(Duration.ofMillis(CONNECT_TIMEOUT_MILLIS.toLong()))
             .followRedirects(HttpClient.Redirect.NEVER)
-            .sslContext(serverTrustManagerProvider.resolveSslContext())
+            .sslContext(sslContext)
             .build()
     val readTimeout = Duration.ofSeconds(effectiveTimeout.toLong())
     val restConnector = JdkClientHttpRequestFactory(httpClient).apply { setReadTimeout(readTimeout) }
-    val webConnector = JdkClientHttpConnector(httpClient).apply { setReadTimeout(readTimeout) }
+    val webConnector =
+        ReactorClientHttpConnector(
+            ReactorHttpClient
+                .create()
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, CONNECT_TIMEOUT_MILLIS)
+                .responseTimeout(readTimeout)
+                .proxyWithSystemProperties()
+                .secure { spec ->
+                    spec.sslContext(
+                        Http11SslContextSpec.forClient().configure { it.sslProvider(SslProvider.JDK).trustManager(trustManager) },
+                    )
+                },
+        )
     return OllamaApi
         .builder()
         .baseUrl(baseUrl.ifBlank { "http://localhost:11434" }.trimEnd('/'))
@@ -99,7 +122,19 @@ private fun createOllamaApi(
             WebClient
                 .builder()
                 .clientConnector(webConnector)
-                .filter(
+                .filter { request, next ->
+                    Mono.deferContextual { context ->
+                        val response = next.exchange(request)
+                        if (!context.hasKey(OLLAMA_STREAM_CANCELLATION)) {
+                            response
+                        } else {
+                            val cancelled = context.get<Mono<Boolean>>(OLLAMA_STREAM_CANCELLATION)
+                            response
+                                .takeUntilOther(cancelled)
+                                .map { it.mutate().body { body -> body.takeUntilOther(cancelled) }.build() }
+                        }
+                    }
+                }.filter(
                     ExchangeFilterFunction.ofRequestProcessor { request ->
                         val authenticatedRequest =
                             ClientRequest
@@ -112,6 +147,16 @@ private fun createOllamaApi(
                 ),
         ).build()
 }
+
+// Cancel the HTTP exchange before Spring AI's chunk grouping can retain the subscription.
+internal fun <T : Any> Flux<T>.cancellableOllamaStream(): Flux<T> =
+    Flux.defer {
+        val cancelled = Sinks.one<Boolean>()
+        doFinally { if (it == SignalType.CANCEL) cancelled.tryEmitValue(true) }
+            .contextWrite { it.put(OLLAMA_STREAM_CANCELLATION, cancelled.asMono()) }
+    }
+
+private const val OLLAMA_STREAM_CANCELLATION = "visual-agent.ollama.stream-cancellation"
 
 internal fun applyOllamaAuthentication(
     headers: HttpHeaders,

@@ -21,6 +21,8 @@ import io.grpc.stub.StreamObserver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.util.concurrent.atomic.AtomicReference
@@ -111,43 +113,53 @@ internal class GrpcDesktopConversationWorkflow(
         input: DesktopConversationInput,
         token: CancellationToken? = null,
         consume: suspend (DesktopConversationOutput, (DesktopConversationInput) -> Unit) -> T?,
-    ): T {
-        if (token?.isCancelled == true) throw CancellationException("Conversation cancelled")
-        val context = Context.current().withCancellation()
-        val active = AtomicReference<Context.CancellableContext?>(context)
-        token?.onCancelled { active.getAndSet(null)?.cancel(CancellationException("Conversation cancelled")) }
-        val events = Channel<DesktopConversationOutput>(Channel.UNLIMITED)
-        val observer =
-            object : StreamObserver<DesktopConversationOutput> {
-                override fun onNext(value: DesktopConversationOutput) {
-                    events.trySend(value)
-                }
+    ): T =
+        coroutineScope {
+            if (token?.isCancelled == true) throw CancellationException("Conversation cancelled")
+            val context = Context.current().withCancellation()
+            val outgoing = Channel<DesktopConversationInput>(Channel.UNLIMITED)
+            val active = AtomicReference(outgoing)
+            val events = Channel<DesktopConversationOutput>(Channel.UNLIMITED)
+            val observer =
+                object : StreamObserver<DesktopConversationOutput> {
+                    override fun onNext(value: DesktopConversationOutput) {
+                        events.trySend(value)
+                    }
 
-                override fun onError(error: Throwable) {
-                    if (token?.isCancelled == true || Status.fromThrowable(error).code == Status.Code.CANCELLED) {
-                        events.close(CancellationException("Conversation cancelled"))
-                    } else {
-                        events.close(error.fromDesktopRpcFailure())
+                    override fun onError(error: Throwable) {
+                        if (Status.fromThrowable(error).code == Status.Code.CANCELLED) {
+                            events.close(CancellationException("Conversation cancelled"))
+                        } else {
+                            events.close(error.fromDesktopRpcFailure())
+                        }
+                    }
+
+                    override fun onCompleted() {
+                        events.close()
                     }
                 }
-
-                override fun onCompleted() {
-                    events.close()
+            try {
+                val requests = context.call { stub.workflow(observer) }
+                requests.onNext(input)
+                launch {
+                    for (frame in outgoing) requests.onNext(frame)
                 }
+                token?.onCancelled {
+                    active.get()?.trySend(
+                        DesktopConversationInput.newBuilder().setCancel(DesktopConversationRequest.getDefaultInstance()).build(),
+                    )
+                }
+                var result: T? = null
+                for (event in events) {
+                    check(result == null) { "Unexpected event after conversation completion" }
+                    result = consume(event) { frame -> outgoing.trySend(frame).getOrThrow() }
+                }
+                checkNotNull(result) { "Conversation closed before its final result" }
+            } finally {
+                active.set(null)
+                outgoing.cancel()
+                context.cancel(null)
+                events.cancel()
             }
-        try {
-            val requests = context.call { stub.workflow(observer) }
-            requests.onNext(input)
-            var result: T? = null
-            for (event in events) {
-                check(result == null) { "Unexpected event after conversation completion" }
-                result = consume(event, requests::onNext)
-            }
-            return checkNotNull(result) { "Conversation closed before its final result" }
-        } finally {
-            active.set(null)
-            context.cancel(null)
-            events.cancel()
         }
-    }
 }

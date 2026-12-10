@@ -18,6 +18,7 @@ import kotlinx.coroutines.reactor.awaitSingleOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import mu.KotlinLogging
+import reactor.core.publisher.Mono
 import java.util.concurrent.atomic.AtomicBoolean
 import de.heckenmann.visualagent.agent.tools.ClientDataRequester as ToolClientDataRequester
 import de.heckenmann.visualagent.agent.tools.ProcessInventoryRequest as ToolProcessInventoryRequest
@@ -74,43 +75,60 @@ internal class AgentManagerConversationStreamingOps(
         var cancelled = false
         var providerFailure: Throwable? = null
         val contextWarningPublished = AtomicBoolean(false)
-        token?.throwIfCancelled()
         try {
-            owner.llmProvider
-                .streamReactive(
-                    buildRequest(loadHistoryContext(), requestId)
-                        .let { request ->
-                            clientDataRequester?.let { source ->
-                                request.copy(
-                                    metadata = request.metadata + (ToolClientDataRequester.METADATA_KEY to source.toToolRequester()),
-                                )
-                            } ?: request
-                        }.copy(
-                            cancellationToken = token,
-                            onContextBudgeted = { status ->
-                                if (status.reduced && contextWarningPublished.compareAndSet(false, true)) {
-                                    onChunk(
-                                        ConversationStreamUpdate(
-                                            assistantTurnId = AssistantTurnIdentity.forRound(requestId, 0),
-                                            textDelta = "",
-                                            contextReduced = true,
-                                        ),
+            token?.throwIfCancelled()
+            val providerStream =
+                owner.llmProvider
+                    .streamReactive(
+                        buildRequest(loadHistoryContext(), requestId)
+                            .let { request ->
+                                clientDataRequester?.let { source ->
+                                    request.copy(
+                                        metadata = request.metadata + (ToolClientDataRequester.METADATA_KEY to source.toToolRequester()),
                                     )
-                                }
-                            },
-                        ),
-                ).doOnNext { chunk ->
-                    token?.throwIfCancelled()
-                    val round = chunk.providerTurn?.metadata?.round ?: 0
-                    chunk.providerTurn?.let { turn -> turnsByRound[round] = ProviderTurnAccumulator.merge(turnsByRound[round], turn) }
-                    val part = chunk.message.content
-                    if (part.isNotEmpty()) {
-                        val collected = collectedByRound.getOrPut(round) { StringBuilder() }
-                        val delta = appendStreamPart(collected, part)
-                        if (delta.isNotEmpty()) onChunk(ConversationStreamUpdate(AssistantTurnIdentity.forRound(requestId, round), delta))
+                                } ?: request
+                            }.copy(
+                                cancellationToken = token,
+                                onContextBudgeted = { status ->
+                                    if (status.reduced && contextWarningPublished.compareAndSet(false, true)) {
+                                        onChunk(
+                                            ConversationStreamUpdate(
+                                                assistantTurnId = AssistantTurnIdentity.forRound(requestId, 0),
+                                                textDelta = "",
+                                                contextReduced = true,
+                                            ),
+                                        )
+                                    }
+                                },
+                            ),
+                    ).doOnNext { chunk ->
+                        token?.throwIfCancelled()
+                        val round = chunk.providerTurn?.metadata?.round ?: 0
+                        chunk.providerTurn?.let { turn -> turnsByRound[round] = ProviderTurnAccumulator.merge(turnsByRound[round], turn) }
+                        val part = chunk.message.content
+                        if (part.isNotEmpty()) {
+                            val collected = collectedByRound.getOrPut(round) { StringBuilder() }
+                            val delta = appendStreamPart(collected, part)
+                            if (delta.isNotEmpty()) {
+                                onChunk(
+                                    ConversationStreamUpdate(AssistantTurnIdentity.forRound(requestId, round), delta),
+                                )
+                            }
+                        }
                     }
-                }.then()
-                .awaitSingleOrNull()
+            val activeStream =
+                if (token == null) {
+                    providerStream
+                } else {
+                    providerStream.takeUntilOther(
+                        Mono.create<Boolean> { sink ->
+                            val registration = token.onCancelled { sink.success(true) }
+                            sink.onDispose { registration.close() }
+                        },
+                    )
+                }
+            activeStream.then().awaitSingleOrNull()
+            token?.throwIfCancelled()
         } catch (_: kotlinx.coroutines.CancellationException) {
             cancelled = true
             logger.info { "Main agent request $requestId cancelled by user" }
@@ -134,7 +152,7 @@ internal class AgentManagerConversationStreamingOps(
         }
         val finalRound = maxOf(collectedByRound.keys.maxOrNull() ?: 0, turnsByRound.keys.maxOrNull() ?: 0)
         var assistantText = collectedByRound[finalRound]?.toString().orEmpty()
-        val repetitionRetried = ResponseRepetitionGuard.isRunawayRepetition(assistantText.trim())
+        val repetitionRetried = !cancelled && ResponseRepetitionGuard.isRunawayRepetition(assistantText.trim())
         if (repetitionRetried) {
             logger.warn { "Repetition guard detected runaway streaming output; retrying once" }
             assistantText = owner.responseCoordinator.retryAfterRepetition()

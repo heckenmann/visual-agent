@@ -39,6 +39,7 @@ internal class DesktopConversationWorkflow(
     private val token = CancellationTokenImpl()
     private val pending = ConcurrentHashMap<String, CompletableFuture<String?>>()
     private val sendLock = Any()
+    private var chatStarted = false
 
     init {
         stream.setOnCancelHandler { terminate() }
@@ -47,7 +48,8 @@ internal class DesktopConversationWorkflow(
     override fun onNext(frame: DesktopConversationInput) {
         if (closed.get()) return
         when (checkNotNull(frame.payloadCase)) {
-            DesktopConversationInput.PayloadCase.SEND ->
+            DesktopConversationInput.PayloadCase.SEND -> {
+                chatStarted = true
                 begin {
                     val send = frame.send
                     val request =
@@ -63,6 +65,7 @@ internal class DesktopConversationWorkflow(
                         }
                     emit { finished = document(Json.encodeToString(result.assistantMessage)) }
                 }
+            }
 
             DesktopConversationInput.PayloadCase.CLEAR ->
                 begin {
@@ -77,6 +80,15 @@ internal class DesktopConversationWorkflow(
                 val reply = frame.clientReply
                 val response = pending.remove(reply.id)
                 if (response != null) response.complete(reply.json.takeIf { reply.hasJson() })
+            }
+
+            DesktopConversationInput.PayloadCase.CANCEL -> {
+                if (!chatStarted) {
+                    invalid("No desktop chat to cancel")
+                    return
+                }
+                token.cancel()
+                pending.values.forEach { it.complete(null) }
             }
 
             DesktopConversationInput.PayloadCase.PAYLOAD_NOT_SET -> invalid("Missing conversation request")
@@ -115,11 +127,11 @@ internal class DesktopConversationWorkflow(
         }
 
     private fun requestClient(processJson: String?): String? {
-        if (closed.get()) return null
+        if (closed.get() || token.isCancelled) return null
         val id = UUID.randomUUID().toString()
         val response = CompletableFuture<String?>()
         pending[id] = response
-        if (closed.get()) response.complete(null)
+        if (closed.get() || token.isCancelled) response.complete(null)
         try {
             val request = DesktopConversationClientRequest.newBuilder().setId(id)
             processJson?.let { request.processRequestJson = it }

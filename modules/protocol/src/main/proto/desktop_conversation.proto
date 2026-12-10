@@ -28,6 +28,7 @@ message DesktopConversationInput {
     DesktopConversationSend send = 1;
     DesktopConversationRequest clear = 2;
     DesktopConversationClientReply client_reply = 4;
+    DesktopConversationRequest cancel = 5;
   }
 }
 message DesktopConversationSend {
