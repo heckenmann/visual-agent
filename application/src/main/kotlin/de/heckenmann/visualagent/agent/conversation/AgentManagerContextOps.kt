@@ -49,7 +49,6 @@ internal class AgentManagerContextOps(
             MainAgentRuntimeStatePrompt.compose(
                 todos = owner.todoStore.listTodos(),
                 subAgents = subAgents,
-                pendingResumeMessage = owner.pendingResumeMessage,
             )
         val memoryPrompt =
             MainAgentLongTermMemoryPrompt.compose(

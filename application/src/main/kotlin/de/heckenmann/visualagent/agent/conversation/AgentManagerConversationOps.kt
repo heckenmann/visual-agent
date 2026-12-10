@@ -21,7 +21,7 @@ internal class AgentManagerConversationOps(
     private val owner: AgentManager,
 ) {
     private val contextOps = AgentManagerContextOps(owner)
-    private val historyOps = AgentConversationHistoryOps(owner, ::buildMainRequest)
+    private val historyOps = AgentConversationHistoryOps(owner)
     private val streamingOps by lazy {
         AgentManagerConversationStreamingOps(
             owner = owner,
@@ -252,11 +252,8 @@ internal class AgentManagerConversationOps(
         recordLimit: Int = owner.appConfig.contextLength,
     ): List<Message> = historyOps.loadMainAgentContextFromDb(userTurnLimit, recordLimit)
 
-    /** Reloads persisted history and recovers any interrupted request state. */
+    /** Reloads persisted history without replaying interrupted requests. */
     fun loadConversationFromDb() = historyOps.loadConversationFromDb()
-
-    /** Schedules recovery for persisted work interrupted by an application restart. */
-    fun resumeInterruptedConversationIfNeeded() = historyOps.resumeInterruptedConversationIfNeeded()
 
     /** Builds the main-agent request from complete history and active provider configuration. */
     fun buildMainRequest(

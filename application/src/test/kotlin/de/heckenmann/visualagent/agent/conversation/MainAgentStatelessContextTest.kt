@@ -98,7 +98,6 @@ class MainAgentStatelessContextTest {
                 manager.todoManager.add("Changed runtime state")
                 val memory = manager.mainAgentLongTermMemoryStore.snapshot()
                 manager.mainAgentLongTermMemoryStore.replace("Changed durable memory", memory.revision, 1000)
-                manager.pendingResumeMessage = "An interrupted request"
                 val stored = db.getConversationMessages("main")
                 val after = manager.conversationOps.buildMainRequest(history)
                 val prefix = before.messages.takeWhile { it.contextPolicy != ConversationContextPolicy.SUMMARY_SOURCE }
@@ -108,7 +107,7 @@ class MainAgentStatelessContextTest {
                 assertEquals(2, references.size)
                 assertTrue(references.all { it.content.startsWith("Current application reference data") })
                 assertTrue(references.any { "Changed durable memory" in it.content })
-                assertTrue(references.any { "Changed runtime state" in it.content && "Pending interrupted request: yes" in it.content })
+                assertTrue(references.any { "Changed runtime state" in it.content })
                 assertEquals("Current question", after.messages.last().content)
                 assertEquals(stored, db.getConversationMessages("main"))
             } finally {
