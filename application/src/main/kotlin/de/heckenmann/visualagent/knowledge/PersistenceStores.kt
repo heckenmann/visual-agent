@@ -43,6 +43,14 @@ interface DirectoryGrantStore {
     /** Updates an existing grant and returns false if it was revoked. */
     fun updateDirectoryGrant(record: DirectoryGrantRecord): Boolean
 
+    /** Binds a confirmed desktop-local root without changing permissions or recreating a revoked grant. */
+    fun bindClientDirectoryRoot(
+        id: String,
+        ownerClientId: String,
+        canonicalRoot: String,
+        updatedAt: Instant,
+    ): Boolean
+
     /** Lists grants in stable creation order. */
     fun listDirectoryGrants(): List<DirectoryGrantRecord>
 

@@ -2,7 +2,9 @@ package de.heckenmann.visualagent.knowledge
 
 import de.heckenmann.visualagent.testsupport.KnowledgeDbTestFactory
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,6 +41,39 @@ class DirectoryGrantMigrationTest {
             assertFalse(db.directoryGrantStore.deleteDirectoryGrant("grant-1"))
         } finally {
             db.close()
+        }
+    }
+
+    @Test
+    fun `local client binding persists through database reopen without changing grant mode`(
+        @TempDir temporary: Path,
+    ) {
+        val databasePath = temporary.resolve("database").toString()
+        val root = Files.createDirectory(temporary.resolve("shared")).toRealPath().toString()
+        val original =
+            DirectoryGrantRecord(
+                id = "grant-client",
+                displayName = "Shared folder",
+                canonicalRoot = null,
+                origin = "CLIENT",
+                mode = "READ_ONLY",
+                ownerClientId = "desktop-a",
+                createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+                updatedAt = Instant.parse("2026-01-01T00:00:00Z"),
+            )
+        val updatedAt = Instant.parse("2026-01-02T00:00:00Z")
+        KnowledgeDbTestFactory.create(databasePath).use { db ->
+            db.directoryGrantStore.saveDirectoryGrant(original)
+            assertFalse(db.directoryGrantStore.bindClientDirectoryRoot(original.id, "desktop-b", root, updatedAt))
+            assertTrue(db.directoryGrantStore.bindClientDirectoryRoot(original.id, "desktop-a", root, updatedAt))
+        }
+        KnowledgeDbTestFactory.create(databasePath).use { db ->
+            assertEquals(
+                original.copy(canonicalRoot = root, updatedAt = updatedAt),
+                db.directoryGrantStore.getDirectoryGrant(original.id),
+            )
+            assertTrue(db.directoryGrantStore.deleteDirectoryGrant(original.id))
+            assertFalse(db.directoryGrantStore.bindClientDirectoryRoot(original.id, "desktop-a", root, updatedAt))
         }
     }
 
