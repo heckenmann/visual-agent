@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Desktop-only agent operations. */
+service DesktopAgentService {
+  rpc List(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc Create(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc Update(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc Delete(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc ActiveJobCount(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc ExecutionSnapshot(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc PauseAll(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc ResumeAll(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc Pause(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc Resume(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc ToolsFor(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc ToolDefinitions(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc MainAgentTools(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc SetMainAgentTool(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc ApproveMainCertificateTool(DesktopAgentValue) returns (DesktopAgentValue);
+  rpc WatchExecution(DesktopAgentValue) returns (stream DesktopAgentValue);
+  rpc WatchChanges(DesktopAgentValue) returns (stream DesktopAgentValue);
+}
+message DesktopAgentValue {
+  string json = 1;
+}

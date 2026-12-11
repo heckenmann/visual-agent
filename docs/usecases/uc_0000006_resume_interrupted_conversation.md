@@ -2,9 +2,8 @@
 
 ## Goal
 
-Issue #452 defines todo recovery separately from conversation recovery: startup clears persisted busy-agent reservations and cancels orphaned `IN_PROGRESS` todos with an interruption explanation. It does not automatically replay unknown external side effects. Users inspect existing work and explicitly restart the todo when appropriate. Pending and terminal todos remain unchanged.
-
-Detect and surface interrupted work so the main agent can resume instead of silently losing context.
+Restore visible conversation history after interruption without automatically
+contacting a provider or replaying model, tool, or task work.
 
 ## Primary Actor
 
@@ -12,37 +11,38 @@ Desktop user.
 
 ## Preconditions
 
-- A previous request was interrupted before normal completion.
-- Conversation persistence contains enough state to detect the interruption.
+- A previous conversation request was interrupted before normal completion.
+- The existing local profile contains its persisted conversation data.
 
 ## Main Flow
 
-1. The application starts.
-2. The agent manager reloads persisted conversation state.
-3. The conversation operations detect an interrupted run.
-4. Recovery registers a conversation request identity before checking the provider connection.
-5. If the provider is reachable, the request context contains an explicit interrupted-work instruction and the agent continues from persisted history.
-6. The recovered response, or a user-facing connection/failure message, is persisted with that request identity.
-7. If the user clears the conversation while recovery is pending, database invalidation rejects its late response and no cleared message is restored.
+1. The application opens and loads persisted conversation history.
+2. The previously saved messages remain visible. Merely opening the app does not
+   resume or create a model request.
+3. The user can explicitly send a new message asking to continue the previous
+   conversation, or leave it unchanged.
+
+## Alternatives
+
+- Issue #452 defines todo recovery separately. Orphaned `IN_PROGRESS` todos
+  are cancelled with an interruption explanation, without automatically replaying
+  side effects. Pending and terminal todos remain unchanged.
 
 ## Result
 
-Interrupted agent work is recoverable through the next request context.
+Interrupted conversation context is retained and the user controls when work resumes.
 
 ## Tool Calls
 
-- None.
+- None on startup; subsequent user requests use normal tool permissions.
 
 ## Code Entry Points
 
 - `de.heckenmann.visualagent.agent.AgentManager`
-- `de.heckenmann.visualagent.agent.conversation.AgentManagerConversationOps`
-- `de.heckenmann.visualagent.agent.conversation.AgentConversationRecoveryOps`
-- `de.heckenmann.visualagent.agent.context.MainSystemPromptComposer`
+- `de.heckenmann.visualagent.agent.conversation.AgentConversationHistoryOps`
 
 ## Acceptance Criteria
 
-- The resume hint is not global hidden state; it is request-scoped.
-- Restart does not discard unfinished conversation state.
-- Clearing the conversation invalidates pending recovery, including delayed connection-failure responses, without recreating deleted history.
-- Cancellation is not converted into a new assistant failure message.
+- Startup restores persisted messages without contacting the provider to resume work.
+- Continued work requires a new user request.
+- Clearing history still invalidates late results from a cancelled request.

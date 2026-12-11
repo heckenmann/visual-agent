@@ -91,10 +91,8 @@ interaction surfaces.
 Provider-reported capabilities and targeted user overrides are separate persisted values. The shared pure Kotlin resolver in the dependency-free `model-core` module returns supported, unsupported or unknown for each feature independently. The protocol exposes these states to the UI; the provider core uses the same resolver without depending on the protocol. An override affects only that feature; omission from partial metadata remains unknown. Chat selection and native tool availability permit unknown support; specialized agent assignments require positive evidence. UI dropdowns, warnings and server validation use this same resolution. Refresh replaces provider evidence without erasing targeted overrides. Legacy whole-list overrides retain their existing meaning until explicit user reset; never infer intent from model names or silently repair user catalogs (issue #486, UC-0000007/0000009/0000150).
 
 The runtime uses Spring AI for model interaction and tool-calling, and Spring Data R2DBC over embedded H2 for persistent state. Spring Boot Flyway applies ordered, transactional SQL resources through a JDBC-only migration data source before any R2DBC store is created.
-The desktop host is launched from `:desktop` and the server-only `:application` entry point can
-run without Compose. In desktop mode, `:desktop` starts exactly one non-web Spring context from
-the `:application` module in the same JVM; it does not start a second server. The standalone
-`:application` entry point is an alternative process for deployments that do not use Compose.
+The `:desktop` entry point starts one non-web Spring context from the `:application` module in
+the same JVM. The runtime has no standalone executable; tests can still start its context directly.
 `:protocol` owns the versioned request, event, streaming, lifecycle, and gRPC session contracts.
 The UI receives only protocol ports; it never receives Spring beans.
 
@@ -514,8 +512,31 @@ request/response and streaming, todos, agents, providers/settings,
 workspace files, canvas operations, activity events, layout persistence, and lifecycle/cancel
 commands. Spring adapters in `application/server/` translate application services and internal
 event buses into these contracts. The local connection performs a gRPC in-process hello/readiness
-exchange without a network hop; the same session contract is the transport seam for a future
-remote deployment.
+exchange without a network hop. After readiness it exposes only a gRPC-backed
+`ApplicationPort`, with no direct delegate to the Spring application.
+
+### Desktop-only target (issue #611)
+
+The desktop bootstrap owns the Spring context and the in-process gRPC server and client
+lifecycles. Presentation receives a gRPC-backed client implementing the protocol ports,
+never a Spring context, a Spring-backed port, or another application implementation object.
+Readiness, ordinary requests, streaming, cancellation, and request-scoped desktop data
+must use the in-process protocol. This does not open a Visual Agent TCP listener.
+
+The local transport registers desktop business services separately from the legacy network
+session. The server validates locally selected grants with the existing protected-directory
+and filesystem-capability policies. Paths entered in the local picker travel only over the
+same-process channel, and capability registration does not enumerate or disclose file contents.
+
+Keep the existing Gradle modules. The `:ui` project depends on `:protocol`, not on
+`:application` or Spring. Only `:desktop` assembles the presentation and runtime;
+it must not pass runtime implementation objects into the presentation. Enforce these
+dependencies and imports in the build. No Java module descriptors or launcher changes
+are required for this boundary. It is not a security sandbox inside the JVM.
+
+Exercise real UI requests, streaming and cancellation in integration tests. After the
+in-process channel closes, a UI request must fail instead of falling back to a direct
+runtime call. A readiness-only smoke test does not meet this requirement.
 
 The dependency direction is enforced by `verifyModuleDependencies`, `verifyReactorBoundaries`, and source-import scans:
 
@@ -554,15 +575,9 @@ requests, persistence, workspace filesystem access, tool execution, and remote s
 owned by `:application` and exposed through protocol ports. The UI does not open those
 connections itself.
 
-When `visualagent.server.remote-endpoint=grpcs://host:port` is configured, the desktop host
-selects that endpoint, performs a TLS gRPC protocol handshake, and reports a safe failure if
-the remote transport is unavailable. It never silently starts a local server in that mode.
-The complete remote `ApplicationPort` client is intentionally a follow-up deployment step;
-local operation uses the same protocol boundary with an in-process adapter.
-
-The standalone gRPC server is disabled by default (`visualagent.server.port=0`). If explicitly
-enabled, it binds to loopback unless a future authenticated listener is configured; non-loopback
-binding is rejected rather than exposing an unauthenticated service.
+The desktop never dials a legacy Visual Agent remote endpoint or opens a Visual Agent TCP listener.
+An explicit obsolete endpoint blocks startup; a previously selected remote bookmark requires an
+explicit choice to open the separate local workspace. Outbound provider and connector TLS is separate.
 
 Server-owned TLS material is stored as separate managed PKCS#12 trust and key stores under the
 server data root. Spring Boot SslBundle is the common API for exposing these stores and their
@@ -571,18 +586,13 @@ and retains normal certificate-chain and hostname verification. Server-side HTTP
 including providers, workspace downloads, remote conversation images, update checks, and network
 diagnostics, explicitly derive their TLS configuration from that bundle; Spring does not apply it
 automatically to arbitrary clients. Long-lived clients load store changes after a server restart.
-The optional remote gRPC listener uses a key bundle for the configured managed key-store alias
-when PEM certificate files are not configured; generated server certificates must be signed by a
-managed CA entry. The external Codex CLI and SSH-based SFTP/SCP use their own process or SSH host-key
+The external Codex CLI and SSH-based SFTP/SCP use their own process or SSH host-key
 trust configuration and do not consume the server JVM's TLS bundles.
 
-The desktop and server have separate storage ownership. Before a connection exists, `:desktop`
-loads client-local server bookmarks from its platform config directory. After the selected
-`ApplicationPort` is ready, server-owned settings and runtime data are read through that port;
-the UI never opens the server database directly. A remote server resolves its own data root from
-its operating-system environment and server-side overrides.
+The desktop and runtime retain separate storage ownership. The desktop reads an existing bookmark
+only to guard profile selection during upgrade. It never opens the runtime database directly.
 
-Gradle desktop and standalone-server tasks explicitly opt into the repository-local database for
+Gradle desktop development tasks explicitly opt into the repository-local database for
 development, while packaged launches use the server's platform data-root resolver. Those tasks
 also set `spring.output.ansi.enabled=ALWAYS`, because Gradle's child JVM does not expose an
 interactive `System.console()` even when its output is attached to a terminal.

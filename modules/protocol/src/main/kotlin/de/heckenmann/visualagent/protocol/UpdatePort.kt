@@ -1,6 +1,9 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** User-selected parameters for an application update operation. */
+@Serializable
 data class UpdateRequest(
     val includePrerelease: Boolean = false,
     val packageType: String? = null,
@@ -9,6 +12,7 @@ data class UpdateRequest(
 )
 
 /** Asset metadata exposed to the desktop presentation. */
+@Serializable
 data class UpdateAsset(
     val name: String,
     val sizeBytes: Long,
@@ -16,6 +20,7 @@ data class UpdateAsset(
 )
 
 /** Current release information shown by the update settings. */
+@Serializable
 data class UpdateStatus(
     val currentVersion: String,
     val latestVersion: String?,
@@ -31,6 +36,7 @@ data class UpdateStatus(
 )
 
 /** Result of a verified download staged outside the database and workspace. */
+@Serializable
 data class StagedUpdate(
     val stagedId: String,
     val version: String,
@@ -38,12 +44,14 @@ data class StagedUpdate(
 )
 
 /** Result of staging an application update. */
+@Serializable
 data class UpdateDownloadResult(
     val staged: StagedUpdate? = null,
     val error: String? = null,
 )
 
 /** Result of an explicit installation request. */
+@Serializable
 data class UpdateInstallResult(
     val started: Boolean,
     val message: String,

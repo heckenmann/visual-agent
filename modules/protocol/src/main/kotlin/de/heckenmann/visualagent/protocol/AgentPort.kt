@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Agent lifecycle, configuration, and execution operations exposed to the UI. */
 interface AgentPort {
     /** Lists all persisted sub-agents. */
@@ -67,6 +69,7 @@ interface AgentPort {
 }
 
 /** Persisted sub-agent DTO independent of application implementation types. */
+@Serializable
 data class Agent(
     val id: String,
     val name: String,
@@ -86,6 +89,7 @@ enum class AgentStatus {
 }
 
 /** Runtime and model configuration for a sub-agent. */
+@Serializable
 data class AgentConfig(
     val timeout: Int = 60,
     val maxRetries: Int = 3,
@@ -119,18 +123,21 @@ data class AgentConfig(
 }
 
 /** Global and per-agent execution gate state. */
+@Serializable
 data class AgentExecutionSnapshot(
     val globallyPaused: Boolean,
     val pausedAgentIds: Set<String> = emptySet(),
 )
 
 /** Tool metadata displayed in the sub-agent editor. */
+@Serializable
 data class ToolDefinition(
     val id: String,
     val description: String,
 )
 
 /** The user's choice is distinct from whether the tool can execute in this runtime. */
+@Serializable
 data class MainAgentToolSetting(
     val definition: ToolDefinition,
     val selected: Boolean,

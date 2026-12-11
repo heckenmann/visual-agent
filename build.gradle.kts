@@ -391,9 +391,8 @@ tasks.named("build") {
 
 tasks.register("verifyPackages") {
     group = "verification"
-    description = "Verifies executable JARs and the native desktop launcher."
+    description = "Verifies the executable desktop JAR and native launcher."
     dependsOn(
-        ":application:verifyExecutableJar",
         ":desktop:verifyExecutableJar",
         ":desktop:verifyMacOsNativeDnsResolverAbsent",
         ":desktop:verifyNativeDistributionLauncher",
@@ -587,7 +586,24 @@ tasks.register("verifyModuleDependencies") {
                         if (forbiddenUiImports.containsMatchIn(line)) "$source:${index + 1}: $line" else null
                     }
                 }
-        check(violations.isEmpty() && uiSourceViolations.isEmpty()) {
+        val desktopSourceViolations =
+            fileTree(project(":desktop").projectDir.resolve("src/main"))
+                .matching { include("**/*.kt") }
+                .files
+                .flatMap { source ->
+                    source.readLines().mapIndexedNotNull { index, line ->
+                        val value = line.trim()
+                        val directPort = Regex("\\bApplicationPort\\s+by\\b|\\.getBean[<(].*\\bApplicationPort\\b")
+                        val springOutsideBootstrap = source.name != "DesktopRuntimeBootstrap.kt" &&
+                            value.startsWith("import org.springframework.")
+                        if (directPort.containsMatchIn(value) || springOutsideBootstrap) {
+                            "$source:${index + 1}: desktop presentation must use the gRPC client"
+                        } else {
+                            null
+                        }
+                    }
+                }
+        check(violations.isEmpty() && uiSourceViolations.isEmpty() && desktopSourceViolations.isEmpty()) {
             buildString {
                 if (violations.isNotEmpty()) {
                     appendLine("Module dependency graph violation:")
@@ -596,6 +612,10 @@ tasks.register("verifyModuleDependencies") {
                 if (uiSourceViolations.isNotEmpty()) {
                     appendLine("UI source must use protocol-owned types only:")
                     appendLine(uiSourceViolations.joinToString("\n"))
+                }
+                if (desktopSourceViolations.isNotEmpty()) {
+                    appendLine("Desktop transport boundary violation:")
+                    appendLine(desktopSourceViolations.joinToString("\n"))
                 }
             }
         }

@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Version negotiated by desktop clients and Visual Agent servers. */
 object ProtocolVersion {
     /** Current wire contract version. */
@@ -35,6 +37,7 @@ enum class ProtocolErrorCategory {
 }
 
 /** Structured operation error independent from Spring and UI implementations. */
+@Serializable
 data class UserFacingError(
     val category: ProtocolErrorCategory,
     val summary: String,

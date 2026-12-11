@@ -9,31 +9,29 @@ import de.heckenmann.visualagent.todo.TodoEventBus
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** Verifies that old provider work cannot restore a conversation after its reset. */
 @DatabaseTest
 class AgentManagerResetConcurrencyTest {
     @Test
-    fun `interrupted request recovery cannot restore history after reset`() =
-        runBlocking {
-            val db = KnowledgeDbTestFactory.create("jdbc:h2:mem:test")
+    fun `startup restores the last user message without contacting the provider`() {
+        KnowledgeDbTestFactory.create("jdbc:h2:mem:interrupted-chat").use { db ->
+            db.saveConversationMessage("main", "user", "Interrupted request")
             val provider = mockk<LLMProvider>(relaxed = true)
-            val subscribed = CompletableDeferred<Unit>()
-            val connection = Sinks.one<Boolean>()
-            every { provider.checkConnectionReactive() } returns connection.asMono().doOnSubscribe { subscribed.complete(Unit) }
-            val parent = SupervisorJob()
+            every { provider.checkConnectionReactive() } returns Mono.just(false)
             val manager =
                 AgentManager(
                     db,
@@ -42,28 +40,18 @@ class AgentManagerResetConcurrencyTest {
                     ToolEventBus(),
                     TodoEventBus(),
                     AppConfigBean(db),
-                    scope = CoroutineScope(parent + Dispatchers.IO),
+                    scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
                 )
             try {
-                val existingJobs = parent.children.toSet()
-                manager.pendingResumeMessage = "Interrupted user request"
-                manager.conversationOps.resumeInterruptedConversationIfNeeded()
-                subscribed.await()
-                val recovery = parent.children.single { it !in existingJobs }
-                manager.clearHistory()
-                connection.tryEmitValue(false)
-                recovery.join()
-
-                assertTrue(recovery.isCancelled, "Reset must invalidate the delayed recovery result")
-                assertEquals(null, manager.pendingResumeMessage)
-                assertEquals(emptyList(), manager.getHistory())
-                assertEquals(emptyList(), db.getConversationMessages("main", 100))
+                assertEquals(listOf("Interrupted request"), manager.getHistory().map(Message::content))
+                verify(exactly = 0) { provider.checkConnectionReactive() }
+                verify(exactly = 0) { provider.chatReactive(any<ChatRequestContext>()) }
+                verify(exactly = 0) { provider.streamReactive(any<ChatRequestContext>()) }
             } finally {
                 manager.destroy()
-                parent.join()
-                db.close()
             }
         }
+    }
 
     @Test
     fun `reset racing with committed message projection leaves history empty`() =

@@ -1,26 +1,20 @@
 package de.heckenmann.visualagent.desktop
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.application.StartupStatus
 import org.junit.Rule
 import org.junit.Test
@@ -32,8 +26,8 @@ class ComposeStartupSplashTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun `close action stays available during selection startup and failure`() {
-        val status = mutableStateOf(StartupStatus.waitingForServerSelection())
+    fun `close action stays available during startup and failure`() {
+        val status = mutableStateOf(StartupStatus.initial())
         var closeRequests = 0
         composeTestRule.setContent {
             ComposeStartupSplash(
@@ -42,7 +36,7 @@ class ComposeStartupSplashTest {
                 onCloseRequest = { closeRequests += 1 },
             )
         }
-        listOf(StartupStatus.waitingForServerSelection(), StartupStatus.startingServer(), StartupStatus.failed("Unavailable"))
+        listOf(StartupStatus.initial(), StartupStatus.startingServer(), StartupStatus.failed("Unavailable"))
             .forEachIndexed { index, next ->
                 composeTestRule.runOnIdle { status.value = next }
                 composeTestRule.onNodeWithContentDescription("Close Visual Agent").assertIsDisplayed().performClick()
@@ -62,7 +56,7 @@ class ComposeStartupSplashTest {
         composeTestRule.waitUntil(
             5_000,
         ) { composeTestRule.onAllNodesWithContentDescription("Visual Agent").fetchSemanticsNodes().isNotEmpty() }
-        composeTestRule.onNodeWithText("Starting the local server").assertExists()
+        composeTestRule.onNodeWithText("Starting the local runtime").assertExists()
     }
 
     @Test
@@ -89,120 +83,41 @@ class ComposeStartupSplashTest {
     }
 
     @Test
-    fun `failure state shows retry action`() {
+    fun `failure state lets the user retry startup`() {
+        var retries = 0
         composeTestRule.setContent {
             MaterialTheme {
-                ComposeStartupSplash(status = StartupStatus.failed("Remote server unavailable"), onRetry = {})
+                ComposeStartupSplash(status = StartupStatus.failed("Local runtime unavailable"), onRetry = { retries += 1 })
             }
         }
 
-        composeTestRule.onNodeWithText("Remote server unavailable").assertExists()
-        composeTestRule.onNodeWithText("Retry").assertExists()
+        composeTestRule.onNodeWithText("Local runtime unavailable").assertExists()
+        composeTestRule.onNodeWithText("Retry").performClick()
+        composeTestRule.runOnIdle { assertEquals(1, retries) }
     }
 
     @Test
-    fun `startup shows local and saved Visual Agent servers while remote connection is unavailable`() {
-        val bookmark =
-            DesktopServerBookmark(
-                id = "0fea1ab9-61b1-4ad3-9a77-c193d1bf6b89",
-                name = "Build server",
-                visualAgentServerEndpoint = "grpcs://build.example:7443",
+    fun `startup does not offer a server selector`() {
+        composeTestRule.setContent { ComposeStartupSplash(status = StartupStatus.initial(), onRetry = {}) }
+
+        composeTestRule.onNodeWithText("Starting the user interface").assertExists()
+        composeTestRule.onNodeWithText("Add server").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Local Visual Agent server").assertDoesNotExist()
+    }
+
+    @Test
+    fun `legacy profile notice shows an explicit local workspace action`() {
+        var requests = 0
+        composeTestRule.setContent {
+            ComposeStartupSplash(
+                status = StartupStatus.failed("The previous workspace was remote"),
+                onRetry = { requests += 1 },
+                retryLabel = "Open local workspace",
             )
-        composeTestRule.setContent {
-            MaterialTheme {
-                ComposeStartupSplash(
-                    status = StartupStatus.startingServer(),
-                    bookmarks =
-                        DesktopServerBookmarkLoadResult.Loaded(
-                            DesktopServerBookmarkState(visualAgentServerBookmarks = listOf(bookmark)),
-                        ),
-                    onRetry = {},
-                )
-            }
         }
 
-        composeTestRule.onNodeWithText("Local").assertExists()
-        composeTestRule.onNodeWithText("Build server").assertExists()
-        composeTestRule.onNodeWithText("Connection available later", substring = true).assertExists()
-    }
-
-    @Test
-    fun `add server opens a clearly labelled Visual Agent server form`() {
-        composeTestRule.setContent {
-            MaterialTheme {
-                ComposeStartupSplash(status = StartupStatus.startingServer(), onRetry = {})
-            }
-        }
-
-        composeTestRule.onNodeWithText("Add server").performClick()
-
-        composeTestRule.onNodeWithText("Add Visual Agent server").assertExists()
-        composeTestRule.onNodeWithText("Visual Agent server endpoint").assertExists()
-        composeTestRule.onNodeWithText("not an LLM provider endpoint", substring = true).assertExists()
-    }
-
-    @Test
-    fun `add server remains available with many saved server bookmarks`() {
-        val bookmarks =
-            (1..5).map { index ->
-                DesktopServerBookmark(
-                    id = "00000000-0000-4000-8000-00000000000$index",
-                    name = "Server $index",
-                    visualAgentServerEndpoint = "grpcs://server$index.example:7443",
-                )
-            }
-        composeTestRule.setContent {
-            MaterialTheme {
-                ComposeStartupSplash(
-                    status = StartupStatus.waitingForServerSelection(),
-                    bookmarks = DesktopServerBookmarkLoadResult.Loaded(DesktopServerBookmarkState(visualAgentServerBookmarks = bookmarks)),
-                    onRetry = {},
-                )
-            }
-        }
-
-        composeTestRule.onNodeWithText("Add server").assertIsDisplayed()
-    }
-
-    @Test
-    fun `local selection does not start a server until the local row is clicked`() {
-        var started = false
-        composeTestRule.setContent {
-            MaterialTheme {
-                ComposeStartupSplash(
-                    status = StartupStatus.waitingForServerSelection(),
-                    onStartLocal = { started = true },
-                    onRetry = {},
-                )
-            }
-        }
-
-        composeTestRule.runOnIdle { kotlin.test.assertFalse(started) }
-        composeTestRule.onNodeWithContentDescription("Local Visual Agent server").performClick()
-        composeTestRule.runOnIdle { kotlin.test.assertTrue(started) }
-    }
-
-    @Test
-    fun `compact bookmark list scrolls to the final server while add stays visible`() {
-        var edited: DesktopServerBookmark? = null
-        val bookmarks = List(20) { index -> DesktopServerBookmark("server-$index", "Server $index", "grpcs://server.example:7443") }
-        composeTestRule.setContent {
-            MaterialTheme {
-                Box(Modifier.size(360.dp, 245.dp)) {
-                    ComposeStartupServerBookmarks(
-                        DesktopServerBookmarkLoadResult.Loaded(DesktopServerBookmarkState(visualAgentServerBookmarks = bookmarks)),
-                        onStartLocal = {},
-                        onCreateServer = {},
-                        onEditServer = { edited = it },
-                    )
-                }
-            }
-        }
-
-        composeTestRule.onNodeWithContentDescription("Server list scrollbar").assertIsDisplayed()
-        composeTestRule.onNode(hasScrollToIndexAction()).performScrollToIndex(bookmarks.size + 1)
-        composeTestRule.onNodeWithText(bookmarks.last().name).assertIsDisplayed().performClick()
-        composeTestRule.onNodeWithText("Add server").assertIsDisplayed()
-        assertEquals(bookmarks.last(), edited)
+        composeTestRule.onNodeWithText("Retry").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Open local workspace").assertIsDisplayed().performClick()
+        composeTestRule.runOnIdle { assertEquals(1, requests) }
     }
 }

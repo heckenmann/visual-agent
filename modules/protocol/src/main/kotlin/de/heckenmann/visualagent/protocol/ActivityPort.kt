@@ -1,6 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
 import de.heckenmann.visualagent.model.ToolLiveState
+import kotlinx.serialization.Serializable
 
 /** Application activity events translated for the presentation layer. */
 interface ActivityPort {
@@ -24,6 +25,7 @@ interface ActivityPort {
 }
 
 /** One tool execution transition. */
+@Serializable
 data class ToolActivity(
     val toolId: String,
     val requestId: String? = null,
@@ -39,6 +41,7 @@ data class ToolActivity(
 )
 
 /** Tool execution phase. */
+@Serializable
 enum class ToolActivityPhase {
     STARTED,
     UPDATED,
@@ -46,18 +49,21 @@ enum class ToolActivityPhase {
 }
 
 /** One sub-agent lifecycle transition. */
+@Serializable
 data class AgentActivity(
     val agentId: String,
     val phase: AgentActivityPhase,
 )
 
 /** Sub-agent lifecycle phase. */
+@Serializable
 enum class AgentActivityPhase {
     STARTED,
     FINISHED,
 }
 
 /** A server-owned workspace download status transition. */
+@Serializable
 data class DownloadActivity(
     val id: String,
     val relativePath: String,
@@ -72,6 +78,7 @@ data class DownloadActivity(
 )
 
 /** Lifecycle statuses reported for a workspace download. */
+@Serializable
 enum class DownloadActivityStatus {
     STARTED,
     PAUSED,

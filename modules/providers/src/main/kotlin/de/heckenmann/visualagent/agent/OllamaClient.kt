@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.agent
 
 import de.heckenmann.visualagent.agent.ollama.OllamaPromptFactory
 import de.heckenmann.visualagent.agent.ollama.OllamaToolRecovery
+import de.heckenmann.visualagent.agent.ollama.cancellableOllamaStream
 import de.heckenmann.visualagent.agent.ollama.createOllamaApi
 import de.heckenmann.visualagent.agent.ollama.fetchModelCapabilitiesReactive
 import de.heckenmann.visualagent.agent.provider.ProviderErrorMessages
@@ -139,7 +140,8 @@ class OllamaClient(
                         request.onContextBudgeted,
                     )
                 }
-            }.onErrorResume { error ->
+            }.cancellableOllamaStream()
+            .onErrorResume { error ->
                 when {
                     error is kotlinx.coroutines.CancellationException -> Flux.error(error)
                     !isMissingFunctionCallbackError(error) -> Flux.error(buildDetailedProviderError(error))

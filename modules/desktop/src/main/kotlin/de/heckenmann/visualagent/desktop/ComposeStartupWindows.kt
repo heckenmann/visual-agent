@@ -80,12 +80,10 @@ internal fun startupWindowMode(
 @Composable
 internal fun ComposeStartupSplashWindow(
     status: StartupStatus,
-    bookmarks: DesktopServerBookmarkLoadResult = DesktopServerBookmarkLoadResult.Loaded(DesktopServerBookmarkState()),
-    onSaveBookmarks: (DesktopServerBookmarkState) -> Unit = {},
-    onStartLocal: () -> Unit = {},
     onRetry: () -> Unit,
     onCloseRequest: () -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    retryLabel: String = "Retry",
 ) {
     val applicationIcon = painterResource(Res.drawable.visual_agent)
     val windowState =
@@ -105,10 +103,8 @@ internal fun ComposeStartupSplashWindow(
     ) {
         ComposeStartupSplash(
             status = status,
-            bookmarks = bookmarks,
-            onSaveBookmarks = onSaveBookmarks,
-            onStartLocal = onStartLocal,
             onRetry = onRetry,
+            retryLabel = retryLabel,
             themeMode = themeMode,
             onCloseRequest = onCloseRequest,
         )
@@ -268,38 +264,24 @@ private fun FrameWindowScope.currentScreenBounds(): ScreenBounds? {
     )
 }
 
-/** Applies the startup theme and renders the server-selection splash surface. */
+/** Applies the startup theme and renders the local startup splash surface. */
 @Composable
 internal fun ComposeStartupSplash(
     status: StartupStatus,
-    bookmarks: DesktopServerBookmarkLoadResult = DesktopServerBookmarkLoadResult.Loaded(DesktopServerBookmarkState()),
-    onSaveBookmarks: (DesktopServerBookmarkState) -> Unit = {},
-    onStartLocal: () -> Unit = {},
     onRetry: () -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onCloseRequest: () -> Unit = {},
+    retryLabel: String = "Retry",
 ) {
-    val bookmarksState = (bookmarks as? DesktopServerBookmarkLoadResult.Loaded)?.state ?: DesktopServerBookmarkState()
-    var bookmarkDialog by remember { mutableStateOf<StartupServerBookmarkDialog?>(null) }
     val darkTheme = startupDarkTheme(themeMode)
     VisualAgentTheme(darkTheme, DEFAULT_STARTUP_FONT_SIZE) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ComposeStartupSplashPresentation(
                 status = status,
-                bookmarks = bookmarks,
-                onStartLocal = onStartLocal,
                 onRetry = onRetry,
-                onCreateServer = { bookmarkDialog = StartupServerBookmarkDialog.Create },
-                onEditServer = { bookmarkDialog = StartupServerBookmarkDialog.Edit(it) },
+                retryLabel = retryLabel,
                 darkTheme = darkTheme,
                 onCloseRequest = onCloseRequest,
-            )
-            ComposeStartupServerBookmarkDialog(
-                dialog = bookmarkDialog,
-                state = bookmarksState,
-                onSave = onSaveBookmarks,
-                onDismiss = { bookmarkDialog = null },
-                onDialogChange = { bookmarkDialog = it },
             )
         }
     }

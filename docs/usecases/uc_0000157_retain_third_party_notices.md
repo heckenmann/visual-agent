@@ -123,7 +123,6 @@ NIO and `MessageDigest` cover filesystem confinement and SHA-256 hashing.
 - `modules/desktop/build.gradle.kts`: `prepareDistributionLegalResources`
 - `modules/desktop/build.gradle.kts`: `prepareLibrarySourceMaterials`
 - `modules/release-tools/src/test/kotlin/de/heckenmann/visualagent/release/packaging/`
-- `application/build.gradle.kts`: `bootJar` and `verifyExecutableJar`
 - `modules/protocol/src/main/kotlin/de/heckenmann/visualagent/protocol/OpenSourceLicensePort.kt`
 - `application/src/main/kotlin/de/heckenmann/visualagent/server/BundledOpenSourceLicensePort.kt`
 - `modules/ui/src/main/kotlin/de/heckenmann/visualagent/ui/info/OpenSourceLicensesPanel.kt`

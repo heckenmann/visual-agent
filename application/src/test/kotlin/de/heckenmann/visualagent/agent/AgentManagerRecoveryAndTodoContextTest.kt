@@ -7,13 +7,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
 import reactor.core.publisher.Mono
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -59,7 +57,7 @@ class AgentManagerRecoveryAndTodoContextTest {
         }
 
     @Test
-    fun `manager resumes interrupted conversation when last message was from user`() =
+    fun `explicit follow-up includes the interrupted conversation in model context`() =
         runBlocking {
             val tempDb = createTempDirectory("visual-agent-resume-test").resolve("resume.db").toString()
             val db =
@@ -69,7 +67,8 @@ class AgentManagerRecoveryAndTodoContextTest {
 
             val provider = mockk<LLMProvider>(relaxed = true)
             every { provider.checkConnectionReactive() } returns Mono.just(true)
-            every { provider.chatReactive(any<ChatRequestContext>()) } returns
+            val requestSlot = slot<ChatRequestContext>()
+            every { provider.chatReactive(capture(requestSlot)) } returns
                 Mono.just(
                     ChatResponse(
                         model = "test",
@@ -77,7 +76,6 @@ class AgentManagerRecoveryAndTodoContextTest {
                         done = true,
                     ),
                 )
-            val dispatcher = StandardTestDispatcher()
             val manager =
                 AgentManager(
                     db,
@@ -86,13 +84,19 @@ class AgentManagerRecoveryAndTodoContextTest {
                     ToolEventBus(),
                     TodoEventBus(),
                     AppConfigBean(db),
-                    scope = CoroutineScope(SupervisorJob() + dispatcher),
                 )
             try {
-                dispatcher.scheduler.advanceUntilIdle()
+                verify(exactly = 0) { provider.chatReactive(any<ChatRequestContext>()) }
+                assertEquals("Recovered and continued.", manager.sendMessage("Continue now"))
+                val userMessages =
+                    requestSlot.captured.messages
+                        .filter { it.role == "user" }
+                        .map { it.content }
+                assertTrue(userMessages.any { it.contains("Please continue after restart") })
+                assertTrue(userMessages.last().contains("Continue now"))
                 val messages = db.getConversationMessages("main")
                 assertTrue(messages.any { it.role == "assistant" && it.content.contains("Recovered and continued.") })
-                verify(atLeast = 1) { provider.chatReactive(any<ChatRequestContext>()) }
+                verify(exactly = 1) { provider.chatReactive(any<ChatRequestContext>()) }
             } finally {
                 manager.destroy()
                 db.close()
@@ -100,7 +104,7 @@ class AgentManagerRecoveryAndTodoContextTest {
         }
 
     @Test
-    fun `manager records concise recovery failure when interrupted resume fails`() =
+    fun `provider failure is recorded only after an explicit follow-up`() =
         runBlocking {
             val tempDb = createTempDirectory("visual-agent-resume-failure-test").resolve("resume.db").toString()
             val db =
@@ -112,7 +116,6 @@ class AgentManagerRecoveryAndTodoContextTest {
             every { provider.checkConnectionReactive() } returns Mono.just(true)
             every { provider.chatReactive(any<ChatRequestContext>()) } returns
                 Mono.error(IllegalStateException("401 invalid api key"))
-            val dispatcher = StandardTestDispatcher()
             val manager =
                 AgentManager(
                     db,
@@ -121,18 +124,15 @@ class AgentManagerRecoveryAndTodoContextTest {
                     ToolEventBus(),
                     TodoEventBus(),
                     AppConfigBean(db),
-                    scope = CoroutineScope(SupervisorJob() + dispatcher),
                 )
             try {
-                dispatcher.scheduler.advanceUntilIdle()
+                assertEquals(listOf("user"), db.getConversationMessages("main").map { it.role })
+                verify(exactly = 0) { provider.chatReactive(any<ChatRequestContext>()) }
+                val failure = manager.sendMessage("Continue now")
+                assertTrue(failure.contains("Authentication failed"))
                 val messages = db.getConversationMessages("main")
-                assertTrue(
-                    messages.any {
-                        it.role == "assistant" &&
-                            it.content.contains("I could not resume the previous request automatically.") &&
-                            it.content.contains("Authentication failed")
-                    },
-                )
+                assertEquals(listOf("user", "user", "assistant"), messages.map { it.role })
+                assertEquals(failure, messages.last().content)
             } finally {
                 manager.destroy()
                 db.close()

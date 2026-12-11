@@ -14,14 +14,14 @@ The migration replaces the Visual Agent desktop UI toolkit. It does not implemen
 
 ## Current Evidence
 
-- `modules/desktop/.../DesktopMain.kt` starts the Compose desktop host, while
-  `:application` exposes the separate standalone Spring server entry point.
+- `modules/desktop/.../DesktopMain.kt` starts the Compose desktop host.
+  `:application` is an internal runtime library.
 - `modules/desktop/build.gradle.kts` configures the Compose desktop runtime; the modular build
   has no OpenJFX, AtlantaFX, Ikonli JavaFX, or JHotDraw dependencies.
 - `desktopApiUsageCheck` is part of `check` and rejects legacy desktop image/toolkit API usage.
 - `./gradlew test --no-daemon` passes locally.
 - `./gradlew :desktop:run --no-daemon` starts the desktop host and its one embedded non-web
-  Spring context; `./gradlew :application:runServer --no-daemon` starts the server alone.
+  Spring context.
 
 ## Requirement Audit
 

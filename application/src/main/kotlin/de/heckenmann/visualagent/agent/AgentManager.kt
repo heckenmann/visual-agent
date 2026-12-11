@@ -109,7 +109,6 @@ class AgentManager
         internal val subAgents: Map<String, SubAgent> get() = subAgentOpsProvider.allSubAgents
         internal val activeJobsByAgentId = ConcurrentHashMap<String, Int>()
         internal val conversationHistory = mutableListOf<Message>()
-        internal var pendingResumeMessage: String? = null
         internal var loadedHistoryCount: Int = 0
         internal val finishedToolEventsByRequestId get() = conversationOpsProvider.finishedToolEventsByRequestId
         private var toolEventListenerHandle: AutoCloseable? = null
@@ -166,7 +165,6 @@ class AgentManager
             todoReviewListenerHandle = registerTodoTerminalReviewListener()
             toolEventListenerHandle = conversationOpsProvider.registerToolEventListener(conversationOps::recordToolCall)
             conversationOps.loadConversationFromDb()
-            conversationOps.resumeInterruptedConversationIfNeeded()
         }
 
         override fun destroy() {

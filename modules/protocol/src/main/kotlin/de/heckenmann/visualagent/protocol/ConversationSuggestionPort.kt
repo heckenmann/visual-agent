@@ -1,8 +1,10 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /** Request for server-generated follow-up questions for one completed assistant turn. */
+@Serializable
 data class ConversationSuggestionRequest(
     val assistantEntryId: String,
     val previousQuestions: List<String> = emptyList(),
@@ -15,12 +17,14 @@ data class ConversationSuggestionRequest(
 }
 
 /** Result of a suggestion request; an empty list means that no safe suggestions are available. */
+@Serializable
 data class ConversationSuggestionResult(
     val assistantEntryId: String,
     val questions: List<String>,
 )
 
 /** Notification emitted after a successful assistant response has been persisted. */
+@Serializable
 data class ConversationCompletionEvent(
     val assistantEntryId: String,
     val timelineSequence: Long?,

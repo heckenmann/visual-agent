@@ -46,7 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Manages explicit server directory grants without performing filesystem I/O in Compose. */
+/** Manages explicit local directory grants without performing filesystem I/O in Compose. */
 @Composable
 fun DirectoryAccessPanel(
     directoryAccess: DirectoryGrantAdministrationPort,
@@ -55,20 +55,10 @@ fun DirectoryAccessPanel(
 ) {
     val scope = rememberCoroutineScope()
     var grants by remember { mutableStateOf(emptyList<DirectoryGrantView>()) }
-    var origin by remember { mutableStateOf(DirectoryGrantOrigin.SERVER) }
-    var clientPath by remember { mutableStateOf("") }
     var serverSelection by remember { mutableStateOf<ServerDirectoryPickerEntry?>(null) }
     var name by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(DirectoryAccessMode.READ_ONLY) }
     var status by remember { mutableStateOf<String?>(null) }
-    val directoryPicker =
-        rememberDirectoryPickerLauncher { selected: PlatformFile? ->
-            selected?.file?.let {
-                clientPath = it.absolutePath
-                if (name.isBlank()) name = it.name
-                status = "Selected ${it.name}"
-            }
-        }
     val refresh = {
         scope.launch {
             grants = withContext(Dispatchers.IO) { directoryAccess.listGrants() }
@@ -78,55 +68,34 @@ fun DirectoryAccessPanel(
     LaunchedEffect(directoryAccess) { refresh() }
     ScrollableColumn("Directory access scrollbar", verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PanelSection("Grant directory access") {
-            PanelInfoBox(
-                "Choose where the directory is located. The filesystem owner validates every later operation.",
-            )
-            Text("Directory location", style = MaterialTheme.typography.labelLarge)
-            DirectoryGrantOriginSelector(origin, onOriginChange = { origin = it })
-            if (origin == DirectoryGrantOrigin.SERVER) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = serverSelection?.location.orEmpty(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Application server directory") },
-                        modifier = Modifier.weight(1f),
-                    )
-                    ActionIconButton(
-                        Icons.Filled.FolderOpen,
-                        "Browse application server directories",
-                        onClick = {
-                            modalRequester.request(
-                                ComposeContentModal("Choose application server directory") { dismiss ->
-                                    ServerDirectoryPicker(
-                                        directoryAccess = directoryAccess,
-                                        onSelect = {
-                                            serverSelection = it
-                                            if (name.isBlank()) name = it.displayName
-                                            dismiss()
-                                        },
-                                        onDismiss = dismiss,
-                                    )
-                                },
-                            )
-                        },
-                    )
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = clientPath,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("This device directory") },
-                        modifier = Modifier.weight(1f),
-                    )
-                    ActionIconButton(
-                        Icons.Filled.FolderOpen,
-                        "Choose this device directory",
-                        onClick = { directoryPicker.launch() },
-                    )
-                }
+            PanelInfoBox("Choose a directory on this computer and grant only the access it needs.")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = serverSelection?.location.orEmpty(),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Local directory") },
+                    modifier = Modifier.weight(1f),
+                )
+                ActionIconButton(
+                    Icons.Filled.FolderOpen,
+                    "Browse local directories",
+                    onClick = {
+                        modalRequester.request(
+                            ComposeContentModal("Choose local directory") { dismiss ->
+                                ServerDirectoryPicker(
+                                    directoryAccess = directoryAccess,
+                                    onSelect = {
+                                        serverSelection = it
+                                        if (name.isBlank()) name = it.displayName
+                                        dismiss()
+                                    },
+                                    onDismiss = dismiss,
+                                )
+                            },
+                        )
+                    },
+                )
             }
             OutlinedTextField(name, { name = it }, label = { Text("Display name") }, modifier = Modifier.fillMaxWidth())
             Text("Access mode", style = MaterialTheme.typography.labelLarge)
@@ -135,30 +104,16 @@ fun DirectoryAccessPanel(
                 modalPrimaryButton(
                     "Grant directory",
                     icon = Icons.Filled.Add,
-                    enabled =
-                        (origin == DirectoryGrantOrigin.SERVER && serverSelection != null) ||
-                            (origin == DirectoryGrantOrigin.CLIENT && clientPath.isNotBlank()),
+                    enabled = serverSelection != null,
                 ) {
                     scope.launch {
                         runCatching {
                             withContext(Dispatchers.IO) {
-                                when (origin) {
-                                    DirectoryGrantOrigin.SERVER -> {
-                                        val selection = requireNotNull(serverSelection)
-                                        directoryAccess.addServerGrant(selection.selectionId, name, mode)
-                                    }
-                                    DirectoryGrantOrigin.CLIENT -> {
-                                        directoryAccess.addClientGrant(
-                                            clientDirectoryAccess.prepareDirectoryGrant(clientPath, mode),
-                                            name,
-                                            mode,
-                                        )
-                                    }
-                                }
+                                val selection = requireNotNull(serverSelection)
+                                directoryAccess.addServerGrant(selection.selectionId, name, mode)
                             }
                         }.onSuccess {
                             serverSelection = null
-                            clientPath = ""
                             name = ""
                             status = "Directory granted"
                             refresh()
@@ -170,7 +125,7 @@ fun DirectoryAccessPanel(
         status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         PanelSection("Granted directories (${grants.size})") {
             if (grants.isEmpty()) {
-                PanelInfoBox("No additional directories have been granted to the application server.")
+                PanelInfoBox("No additional local directories have been granted.")
             } else {
                 grants.forEach { grant -> GrantRow(grant, directoryAccess, clientDirectoryAccess, modalRequester, refresh) }
             }
@@ -209,13 +164,8 @@ private fun GrantRow(
             Column {
                 Text(grant.displayName, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "${grant.origin.name.lowercase().replaceFirstChar(Char::uppercase)} directory",
+                    if (grant.origin == DirectoryGrantOrigin.CLIENT) "Previously selected directory" else "Local directory",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    grant.ownerLabel,
-                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -227,7 +177,7 @@ private fun GrantRow(
         }
         grant.location?.let {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Server location", style = MaterialTheme.typography.labelMedium)
+                Text("Location", style = MaterialTheme.typography.labelMedium)
                 Text(it, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -241,7 +191,7 @@ private fun GrantRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
             if (grant.origin == DirectoryGrantOrigin.CLIENT && !grant.available) {
-                modalSecondaryButton("Reconnect directory", icon = Icons.Filled.FolderOpen) {
+                modalSecondaryButton("Reselect directory", icon = Icons.Filled.FolderOpen) {
                     reactivationPicker.launch()
                 }
             }

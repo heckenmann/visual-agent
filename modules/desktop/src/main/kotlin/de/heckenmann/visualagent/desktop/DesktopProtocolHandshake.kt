@@ -6,7 +6,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeout
 
 /** Performs the transport-neutral hello/readiness exchange for a desktop connection. */
-internal suspend fun awaitProtocolHandshake(endpoint: DesktopServerEndpoint) {
+internal suspend fun awaitProtocolHandshake(endpoint: DesktopServerEndpoint.LocalInProcess) {
     val ready = CompletableDeferred<Unit>()
     val observer = HandshakeObserver(ready)
     val connection = DesktopServerConnection(endpoint)

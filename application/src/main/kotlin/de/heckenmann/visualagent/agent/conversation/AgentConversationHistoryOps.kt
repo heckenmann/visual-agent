@@ -2,7 +2,6 @@ package de.heckenmann.visualagent.agent.conversation
 
 import de.heckenmann.visualagent.agent.AgentManager
 import de.heckenmann.visualagent.agent.AgentManagerConstants
-import de.heckenmann.visualagent.agent.ChatRequestContext
 import de.heckenmann.visualagent.agent.ConversationContextPolicy
 import de.heckenmann.visualagent.agent.Message
 import de.heckenmann.visualagent.agent.tools.ToolCallEvent
@@ -14,22 +13,19 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Owns persisted conversation history, paging, tool records, and interrupted-run recovery.
+ * Owns persisted conversation history, paging, and tool records.
  */
 internal class AgentConversationHistoryOps(
     private val owner: AgentManager,
-    private val buildMainRequest: (List<Message>, String?) -> ChatRequestContext,
 ) {
     private val mainAgentContextHistoryLoader = MainAgentContextHistoryLoader(owner)
     private val projectionLock = Any()
-    private val recoveryOps = AgentConversationRecoveryOps(owner, buildMainRequest, { loadMainAgentContextFromDb() }, ::persist)
 
     fun clearHistory() =
         synchronized(projectionLock) {
             owner.conversationStore.deleteConversationMessages(AgentManagerConstants.MAIN_SESSION_ID)
             owner.conversationHistory.clear()
             owner.loadedHistoryCount = 0
-            owner.pendingResumeMessage = null
         }
 
     fun getHistory(): List<Message> = synchronized(projectionLock) { owner.conversationHistory.toList() }
@@ -243,14 +239,7 @@ internal class AgentConversationHistoryOps(
                 )
             owner.conversationHistory.addAll(page.records.mapNotNull(::toMessage))
             owner.loadedHistoryCount = page.nextOffset
-            owner.pendingResumeMessage =
-                owner.conversationHistory
-                    .lastOrNull()
-                    ?.takeIf { it.role == "user" }
-                    ?.content
         }
-
-    fun resumeInterruptedConversationIfNeeded() = synchronized(projectionLock) { recoveryOps.resumeIfNeeded() }
 
     internal fun persist(message: Message): Message =
         synchronized(projectionLock) {

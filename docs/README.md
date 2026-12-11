@@ -23,9 +23,6 @@ Visual Agent uses Spring Data R2DBC over embedded H2. Spring Boot Flyway applies
 ./gradlew :desktop:run
 ```
 
-For a standalone Spring server without the desktop host, run
-`./gradlew :application:runServer`.
-
 ## Important Links
 
 - [Spring AI Tools](https://docs.spring.io/spring-ai/reference/api/tools.html)

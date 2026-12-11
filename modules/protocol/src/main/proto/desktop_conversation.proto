@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Conversation operations available exclusively to the bundled desktop UI. */
+service DesktopConversationService {
+  rpc Latest(DesktopConversationRequest) returns (DesktopConversationDocument);
+  rpc Older(DesktopConversationOffset) returns (DesktopConversationDocument);
+  rpc History(DesktopConversationRequest) returns (DesktopConversationDocument);
+  rpc Interpolate(DesktopConversationText) returns (DesktopConversationText);
+  rpc ResolveImage(DesktopConversationText) returns (DesktopConversationImage);
+  rpc DeleteMessage(DesktopConversationText) returns (DesktopConversationChanged);
+  rpc UpdateMessage(DesktopConversationEdit) returns (DesktopConversationChanged);
+  rpc CancelWork(DesktopConversationRequest) returns (DesktopConversationAck);
+  rpc ReadPreferences(DesktopConversationRequest) returns (DesktopConversationDocument);
+  rpc SavePreferences(DesktopConversationDocument) returns (DesktopConversationAck);
+  rpc Workflow(stream DesktopConversationInput) returns (stream DesktopConversationOutput);
+  rpc Suggest(DesktopConversationDocument) returns (DesktopConversationDocument);
+  rpc WatchCompletions(DesktopConversationRequest) returns (stream DesktopConversationDocument);
+}
+message DesktopConversationInput {
+  reserved 3;
+  reserved "clear_ack";
+  oneof payload {
+    DesktopConversationSend send = 1;
+    DesktopConversationRequest clear = 2;
+    DesktopConversationClientReply client_reply = 4;
+    DesktopConversationRequest cancel = 5;
+  }
+}
+message DesktopConversationSend {
+  string user_entry_id = 1;
+  string assistant_entry_id = 2;
+  string text = 3;
+  bool client_data_available = 4;
+}
+message DesktopConversationClientReply {
+  string id = 1;
+  optional string json = 2;
+}
+message DesktopConversationOutput {
+  oneof payload {
+    DesktopConversationDocument delta = 1;
+    DesktopConversationDocument finished = 2;
+    DesktopConversationAck cleared = 3;
+    DesktopConversationDocument welcome = 4;
+    DesktopConversationClientRequest client_request = 5;
+  }
+}
+message DesktopConversationClientRequest {
+  string id = 1;
+  // Absent for the runtime snapshot; otherwise a bounded process request.
+  optional string process_request_json = 2;
+}
+
+message DesktopConversationRequest {}
+message DesktopConversationAck {}
+message DesktopConversationDocument {
+  // Kotlin-serialized conversation DTO selected by the RPC, never a service object.
+  string json = 1;
+}
+message DesktopConversationOffset {
+  int32 offset = 1;
+}
+message DesktopConversationText {
+  string text = 1;
+}
+message DesktopConversationEdit {
+  string id = 1;
+  string content = 2;
+}
+message DesktopConversationChanged {
+  bool changed = 1;
+}
+message DesktopConversationImage {
+  oneof outcome {
+    DesktopConversationImagePayload loaded = 1;
+    string rejected = 2;
+  }
+}
+message DesktopConversationImagePayload {
+  string mime_type = 1;
+  bytes bytes = 2;
+  int32 width = 3;
+  int32 height = 4;
+}

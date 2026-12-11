@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Desktop-only directorygrantadministration operations. */
+service DesktopDirectoryGrantAdministrationService {
+  rpc ListGrants(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc ListServerDirectoryRoots(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc ListServerDirectoryChildren(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc AddServerGrant(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc AddClientGrant(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc ReactivateClientGrant(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc UpdateGrant(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc RemoveGrant(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc PrepareDirectoryGrant(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc ReactivateDirectoryGrant(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+  rpc RevokeDirectoryGrant(DesktopDirectoryGrantAdministrationValue) returns (DesktopDirectoryGrantAdministrationValue);
+}
+message DesktopDirectoryGrantAdministrationValue {
+  string json = 1;
+}

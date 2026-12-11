@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Desktop-only todo operations. */
+service DesktopTodoService {
+  rpc List(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc DeletedSnapshots(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc ResponseSnapshots(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc Agents(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc Add(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc AddContract(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc UpdateDescription(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc Update(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc UpdateStatus(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc UpdateAssignedAgent(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc Start(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc Stop(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc StartAll(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc StopAll(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc Reorder(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc Remove(DesktopTodoValue) returns (DesktopTodoValue);
+  rpc WatchTodos(DesktopTodoValue) returns (stream DesktopTodoValue);
+  rpc WatchProgress(DesktopTodoValue) returns (stream DesktopTodoValue);
+}
+message DesktopTodoValue {
+  string json = 1;
+}

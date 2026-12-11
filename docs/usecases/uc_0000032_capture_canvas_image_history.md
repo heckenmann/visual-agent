@@ -72,7 +72,7 @@ Reuse the Skiko version already selected by Compose (0.150.2), rather than addin
 unrelated image library or implementing glyph rasterization and codecs ourselves.
 Its Apache-2.0 bindings expose Skia's CPU raster surfaces, shaping, PNG encoding and
 image decoding without importing AWT/Swing or creating a window. Platform-specific
-native runtimes are now also explicit for the standalone server. Their upstream
+native runtimes are explicit for the embedded runtime. Their upstream
 Skia/native notices remain part of the exact-artifact release license audit (#410).
 
 The review follow-up uses the existing binding's

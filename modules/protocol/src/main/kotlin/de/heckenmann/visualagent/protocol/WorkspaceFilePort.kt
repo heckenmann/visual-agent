@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Workspace file operations used by the presentation client. */
 interface WorkspaceFilePort {
     /** Returns the displayable managed workspace root. */
@@ -73,6 +75,7 @@ interface WorkspaceFilePort {
 }
 
 /** Persisted workspace file metadata exposed to the UI. */
+@Serializable
 data class WorkspaceFile(
     val id: String,
     val relativePath: String,
@@ -85,6 +88,7 @@ data class WorkspaceFile(
 )
 
 /** Counts produced by workspace metadata synchronization. */
+@Serializable
 data class WorkspaceSyncResult(
     val added: Int,
     val updated: Int,
@@ -93,6 +97,7 @@ data class WorkspaceSyncResult(
 )
 
 /** Result of deleting a managed workspace directory. */
+@Serializable
 data class WorkspaceDirectoryDeletion(
     val relativePath: String,
     val recursive: Boolean,
@@ -101,6 +106,7 @@ data class WorkspaceDirectoryDeletion(
 )
 
 /** Server-owned download progress exposed to the file browser. */
+@Serializable
 data class WorkspaceDownload(
     val id: String,
     val relativePath: String,

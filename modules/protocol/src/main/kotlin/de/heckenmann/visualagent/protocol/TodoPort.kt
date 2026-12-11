@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.protocol
 
 import de.heckenmann.visualagent.task.TaskAttemptResult
 import de.heckenmann.visualagent.task.TaskContract
+import kotlinx.serialization.Serializable
 import java.time.Instant
 
 /** Lifecycle state of a persisted todo item at the presentation boundary. */
@@ -13,28 +14,35 @@ enum class TodoState {
 }
 
 /** Immutable todo record exchanged between a desktop client and the application server. */
+@Serializable
 data class TodoItem(
     val id: String,
     val description: String,
     val status: TodoState = TodoState.PENDING,
     val position: Int = 0,
     val assignedAgentId: String? = null,
+    @Serializable(with = DesktopInstantSerializer::class)
     val createdAt: Instant? = null,
+    @Serializable(with = DesktopInstantSerializer::class)
     val updatedAt: Instant? = null,
     val timelineSequence: Long = 0,
+    @Serializable(with = DesktopInstantSerializer::class)
     val completedAt: Instant? = null,
+    @Serializable(with = DesktopInstantSerializer::class)
     val dueDate: Instant? = null,
     val contract: TaskContract? = null,
     val executionGap: String? = null,
 )
 
 /** Minimal agent identity needed by todo assignment controls. */
+@Serializable
 data class AgentSummary(
     val id: String,
     val name: String,
 )
 
 /** Todo mutation delivered to a presentation client. */
+@Serializable
 data class TodoChange(
     val todo: TodoItem? = null,
     val todoId: String? = null,
@@ -47,6 +55,7 @@ data class TodoChange(
  *
  * @property reviewing Worker output has ended and main-agent approval is pending
  */
+@Serializable
 data class TodoProgress(
     val todoId: String,
     val delta: String = "",
@@ -57,6 +66,7 @@ data class TodoProgress(
 )
 
 /** Persisted assistant output associated with a completed todo execution. */
+@Serializable
 data class TodoResponseSnapshot(
     val todoId: String,
     val text: String,
@@ -65,6 +75,7 @@ data class TodoResponseSnapshot(
 )
 
 /** Combined todo edit submitted as one atomic mutation. */
+@Serializable
 data class TodoUpdate(
     val todoId: String,
     val description: String,

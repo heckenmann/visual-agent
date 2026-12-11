@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Server-owned progress state for the versioned first-run provider onboarding. */
 enum class OnboardingStatus {
     NOT_STARTED,
@@ -8,12 +10,14 @@ enum class OnboardingStatus {
 }
 
 /** Versioned onboarding state read only after a Visual Agent server connection is ready. */
+@Serializable
 data class OnboardingState(
     val status: OnboardingStatus,
     val version: Int,
 )
 
 /** Safe provider information that never contains an existing credential. */
+@Serializable
 data class OnboardingProviderProfile(
     val id: String,
     val name: String,
@@ -28,20 +32,25 @@ data class OnboardingProviderProfile(
 )
 
 /** Write-only instruction for the credential of one staged provider configuration. */
+@Serializable
 sealed interface CredentialUpdate {
     /** Keeps the currently configured credential on the selected Visual Agent server. */
+    @Serializable
     data object Unchanged : CredentialUpdate
 
     /** Removes the credential from the selected Visual Agent server. */
+    @Serializable
     data object Clear : CredentialUpdate
 
     /** Replaces the credential with a value that exists only in the transient client draft. */
+    @Serializable
     data class Replace(
         val value: String,
     ) : CredentialUpdate
 }
 
 /** One staged provider profile sent to the connected Visual Agent server for onboarding. */
+@Serializable
 data class OnboardingProviderDraft(
     val id: String,
     val name: String,
@@ -55,6 +64,7 @@ data class OnboardingProviderDraft(
 )
 
 /** Safe result of validating a staged provider or selected model. */
+@Serializable
 data class OnboardingValidationResult(
     val success: Boolean,
     val code: OnboardingValidationCode,
@@ -64,6 +74,7 @@ data class OnboardingValidationResult(
 )
 
 /** Safe sub-agent summary shown during onboarding. */
+@Serializable
 data class OnboardingAgent(
     val id: String,
     val name: String,
@@ -71,6 +82,7 @@ data class OnboardingAgent(
 )
 
 /** Result of asking the configured main model to create an onboarding sub-agent. */
+@Serializable
 data class OnboardingAgentCreationResult(
     val message: String,
     val agents: List<OnboardingAgent>,
@@ -78,6 +90,7 @@ data class OnboardingAgentCreationResult(
 )
 
 /** Describes whether onboarding can ask the configured main model to create a sub-agent. */
+@Serializable
 data class OnboardingAgentCreationAvailability(
     val available: Boolean,
     val reason: String? = null,

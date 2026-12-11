@@ -44,7 +44,6 @@ The user sees the Visual Agent main window and can interact with chat, session s
 ## Code Entry Points
 
 - `de.heckenmann.visualagent.desktop.DesktopMain`
-- `de.heckenmann.visualagent.VisualAgentApplicationKt` (server-only entry point)
 - `de.heckenmann.visualagent.VisualAgentApplication`
 - `de.heckenmann.visualagent.desktop.ComposeStartupHost`
 - `de.heckenmann.visualagent.desktop.LocalApplicationConnection`

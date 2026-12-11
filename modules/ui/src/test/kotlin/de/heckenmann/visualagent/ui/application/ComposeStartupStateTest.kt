@@ -14,9 +14,7 @@ class ComposeStartupStateTest {
 
     @Test
     fun `server and runtime phases expose safe messages`() {
-        assertEquals("Resolving server endpoint", StartupStatus.resolvingEndpoint().message())
-        assertEquals("Starting the local server", StartupStatus.startingServer().message())
-        assertEquals("Connecting to remote server", StartupStatus.connectingRemote().message())
+        assertEquals("Starting the local runtime", StartupStatus.startingServer().message())
         assertEquals("Loading Visual Agent", StartupStatus.loadingRuntime().message())
         assertEquals("Connecting to Visual Agent", StartupStatus.handshaking().message())
         assertEquals("Ready", StartupStatus.ready().message())
@@ -27,7 +25,7 @@ class ComposeStartupStateTest {
         val status = StartupStatus.failed()
 
         assertEquals(StartupPhase.FAILED, status.phase)
-        assertEquals("The server could not be started", status.message())
+        assertEquals("Visual Agent could not be started", status.message())
     }
 
     @Test

@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Local subscriptions for application activity and execution cancellation. */
+service DesktopActivityService {
+  rpc WatchTools(ActivityRequest) returns (stream ActivityEvent);
+  rpc WatchAgents(ActivityRequest) returns (stream ActivityEvent);
+  rpc WatchDownloads(ActivityRequest) returns (stream ActivityEvent);
+  rpc ActiveTools(ActivityRequest) returns (ActivitySnapshot);
+  rpc CancelTool(ActivityCancelRequest) returns (ActivityCancelResponse);
+}
+message ActivityRequest {}
+message ActivityEvent {
+  // The method determines the Kotlin-serialized event type.
+  string json = 1;
+}
+message ActivitySnapshot {
+  repeated ActivityEvent tools = 1;
+}
+message ActivityCancelRequest {
+  string execution_id = 1;
+  optional string request_id = 2;
+}
+message ActivityCancelResponse {
+  bool cancelled = 1;
+}

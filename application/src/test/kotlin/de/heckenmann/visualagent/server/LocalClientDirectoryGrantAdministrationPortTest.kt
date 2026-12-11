@@ -1,4 +1,4 @@
-package de.heckenmann.visualagent.desktop
+package de.heckenmann.visualagent.server
 
 import de.heckenmann.visualagent.protocol.DirectoryAccessMode
 import de.heckenmann.visualagent.workspace.ClientDirectoryCapabilityRegistry

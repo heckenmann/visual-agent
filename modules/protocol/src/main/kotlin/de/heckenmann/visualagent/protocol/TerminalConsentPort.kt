@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.protocol
 
+import kotlinx.serialization.Serializable
+
 /** Direct-user administration for one terminal execution target. */
 interface TerminalConsentPort {
     /** Returns the current consent and launch readiness for the target. */
@@ -10,6 +12,7 @@ interface TerminalConsentPort {
 }
 
 /** State displayed by the terminal consent control for a single host. */
+@Serializable
 data class TerminalConsentSnapshot(
     /** Whether the user has explicitly enabled this host. */
     val enabled: Boolean,

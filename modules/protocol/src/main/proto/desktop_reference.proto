@@ -1,0 +1,95 @@
+syntax = "proto3";
+
+package de.heckenmann.visualagent.protocol.v1;
+
+option java_multiple_files = true;
+option java_package = "de.heckenmann.visualagent.protocol.v1";
+
+/** Local access to editable reference documents and bundled license notices. */
+service DesktopReferenceService {
+  rpc ReadMemory(ReferenceRequest) returns (MemoryState);
+  rpc ReplaceMemory(MemoryReplaceRequest) returns (MemoryReplaceResponse);
+  rpc SearchSkills(SkillSearchRequest) returns (SkillSearchResponse);
+  rpc ReadSkill(SkillIdRequest) returns (SkillReadResponse);
+  rpc CreateSkill(SkillCreateRequest) returns (SkillMutationResponse);
+  rpc UpdateSkill(SkillUpdateRequest) returns (SkillMutationResponse);
+  rpc DeleteSkill(SkillDeleteRequest) returns (SkillMutationResponse);
+  rpc ReadLicenses(ReferenceRequest) returns (LicenseDocumentsResponse);
+}
+message ReferenceRequest {}
+message MemoryState {
+  string content = 1;
+  int32 content_length = 2;
+  int32 limit = 3;
+  int64 revision = 4;
+}
+message MemoryReplaceRequest {
+  string content = 1;
+  int64 expected_revision = 2;
+}
+message MemoryReplaceResponse {
+  oneof outcome {
+    MemoryState saved = 1;
+    MemoryState conflict = 2;
+  }
+}
+message SkillSearchRequest {
+  string query = 1;
+  int32 limit = 2;
+}
+message SkillSearchResponse {
+  repeated SkillSummary skills = 1;
+}
+message SkillIdRequest {
+  string id = 1;
+}
+message SkillReadResponse {
+  SkillSummary summary = 1;
+  string content = 2;
+}
+message SkillCreateRequest {
+  string title = 1;
+  string content = 2;
+}
+message SkillUpdateRequest {
+  string id = 1;
+  int64 expected_revision = 2;
+  string title = 3;
+  string content = 4;
+}
+message SkillDeleteRequest {
+  string id = 1;
+  int64 expected_revision = 2;
+}
+message SkillSummary {
+  string id = 1;
+  string title = 2;
+  string snippet = 3;
+  string updated_at = 4;
+  int64 revision = 5;
+  int64 read_count = 6;
+  optional string last_read_at = 7;
+}
+message DeletedSkill {
+  string id = 1;
+  string title = 2;
+  int64 revision = 3;
+}
+message SkillMutationResponse {
+  oneof outcome {
+    SkillSummary created = 1;
+    SkillSummary updated = 2;
+    SkillSummary duplicate = 3;
+    SkillSummary conflict = 4;
+    DeletedSkill deleted = 5;
+    bool not_found = 6;
+  }
+}
+message LicenseDocument {
+  string component = 1;
+  string path = 2;
+  string text = 3;
+}
+message LicenseDocumentsResponse {
+  repeated LicenseDocument documents = 1;
+}

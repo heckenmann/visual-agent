@@ -1,7 +1,6 @@
 package de.heckenmann.visualagent
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
-import org.springframework.boot.runApplication
 
 /**
  * Spring Boot application root used to assemble persistence, provider, tool, and server beans.
@@ -17,11 +16,4 @@ class VisualAgentApplication {
     private companion object {
         private const val BOUNDED_ELASTIC_VIRTUAL_THREADS = "reactor.schedulers.defaultBoundedElasticOnVirtualThreads"
     }
-}
-
-/**
- * Starts the non-UI Spring Boot entry point used by tests and tooling.
- */
-fun main(args: Array<String>) {
-    runApplication<VisualAgentApplication>(*args)
 }
