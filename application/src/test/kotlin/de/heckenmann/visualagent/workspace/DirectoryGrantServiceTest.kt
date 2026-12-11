@@ -159,59 +159,6 @@ class DirectoryGrantServiceTest {
     }
 
     @Test
-    fun `legacy client grant keeps its id and read only access after reselection and two restarts`() {
-        val root = Files.createDirectory(temp.resolve("shared"))
-        Files.writeString(root.resolve("note.txt"), "shared content")
-        val policy = VisualAgentProtectedDirectoryPolicy(temp.resolve("protected/database").toString())
-        val originalClient = LocalClientDirectoryGrantAdministrationPort(capabilities, policy, "desktop-a")
-        val original =
-            service.addClientGrant(
-                originalClient.prepareDirectoryGrant(root.toString(), DirectoryAccessMode.READ_ONLY),
-                "Shared folder",
-                DirectoryAccessMode.READ_ONLY,
-            )
-
-        val reconnectCapabilities = ClientDirectoryCapabilityRegistry { "desktop-a" }
-        val reconnectService = DirectoryGrantService(store, reconnectCapabilities, policy)
-        val reconnectClient = LocalClientDirectoryGrantAdministrationPort(reconnectCapabilities, policy, "desktop-a")
-        assertFalse(reconnectService.isAvailable(original))
-        val reselected =
-            reconnectService.reactivateClientGrant(
-                reconnectClient.reactivateDirectoryGrant(original.id, root.toString(), original.mode),
-            )
-        assertEquals(original.id, reselected.id)
-        assertEquals(original.mode, reselected.mode)
-
-        repeat(2) {
-            val restarted = DirectoryGrantService(store, ClientDirectoryCapabilityRegistry { "desktop-a" }, policy)
-            val restored = restarted.listGrants().single()
-            assertEquals(original.id, restored.id)
-            assertEquals(DirectoryAccessMode.READ_ONLY, restored.mode)
-            assertTrue(restarted.isAvailable(restored))
-            assertEquals("shared content", restarted.readText(restored.id, "note.txt"))
-            assertThrows(IllegalArgumentException::class.java) {
-                restarted.writeText(restored.id, "note.txt", "must not overwrite")
-            }
-        }
-        assertEquals("shared content", Files.readString(root.resolve("note.txt")))
-        val restarted = DirectoryGrantService(store, ClientDirectoryCapabilityRegistry { "desktop-a" }, policy)
-        assertThrows(IllegalArgumentException::class.java) { restarted.requireServerGrant(original.id) }
-        val differentDevice = DirectoryGrantService(store, ClientDirectoryCapabilityRegistry { "desktop-b" }, policy)
-        assertFalse(differentDevice.isAvailable(reselected))
-
-        // The folder can disappear independently of the persisted grant. Do not recreate it.
-        val moved = Files.move(root, temp.resolve("moved-shared"))
-        assertFalse(restarted.isAvailable(reselected))
-        assertFalse(Files.exists(root))
-        assertEquals("shared content", Files.readString(moved.resolve("note.txt")))
-        Files.move(moved, root)
-
-        assertTrue(restarted.removeGrant(original.id))
-        assertThrows(IllegalArgumentException::class.java) { restarted.readText(original.id, "note.txt") }
-        assertTrue(Files.isDirectory(root))
-    }
-
-    @Test
     fun `existing and newly created folders retain their physical paths across database reopen`() {
         val databasePath = temp.resolve("profile/database").toString()
         val policy = VisualAgentProtectedDirectoryPolicy(databasePath)

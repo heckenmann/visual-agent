@@ -16,7 +16,12 @@ internal class LocalClientDirectoryFileAccess(
     private val root: Path,
     private val mode: DirectoryAccessMode,
 ) : ClientDirectoryFileAccess {
-    override fun isAvailable(): Boolean = runCatching { root.toRealPath() == root && Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) && Files.isReadable(root) }.getOrDefault(false)
+    override fun isAvailable(): Boolean =
+        runCatching {
+            root.toRealPath() == root &&
+                Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) &&
+                Files.isReadable(root)
+        }.getOrDefault(false)
 
     override fun list(relativePath: String): List<ClientDirectoryEntry> {
         val directory = existing(relativePath, requireDirectory = true)

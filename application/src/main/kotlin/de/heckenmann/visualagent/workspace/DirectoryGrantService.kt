@@ -37,25 +37,13 @@ class DirectoryGrantService(
     /** Lists grants without exposing their absolute roots to model-facing callers. */
     fun listGrants(): List<DirectoryGrant> = store.listDirectoryGrants().map(DirectoryGrantRecord::toDomain)
 
-    /** Validates and canonicalizes an existing readable server directory. */
-    fun inspectServerDirectory(absolutePath: String): Path {
-        pathPolicy.requireSafePathText(absolutePath)
-        val requested = Path.of(absolutePath)
-        require(requested.isAbsolute()) { "Directory path must be absolute" }
-        val root = requested.toRealPath()
-        require(Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) { "Path is not a directory" }
-        require(Files.isReadable(root)) { "Directory is not readable by the server" }
-        protectedDirectories.requireGrantable(root)
-        return root
-    }
-
     /** Persists one deduplicated server grant. */
     fun addServerGrant(
         absolutePath: String,
         displayName: String,
         mode: DirectoryAccessMode,
     ): DirectoryGrant {
-        val root = inspectServerDirectory(absolutePath)
+        val root = pathPolicy.inspectServerDirectory(absolutePath, protectedDirectories)
         require(displayName.isNotBlank()) { "Display name must not be blank" }
         require(store.getDirectoryGrantByCanonicalRoot(root.toString()) == null) { "Directory is already granted" }
         val now = Instant.now()
@@ -100,7 +88,7 @@ class DirectoryGrantService(
         require(existing.origin == DirectoryGrantOrigin.CLIENT) { "ACCESS_DENIED: grant is not client-owned" }
         require(existing.ownerClientId == registration.clientId) { "ACCESS_DENIED: directory belongs to another client" }
         val root = clientCapabilities.confirmedLocalRoot(registration) ?: return existing
-        require(inspectServerDirectory(root.toString()) == root) { "The granted root has changed" }
+        require(pathPolicy.inspectServerDirectory(root.toString(), protectedDirectories) == root) { "The granted root has changed" }
         val existingRootGrant = store.getDirectoryGrantByCanonicalRoot(root.toString())
         require(existingRootGrant == null || existingRootGrant.id == existing.id) { "Directory is already granted" }
         require(store.bindClientDirectoryRoot(existing.id, registration.clientId, root.toString(), Instant.now())) {
@@ -134,7 +122,8 @@ class DirectoryGrantService(
     /** Returns whether a grant's owner currently confirms that it is available. */
     fun isAvailable(grant: DirectoryGrant): Boolean =
         when (grant.origin) {
-            DirectoryGrantOrigin.SERVER -> grant.canonicalRoot?.let { runCatching { inspectServerDirectory(it) }.isSuccess } == true
+            DirectoryGrantOrigin.SERVER ->
+                grant.canonicalRoot?.let { runCatching { pathPolicy.inspectServerDirectory(it, protectedDirectories) }.isSuccess } == true
             DirectoryGrantOrigin.CLIENT ->
                 if (grant.canonicalRoot == null) {
                     grant.ownerClientId?.let { clientCapabilities.isAvailable(grant.id, it) } == true
@@ -333,7 +322,7 @@ class DirectoryGrantService(
         val owner = requireNotNull(grant.ownerClientId)
         val localRoot = grant.canonicalRoot ?: return clientCapabilities.requireAccess(grant.id, owner)
         require(owner == clientCapabilities.desktopClientId) { "ACCESS_DENIED: directory belongs to another client" }
-        val root = inspectServerDirectory(localRoot)
+        val root = pathPolicy.inspectServerDirectory(localRoot, protectedDirectories)
         require(root == Path.of(localRoot)) { "The granted root has changed" }
         return LocalClientDirectoryFileAccess(root, grant.mode)
     }

@@ -1,9 +1,26 @@
 package de.heckenmann.visualagent.workspace
 
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 
 /** Validates opaque grant-relative paths and enforces real-path containment. */
 internal class DirectoryGrantPathPolicy {
+    /** Validates and canonicalizes an existing readable server directory. */
+    fun inspectServerDirectory(
+        absolutePath: String,
+        protectedDirectories: VisualAgentProtectedDirectoryPolicy,
+    ): Path {
+        requireSafePathText(absolutePath)
+        val requested = Path.of(absolutePath)
+        require(requested.isAbsolute()) { "Directory path must be absolute" }
+        val root = requested.toRealPath()
+        require(Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) { "Path is not a directory" }
+        require(Files.isReadable(root)) { "Directory is not readable by the server" }
+        protectedDirectories.requireGrantable(root)
+        return root
+    }
+
     fun resolveRelative(
         grant: DirectoryGrant,
         relativePath: String,
