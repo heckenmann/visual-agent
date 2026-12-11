@@ -2,17 +2,27 @@ package de.heckenmann.visualagent.workspace
 
 import de.heckenmann.visualagent.protocol.ClientDirectoryCapabilityRegistration
 import de.heckenmann.visualagent.protocol.ClientDirectoryFileAccess
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
+import java.nio.file.Path
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.prefs.Preferences
 
 /**
- * Tracks live client-owned directory capabilities without retaining client filesystem paths.
+ * Tracks live client capabilities and the local desktop selection until it is confirmed.
  *
  * A remote transport installs a proxy implementation of [ClientDirectoryFileAccess]; the local
  * desktop installs a direct adapter. Both are revoked when their connection closes.
  */
 @Service
-class ClientDirectoryCapabilityRegistry {
+class ClientDirectoryCapabilityRegistry internal constructor(
+    localClientId: () -> String,
+) {
+    @Autowired
+    constructor() : this(::persistentDesktopClientId)
+
+    internal val desktopClientId by lazy(localClientId)
     private val capabilities = ConcurrentHashMap<String, Capability>()
 
     /**
@@ -24,12 +34,24 @@ class ClientDirectoryCapabilityRegistry {
     fun register(
         registration: ClientDirectoryCapabilityRegistration,
         access: ClientDirectoryFileAccess,
+    ) = register(registration, access, null)
+
+    internal fun registerLocal(
+        registration: ClientDirectoryCapabilityRegistration,
+        root: Path,
+        access: ClientDirectoryFileAccess,
+    ) = register(registration, access, root)
+
+    private fun register(
+        registration: ClientDirectoryCapabilityRegistration,
+        access: ClientDirectoryFileAccess,
+        localRoot: Path?,
     ) {
         capabilities.compute(registration.grantId) { _, current ->
             require(current == null || current.registration.clientId == registration.clientId) {
                 "ACCESS_DENIED: directory grant belongs to another client"
             }
-            Capability(registration, access)
+            Capability(registration, access, localRoot)
         }
     }
 
@@ -47,6 +69,12 @@ class ClientDirectoryCapabilityRegistry {
         capabilities[registration.grantId]?.let { capability ->
             capability.registration == registration && capability.access.isAvailable()
         } == true
+
+    /** Local roots are accepted only from the actual desktop adapter, never from the wire payload. */
+    internal fun confirmedLocalRoot(registration: ClientDirectoryCapabilityRegistration): Path? =
+        capabilities[registration.grantId]
+            ?.takeIf { it.registration == registration && it.localRoot != null && it.registration.clientId == desktopClientId }
+            ?.localRoot
 
     /** Resolves an active capability or fails without falling back to another client. */
     fun requireAccess(
@@ -72,5 +100,11 @@ class ClientDirectoryCapabilityRegistry {
     private data class Capability(
         val registration: ClientDirectoryCapabilityRegistration,
         val access: ClientDirectoryFileAccess,
+        val localRoot: Path?,
     )
+}
+
+private fun persistentDesktopClientId(): String {
+    val preferences = Preferences.userRoot().node("de.heckenmann.visualagent.desktop")
+    return preferences.get("client.id", null) ?: UUID.randomUUID().toString().also { preferences.put("client.id", it) }
 }

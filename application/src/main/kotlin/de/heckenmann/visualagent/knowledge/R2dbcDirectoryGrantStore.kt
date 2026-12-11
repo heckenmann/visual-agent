@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.reactive.TransactionalOperator
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
+import java.time.Instant
 
 /** R2DBC implementation for persisted directory access grants. */
 @Service
@@ -29,6 +30,25 @@ internal class R2dbcDirectoryGrantStore(
             .bind("mode", record.mode)
             .bind("updated", record.updatedAt.toString())
             .bind("id", record.id)
+            .fetch()
+            .rowsUpdated()
+            .map { it == 1L }
+            .blockRequired()
+
+    override fun bindClientDirectoryRoot(
+        id: String,
+        ownerClientId: String,
+        canonicalRoot: String,
+        updatedAt: Instant,
+    ): Boolean =
+        databaseClient
+            .sql(
+                "UPDATE directory_grants SET canonical_root = :root, updated_at = :updated " +
+                    "WHERE id = :id AND origin = 'CLIENT' AND owner_client_id = :owner",
+            ).bind("root", canonicalRoot)
+            .bind("updated", updatedAt.toString())
+            .bind("id", id)
+            .bind("owner", ownerClientId)
             .fetch()
             .rowsUpdated()
             .map { it == 1L }

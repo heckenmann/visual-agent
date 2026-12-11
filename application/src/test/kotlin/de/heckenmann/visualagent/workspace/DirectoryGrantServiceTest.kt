@@ -8,6 +8,8 @@ import de.heckenmann.visualagent.protocol.ClientDirectoryFileAccess
 import de.heckenmann.visualagent.protocol.ClientDirectoryMatch
 import de.heckenmann.visualagent.protocol.DirectoryAccessMode
 import de.heckenmann.visualagent.protocol.DirectoryGrantOrigin
+import de.heckenmann.visualagent.server.LocalClientDirectoryGrantAdministrationPort
+import de.heckenmann.visualagent.testsupport.KnowledgeDbTestFactory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 
 class DirectoryGrantServiceTest {
     @TempDir
@@ -156,6 +159,108 @@ class DirectoryGrantServiceTest {
     }
 
     @Test
+    fun `legacy client grant keeps its id and read only access after reselection and two restarts`() {
+        val root = Files.createDirectory(temp.resolve("shared"))
+        Files.writeString(root.resolve("note.txt"), "shared content")
+        val policy = VisualAgentProtectedDirectoryPolicy(temp.resolve("protected/database").toString())
+        val originalClient = LocalClientDirectoryGrantAdministrationPort(capabilities, policy, "desktop-a")
+        val original =
+            service.addClientGrant(
+                originalClient.prepareDirectoryGrant(root.toString(), DirectoryAccessMode.READ_ONLY),
+                "Shared folder",
+                DirectoryAccessMode.READ_ONLY,
+            )
+
+        val reconnectCapabilities = ClientDirectoryCapabilityRegistry { "desktop-a" }
+        val reconnectService = DirectoryGrantService(store, reconnectCapabilities, policy)
+        val reconnectClient = LocalClientDirectoryGrantAdministrationPort(reconnectCapabilities, policy, "desktop-a")
+        assertFalse(reconnectService.isAvailable(original))
+        val reselected =
+            reconnectService.reactivateClientGrant(
+                reconnectClient.reactivateDirectoryGrant(original.id, root.toString(), original.mode),
+            )
+        assertEquals(original.id, reselected.id)
+        assertEquals(original.mode, reselected.mode)
+
+        repeat(2) {
+            val restarted = DirectoryGrantService(store, ClientDirectoryCapabilityRegistry { "desktop-a" }, policy)
+            val restored = restarted.listGrants().single()
+            assertEquals(original.id, restored.id)
+            assertEquals(DirectoryAccessMode.READ_ONLY, restored.mode)
+            assertTrue(restarted.isAvailable(restored))
+            assertEquals("shared content", restarted.readText(restored.id, "note.txt"))
+            assertThrows(IllegalArgumentException::class.java) {
+                restarted.writeText(restored.id, "note.txt", "must not overwrite")
+            }
+        }
+        assertEquals("shared content", Files.readString(root.resolve("note.txt")))
+        val restarted = DirectoryGrantService(store, ClientDirectoryCapabilityRegistry { "desktop-a" }, policy)
+        assertThrows(IllegalArgumentException::class.java) { restarted.requireServerGrant(original.id) }
+        val differentDevice = DirectoryGrantService(store, ClientDirectoryCapabilityRegistry { "desktop-b" }, policy)
+        assertFalse(differentDevice.isAvailable(reselected))
+
+        // The folder can disappear independently of the persisted grant. Do not recreate it.
+        val moved = Files.move(root, temp.resolve("moved-shared"))
+        assertFalse(restarted.isAvailable(reselected))
+        assertFalse(Files.exists(root))
+        assertEquals("shared content", Files.readString(moved.resolve("note.txt")))
+        Files.move(moved, root)
+
+        assertTrue(restarted.removeGrant(original.id))
+        assertThrows(IllegalArgumentException::class.java) { restarted.readText(original.id, "note.txt") }
+        assertTrue(Files.isDirectory(root))
+    }
+
+    @Test
+    fun `existing and newly created folders retain their physical paths across database reopen`() {
+        val databasePath = temp.resolve("profile/database").toString()
+        val policy = VisualAgentProtectedDirectoryPolicy(databasePath)
+        val existingRoot = Files.createDirectory(temp.resolve("existing"))
+        val workspaceRoot = Files.createDirectory(temp.resolve("workspace"))
+        val createdRoot = workspaceRoot.resolve("created")
+        val (legacy, workspace) =
+            KnowledgeDbTestFactory.create(databasePath).use { db ->
+                val registry = ClientDirectoryCapabilityRegistry { "desktop-a" }
+                val grants = DirectoryGrantService(db.directoryGrantStore, registry, policy)
+                val picker = LocalClientDirectoryGrantAdministrationPort(registry, policy)
+                val first =
+                    grants.addClientGrant(
+                        picker.prepareDirectoryGrant(existingRoot.toString(), DirectoryAccessMode.READ_ONLY),
+                        "Existing folder",
+                        DirectoryAccessMode.READ_ONLY,
+                    )
+                val second = grants.addServerGrant(workspaceRoot.toString(), "Workspace", DirectoryAccessMode.READ_WRITE)
+                grants.createDirectory(second.id, "created")
+                grants.writeText(second.id, "created/sentinel.txt", "created by Visual Agent")
+                first to second
+            }
+
+        assertTrue(Files.isDirectory(existingRoot))
+        assertEquals("created by Visual Agent", Files.readString(createdRoot.resolve("sentinel.txt")))
+
+        KnowledgeDbTestFactory.create(databasePath).use { db ->
+            val registry = ClientDirectoryCapabilityRegistry { "desktop-a" }
+            val grants = DirectoryGrantService(db.directoryGrantStore, registry, policy)
+            val picker = LocalClientDirectoryGrantAdministrationPort(registry, policy)
+            assertFalse(grants.isAvailable(legacy))
+            grants.reactivateClientGrant(picker.reactivateDirectoryGrant(legacy.id, existingRoot.toString(), legacy.mode))
+        }
+
+        repeat(2) {
+            KnowledgeDbTestFactory.create(databasePath).use { db ->
+                val grants = DirectoryGrantService(db.directoryGrantStore, ClientDirectoryCapabilityRegistry { "desktop-a" }, policy)
+                val restored = grants.listGrants().associateBy { it.id }
+                assertEquals(legacy.mode, restored.getValue(legacy.id).mode)
+                assertEquals(workspace.mode, restored.getValue(workspace.id).mode)
+                assertTrue(grants.isAvailable(restored.getValue(legacy.id)))
+                assertTrue(Files.isDirectory(existingRoot))
+                assertEquals("created by Visual Agent", Files.readString(createdRoot.resolve("sentinel.txt")))
+                assertEquals("created by Visual Agent", grants.readText(workspace.id, "created/sentinel.txt"))
+            }
+        }
+    }
+
+    @Test
     fun `configuration and data roots cannot be granted directly or through a parent`() {
         val protectedData = temp.resolve("data")
         Files.createDirectories(protectedData)
@@ -232,6 +337,18 @@ private class MemoryDirectoryGrantStore : DirectoryGrantStore {
     }
 
     override fun updateDirectoryGrant(record: DirectoryGrantRecord): Boolean = records.replace(record.id, record) != null
+
+    override fun bindClientDirectoryRoot(
+        id: String,
+        ownerClientId: String,
+        canonicalRoot: String,
+        updatedAt: Instant,
+    ): Boolean {
+        val existing = records[id] ?: return false
+        if (existing.origin != "CLIENT" || existing.ownerClientId != ownerClientId) return false
+        records[id] = existing.copy(canonicalRoot = canonicalRoot, updatedAt = updatedAt)
+        return true
+    }
 
     override fun listDirectoryGrants(): List<DirectoryGrantRecord> = records.values.toList()
 

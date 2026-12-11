@@ -3,6 +3,7 @@ package de.heckenmann.visualagent.server
 import de.heckenmann.visualagent.protocol.ClientDirectoryCapabilityRegistration
 import de.heckenmann.visualagent.protocol.DirectoryAccessMode
 import de.heckenmann.visualagent.protocol.DirectoryGrantAdministrationPort
+import de.heckenmann.visualagent.protocol.DirectoryGrantOrigin
 import de.heckenmann.visualagent.protocol.DirectoryGrantView
 import de.heckenmann.visualagent.protocol.ServerDirectoryPickerPage
 import de.heckenmann.visualagent.workspace.DirectoryGrant
@@ -53,13 +54,13 @@ class SpringDirectoryGrantAdministrationPort(
             grant.id,
             grant.displayName,
             grant.origin,
-            if (grant.origin == de.heckenmann.visualagent.protocol.DirectoryGrantOrigin.CLIENT) {
+            if (grant.origin == DirectoryGrantOrigin.CLIENT) {
                 "This desktop client"
             } else {
                 "Application server"
             },
             grant.mode,
-            grant.canonicalRoot,
+            grant.canonicalRoot.takeIf { grant.origin == DirectoryGrantOrigin.SERVER },
             grants.isAvailable(grant),
             if (grants.isAvailable(grant)) null else "The directory is unavailable from its filesystem owner.",
         )
