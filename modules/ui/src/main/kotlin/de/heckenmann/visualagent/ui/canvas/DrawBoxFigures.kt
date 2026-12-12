@@ -9,6 +9,7 @@ import de.heckenmann.visualagent.protocol.CanvasFigureSnapshot
 import de.heckenmann.visualagent.protocol.CanvasFigureTransform
 import de.heckenmann.visualagent.protocol.CanvasPoint
 import de.heckenmann.visualagent.protocol.parseHexColor
+import io.ak1.drawbox.SelectionChromeStyle
 import io.ak1.drawbox.domain.model.Element
 import io.ak1.drawbox.domain.model.ShapeType
 import io.ak1.drawbox.domain.model.bounds
@@ -20,6 +21,8 @@ import org.jetbrains.skia.Surface
 import kotlin.math.abs
 
 private const val ELLIPSE_TEXTURE_SIZE = 128
+
+internal fun ColorScheme.canvasSelectionStyle(): SelectionChromeStyle = SelectionChromeStyle(accent = primary)
 
 internal fun CanvasFigureSnapshot.toDrawBox(
     image: CanvasImageTexture?,

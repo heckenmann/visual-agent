@@ -99,6 +99,7 @@ internal fun CanvasSurface(
                 state = editor.state,
                 onIntent = { editor.accept(it, canEdit, onEdit) },
                 showGrid = gridVisible,
+                selectionStyle = scheme.canvasSelectionStyle(),
                 modifier =
                     Modifier
                         .focusProperties { canFocus = canvasFocusEnabled }
