@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.workspace.*
+import de.heckenmann.visualagent.ui.workspace.interaction.*
+import de.heckenmann.visualagent.ui.workspace.panels.*
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

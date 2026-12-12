@@ -34,7 +34,7 @@ The user can navigate without relying only on mouse interactions.
 ## Code Entry Points
 
 - `de.heckenmann.visualagent.ui.application.VisualAgentComposeApp`
-- `de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceShortcuts`
+- `de.heckenmann.visualagent.ui.workspace.rail.panelIdForShortcutDigit`
 - `de.heckenmann.visualagent.ui.application.ComposeCommandPaletteHost`
 
 ## Acceptance Criteria

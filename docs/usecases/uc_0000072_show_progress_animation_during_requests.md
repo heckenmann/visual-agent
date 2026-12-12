@@ -47,7 +47,7 @@ text. The indicator never occupies layout space when nothing is in flight.
 - `de.heckenmann.visualagent.ui.status.InFlightState`
 - `de.heckenmann.visualagent.ui.status.InFlightIndicator`
 - `de.heckenmann.visualagent.ui.status.rememberInFlightState`
-- `de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceHeader`
+- `de.heckenmann.visualagent.ui.workspace.rail.ComposeWorkspaceHeader`
 - `de.heckenmann.visualagent.ui.application.ComposePanelServices`
 - `de.heckenmann.visualagent.ui.conversation.ConversationPanel`
 - `de.heckenmann.visualagent.ui.application.SubAgentsPanel`

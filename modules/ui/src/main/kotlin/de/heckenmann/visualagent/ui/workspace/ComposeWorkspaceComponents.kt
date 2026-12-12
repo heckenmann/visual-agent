@@ -1,5 +1,4 @@
 package de.heckenmann.visualagent.ui.workspace
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
@@ -20,14 +19,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -46,6 +43,9 @@ import de.heckenmann.visualagent.ui.settings.*
 import de.heckenmann.visualagent.ui.status.*
 import de.heckenmann.visualagent.ui.todo.*
 import de.heckenmann.visualagent.ui.workspace.*
+import de.heckenmann.visualagent.ui.workspace.interaction.*
+import de.heckenmann.visualagent.ui.workspace.panels.*
+import de.heckenmann.visualagent.ui.workspace.rail.*
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -155,41 +155,15 @@ internal fun ComposeSplitWorkspace(
             PreserveWorkspaceReorderViewport(windows, widthsById, horizontalScrollState, positioningOrDragging)
             val panelHeight =
                 (viewport.height - (2 * WORKSPACE_PANEL_GAP)).coerceAtLeast(0)
-            LaunchedEffect(activeResizePanelId, activePreviewWidth, viewport.width) {
-                val activePanelId = activeResizePanelId ?: return@LaunchedEffect
-                withFrameNanos { }
-                val layoutInfo = horizontalScrollState.layoutInfo
-                val activeItem = layoutInfo.visibleItemsInfo.firstOrNull { it.key == activePanelId }
-                val activeIndex = windows.indexOfFirst { it.id == activePanelId }
-                if (activeItem == null) {
-                    if (activeIndex >= 0) {
-                        val panelWidth = widthsById[activePanelId] ?: return@LaunchedEffect
-                        val panelWidthPx = with(density) { panelWidth.dp.roundToPx() }
-                        val itemWidthPx = with(density) { (panelWidth + WORKSPACE_PANEL_RESIZER_WIDTH).dp.roundToPx() }
-                        val firstVisibleIndex = layoutInfo.visibleItemsInfo.firstOrNull()?.index ?: activeIndex
-                        val fallbackOffset =
-                            if (activeIndex < firstVisibleIndex) {
-                                panelWidthPx
-                            } else {
-                                (itemWidthPx - (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset))
-                                    .coerceAtLeast(0)
-                            }
-                        horizontalScrollState.scrollToItem(activeIndex, fallbackOffset)
-                    }
-                    return@LaunchedEffect
-                }
-                val trailingGapPx = density.workspacePanelTrailingGapPx(activePanelId == visibleWindows.lastOrNull()?.id)
-                val resizerEdge = activeItem.offset + activeItem.size - trailingGapPx
-                val scrollDelta =
-                    resizerScrollDelta(
-                        resizerEdge = resizerEdge,
-                        viewportStart = layoutInfo.viewportStartOffset,
-                        viewportEnd = layoutInfo.viewportEndOffset,
-                    )
-                if (scrollDelta != 0) {
-                    horizontalScrollState.scrollBy(scrollDelta.toFloat())
-                }
-            }
+            WorkspaceResizeAutoScrollEffect(
+                activeResizePanelId = activeResizePanelId,
+                activePreviewWidth = activePreviewWidth,
+                viewportWidth = viewport.width,
+                windows = windows,
+                visibleWindows = visibleWindows,
+                widthsById = widthsById,
+                scrollState = horizontalScrollState,
+            )
             Column(modifier = Modifier.fillMaxSize()) {
                 Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                     Box(

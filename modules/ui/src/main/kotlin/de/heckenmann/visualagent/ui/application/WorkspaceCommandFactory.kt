@@ -1,7 +1,7 @@
 package de.heckenmann.visualagent.ui.application
-
-import de.heckenmann.visualagent.ui.workspace.ComposeCommand
 import de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceWindow
+import de.heckenmann.visualagent.ui.workspace.rail.*
+import de.heckenmann.visualagent.ui.workspace.rail.ComposeCommand
 
 /** Creates command-palette actions for opening workspace panels and closing the application. */
 internal fun workspaceCommands(

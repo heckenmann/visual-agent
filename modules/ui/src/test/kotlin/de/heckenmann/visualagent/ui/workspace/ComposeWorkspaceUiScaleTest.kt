@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.ui.workspace
 
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import de.heckenmann.visualagent.ui.theme.ApplyVisualAgentUiScale
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals

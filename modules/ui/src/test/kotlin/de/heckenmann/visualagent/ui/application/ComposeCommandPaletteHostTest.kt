@@ -26,6 +26,7 @@ import de.heckenmann.visualagent.ui.settings.*
 import de.heckenmann.visualagent.ui.status.*
 import de.heckenmann.visualagent.ui.todo.*
 import de.heckenmann.visualagent.ui.workspace.*
+import de.heckenmann.visualagent.ui.workspace.rail.*
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals

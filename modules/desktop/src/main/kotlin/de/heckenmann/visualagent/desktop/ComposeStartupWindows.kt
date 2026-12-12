@@ -37,7 +37,7 @@ import de.heckenmann.visualagent.ui.application.VisualAgentComposeApp
 import de.heckenmann.visualagent.ui.application.WorkspaceLayoutPersistenceCoordinator
 import de.heckenmann.visualagent.ui.components.LocalManipulationPointerIcons
 import de.heckenmann.visualagent.ui.onboarding.ComposeOnboardingWizard
-import de.heckenmann.visualagent.ui.workspace.VisualAgentTheme
+import de.heckenmann.visualagent.ui.theme.VisualAgentTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.slf4j.LoggerFactory

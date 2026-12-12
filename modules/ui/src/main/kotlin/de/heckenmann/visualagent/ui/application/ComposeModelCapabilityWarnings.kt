@@ -8,8 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import de.heckenmann.visualagent.protocol.ProviderModel
 import de.heckenmann.visualagent.protocol.ProviderPort
-import de.heckenmann.visualagent.ui.workspace.ModelCapabilityWarnings
-import de.heckenmann.visualagent.ui.workspace.modelCapabilityWarnings
+import de.heckenmann.visualagent.ui.status.ModelCapabilityWarnings
+import de.heckenmann.visualagent.ui.status.modelCapabilityWarnings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

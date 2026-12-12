@@ -20,7 +20,7 @@ import de.heckenmann.visualagent.ui.components.ScrollableColumn
 import de.heckenmann.visualagent.ui.components.settingsDraftActionRow
 import de.heckenmann.visualagent.ui.components.toUiErrorMessage
 import de.heckenmann.visualagent.ui.settings.navigation.SettingsPageDraft
-import de.heckenmann.visualagent.ui.workspace.PanelStatus
+import de.heckenmann.visualagent.ui.status.PanelStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

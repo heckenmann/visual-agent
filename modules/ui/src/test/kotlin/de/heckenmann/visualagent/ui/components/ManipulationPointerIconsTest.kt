@@ -16,7 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.todo.TodoDragHandle
-import de.heckenmann.visualagent.ui.workspace.panelResizer
+import de.heckenmann.visualagent.ui.workspace.panels.panelResizer
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertFalse
