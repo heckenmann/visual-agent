@@ -63,6 +63,30 @@ class CanvasCaptureContentTest {
     }
 
     @Test
+    fun `PNG renders both diagonal directions and reversed horizontal and vertical endpoints`() {
+        val figures =
+            listOf(
+                line(0, 10.0, 10.0, 40.0, 40.0, listOf(CanvasPoint(0.0, 40.0), CanvasPoint(40.0, 0.0))),
+                line(1, 60.0, 10.0, 40.0, 40.0, listOf(CanvasPoint(0.0, 0.0), CanvasPoint(40.0, 40.0))),
+                line(2, 110.0, 10.0, 40.0, 40.0, listOf(CanvasPoint(40.0, 0.0), CanvasPoint(0.0, 40.0))),
+                line(3, 10.0, 70.0, 40.0, 0.0, listOf(CanvasPoint(40.0, 0.0), CanvasPoint(0.0, 0.0))),
+                line(4, 70.0, 60.0, 0.0, 40.0, listOf(CanvasPoint(0.0, 40.0), CanvasPoint(0.0, 0.0))),
+            )
+        val canvas = CanvasSnapshot(figures.size, 100, true, figures = figures)
+
+        pixels(CanvasPngRenderer.render(canvas, 160, 100)) { image ->
+            assertEquals(0xFFFFFFFF.toInt(), image.getColor(30, 30))
+            assertEquals(BACKGROUND, image.getColor(18, 18))
+            assertEquals(0xFFFFFFFF.toInt(), image.getColor(80, 30))
+            assertEquals(BACKGROUND, image.getColor(98, 18))
+            assertEquals(0xFFFFFFFF.toInt(), image.getColor(130, 30))
+            assertEquals(BACKGROUND, image.getColor(118, 18))
+            assertEquals(0xFFFFFFFF.toInt(), image.getColor(30, 70))
+            assertEquals(0xFFFFFFFF.toInt(), image.getColor(70, 80))
+        }
+    }
+
+    @Test
     fun `imported image pixels appear at the requested position and scale`() {
         val red = 0xFFFF0000.toInt()
         val blue = 0xFF0000FF.toInt()
@@ -129,6 +153,15 @@ class CanvasCaptureContentTest {
     ) {
         Image.makeFromEncoded(bytes).use { image -> Bitmap.makeFromImage(image).use(assertPixels) }
     }
+
+    private fun line(
+        index: Int,
+        x: Double,
+        y: Double,
+        width: Double,
+        height: Double,
+        points: List<CanvasPoint>,
+    ) = CanvasFigureSnapshot(index, "line", x, y, width, height, color = "#ffffff", strokeWidth = 3.0, points = points)
 
     private companion object {
         const val BACKGROUND = 0xFF191A21.toInt()

@@ -47,5 +47,6 @@ Agents can create, select, move, resize, delete, save, open, or capture visual c
 - Figure selection, movement, resizing, and deletion return updated canvas snapshots.
 - `drawRect` preserves its fill color and optional stroke color separately in the returned snapshot and saved canvas document.
 - `drawCircle` preserves its requested fill color in the returned snapshot and saved canvas document.
+- `drawLine` preserves both supplied endpoints for diagonal, reversed, horizontal, and vertical segments through snapshots, endpoint edits, default-canvas restart, named-document save/open, and PNG capture.
 - Save and open actions use managed workspace canvas files.
 - Tool responses summarize canvas state or mutation results.

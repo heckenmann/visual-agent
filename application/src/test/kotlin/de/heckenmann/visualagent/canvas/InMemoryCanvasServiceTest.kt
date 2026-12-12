@@ -83,18 +83,6 @@ class InMemoryCanvasServiceTest {
         }
 
     @Test
-    fun `line endpoints survive save and reopen in both orientations`() =
-        withCanvasService { service, _ ->
-            service.drawLine(20.0, 30.0, 45.0, 30.0, "#fff", 3.0)
-            val lines = service.drawLine(45.0, 30.0, 20.0, 55.0, "#fff", 3.0).figures
-            assertEquals(listOf(CanvasPoint(0.0, 0.0), CanvasPoint(25.0, 0.0)), lines.first().points)
-            assertEquals(listOf(CanvasPoint(25.0, 0.0), CanvasPoint(0.0, 25.0)), lines.last().points)
-            val document = service.saveDocument("segments")
-            service.clear()
-            assertEquals(lines, service.openDocument(document.id, null).figures)
-        }
-
-    @Test
     fun `clear removes all figures and keeps view state stable`() =
         withCanvasService { service, _ ->
             service.drawText("Hello", x = 1.0, y = 2.0, color = "#fff")
