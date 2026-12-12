@@ -45,5 +45,6 @@ Agents can create, select, move, resize, delete, save, open, or capture visual c
 - The main agent does not receive direct canvas tools.
 - Workspace image insertion rejects paths outside the managed workspace.
 - Figure selection, movement, resizing, and deletion return updated canvas snapshots.
+- `drawRect` preserves its fill color and optional stroke color separately in the returned snapshot and saved canvas document.
 - Save and open actions use managed workspace canvas files.
 - Tool responses summarize canvas state or mutation results.
