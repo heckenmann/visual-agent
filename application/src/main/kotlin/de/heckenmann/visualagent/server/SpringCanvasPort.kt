@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.server
 
 import de.heckenmann.visualagent.canvas.CanvasOperations
 import de.heckenmann.visualagent.canvas.svg.SvgImportService
+import de.heckenmann.visualagent.model.CanvasMindMapCommand
 import de.heckenmann.visualagent.protocol.CanvasDocumentReference
 import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasFigureSnapshot
@@ -26,6 +27,13 @@ class SpringCanvasPort(
     override fun snapshot(): CanvasSnapshot = protocolBoundary { canvasOperations.snapshot().toProtocol() }
 
     override fun clear(): CanvasSnapshot = protocolBoundary { canvasOperations.clear().toProtocol() }
+
+    override fun undo(): CanvasSnapshot = protocolBoundary { canvasOperations.undo().toProtocol() }
+
+    override fun redo(): CanvasSnapshot = protocolBoundary { canvasOperations.redo().toProtocol() }
+
+    override fun applyMindMapCommand(command: CanvasMindMapCommand): CanvasSnapshot =
+        protocolBoundary { canvasOperations.applyMindMapCommand(command).toProtocol() }
 
     override fun drawText(
         text: String,
@@ -128,6 +136,9 @@ private fun ApplicationCanvasSnapshot.toProtocol(): CanvasSnapshot =
         selectedFigureIndices = selectedFigureIndices,
         figures = figures.map(ApplicationCanvasFigureSnapshot::toProtocol),
         revision = revision,
+        mindMaps = mindMaps,
+        canUndo = canUndo,
+        canRedo = canRedo,
     )
 
 private fun ApplicationCanvasFigureSnapshot.toProtocol(): CanvasFigureSnapshot =
@@ -145,6 +156,9 @@ private fun ApplicationCanvasFigureSnapshot.toProtocol(): CanvasFigureSnapshot =
         strokeColor = strokeColor,
         rotation = rotation,
         bend = bend?.toProtocol(),
+        mindMapId = mindMapId,
+        mindMapNodeId = mindMapNodeId,
+        mindMapRole = mindMapRole,
     )
 
 private fun ApplicationCanvasPoint.toProtocol(): CanvasPoint = CanvasPoint(x, y)

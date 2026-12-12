@@ -3,6 +3,7 @@ package de.heckenmann.visualagent.agent.tools.canvas
 import de.heckenmann.visualagent.agent.tools.api.AnnotatedToolInput
 import de.heckenmann.visualagent.agent.tools.api.ToolInputContract
 import de.heckenmann.visualagent.agent.tools.api.ToolInputField
+import kotlinx.serialization.json.JsonObject
 
 internal val canvasInput = AnnotatedToolInput(CanvasInput::class.java)
 
@@ -27,6 +28,15 @@ private class CanvasInput(
             "saveDocument",
             "openDocument",
             "captureImage",
+            "createMindMap",
+            "addMindMapChild",
+            "addMindMapSibling",
+            "updateMindMapNode",
+            "removeMindMapNode",
+            "reparentMindMapNode",
+            "toggleMindMapCollapsed",
+            "relayoutMindMap",
+            "clearMindMaps",
         ],
         defaultValue = "get",
     )
@@ -83,6 +93,22 @@ private class CanvasInput(
     val name: String?,
     @ToolInputField(description = "Snapshot format for captureImage.", defaultValue = "png")
     val format: String?,
+    @ToolInputField(description = "Nested root object for createMindMap: {text, notes?, marker?, style?, children?}.")
+    val root: JsonObject?,
+    @ToolInputField(description = "Mind-map ID returned in the canvas snapshot; optional only when one map exists.")
+    val mindMapId: String?,
+    @ToolInputField(description = "Stable node ID returned in the canvas snapshot.")
+    val nodeId: String?,
+    @ToolInputField(description = "Destination parent node ID required for reparentMindMapNode.")
+    val parentId: String?,
+    @ToolInputField(description = "Optional sibling node ID to insert before during reparenting.")
+    val beforeNodeId: String?,
+    @ToolInputField(description = "Optional node notes for createMindMap or updateMindMapNode.")
+    val notes: String?,
+    @ToolInputField(description = "Optional marker shown before a node title.")
+    val marker: String?,
+    @ToolInputField(description = "Optional #RRGGBB node fill override.")
+    val style: String?,
 )
 
 @ToolInputContract

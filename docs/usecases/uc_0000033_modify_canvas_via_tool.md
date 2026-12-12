@@ -32,6 +32,7 @@ Agents can create, select, move, resize, delete, save, open, import, or capture 
 ## Tool Calls
 
 - `canvas` actions: `get` (default), `clear`, `drawText`, `drawRect`, `drawLine`, `drawStroke`, `drawCircle`, `importSvg`, `insertImage`, `select`, `selectAt`, `moveFigure`, `resizeFigure`, `deleteSelectedFigures`, `saveDocument`, `openDocument`, `captureImage`.
+- Mind-map actions: `createMindMap` accepts a nested `root`; `addMindMapChild`, `addMindMapSibling`, `updateMindMapNode`, `removeMindMapNode`, `reparentMindMapNode`, `toggleMindMapCollapsed`, `relayoutMindMap`, and `clearMindMaps` use stable IDs from the returned hierarchy.
 - The shared generator derives coordinate and field types from the annotated Canvas input contract; Tool Help and the built-in manual provide examples.
 
 ## Code Entry Points
@@ -52,5 +53,6 @@ Agents can create, select, move, resize, delete, save, open, import, or capture 
 - Invalid programmatic freehand strokes return a typed Canvas validation error, which remains a Canvas error across desktop gRPC mapping.
 - Save and open actions use managed workspace canvas files.
 - Tool responses summarize canvas state or mutation results.
+- One `createMindMap` call creates and persists a complete nested hierarchy; other mind-map actions preserve stable node IDs and reject invalid parent changes without modifying the document.
 - `importSvg` accepts exactly one inline SVG, managed workspace file ID, or managed workspace path and returns the resulting snapshot with fidelity warnings.
 - SVG parsing rejects external entities, scripts, event handlers, and external resource references; bounded paths preserve separate subpaths as editable strokes.

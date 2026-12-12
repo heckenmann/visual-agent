@@ -1,12 +1,12 @@
 package de.heckenmann.visualagent.canvas
 
 import de.heckenmann.visualagent.error.CanvasOperationException
+import de.heckenmann.visualagent.model.CanvasMindMap
+import de.heckenmann.visualagent.model.CanvasMindMapCommand
 import de.heckenmann.visualagent.protocol.CANVAS_STROKE_POINT_LIMIT
 import de.heckenmann.visualagent.protocol.CanvasEdit
-import de.heckenmann.visualagent.workspace.WorkspaceFilePaths
 import de.heckenmann.visualagent.workspace.WorkspaceFileService
 import org.springframework.stereotype.Service
-import kotlin.io.path.readText
 import kotlin.math.max
 
 /**
@@ -19,11 +19,20 @@ import kotlin.math.max
 class InMemoryCanvasService(
     internal val workspaceFileService: WorkspaceFileService,
 ) : CanvasOperations {
-    private val lock = Any()
-    internal val figures = mutableListOf<CanvasFigureSnapshot>().apply { addAll(loadDefaultDocument()) }
+    internal val lock = Any()
+    private val loadedDocument = loadDefaultCanvasDocument()
+    internal val figures = mutableListOf<CanvasFigureSnapshot>().apply { addAll(loadedDocument.figures) }
+    internal val mindMaps = mutableListOf<CanvasMindMap>().apply { addAll(loadedDocument.mindMaps) }
     internal val selectedFigureIndices = mutableSetOf<Int>()
+    private val undoStates = mutableListOf<CanvasSnapshot>()
+    private val redoStates = mutableListOf<CanvasSnapshot>()
     internal final var revision = 0L
-        private set
+        internal set
+    private var lastCommittedSnapshot = toSnapshot().historyCopy()
+    internal val canUndo: Boolean
+        get() = undoStates.isNotEmpty()
+    internal val canRedo: Boolean
+        get() = redoStates.isNotEmpty()
 
     override fun snapshot(): CanvasSnapshot =
         synchronized(lock) {
@@ -33,7 +42,28 @@ class InMemoryCanvasService(
     override fun clear(): CanvasSnapshot =
         synchronized(lock) {
             figures.clear()
+            mindMaps.clear()
             selectedFigureIndices.clear()
+            persistMutation()
+        }
+
+    override fun undo(): CanvasSnapshot =
+        synchronized(lock) {
+            if (undoStates.isEmpty()) return@synchronized toSnapshot()
+            redoStates += lastCommittedSnapshot
+            restoreHistoryState(undoStates.removeAt(undoStates.lastIndex))
+        }
+
+    override fun redo(): CanvasSnapshot =
+        synchronized(lock) {
+            if (redoStates.isEmpty()) return@synchronized toSnapshot()
+            undoStates += lastCommittedSnapshot
+            restoreHistoryState(redoStates.removeAt(redoStates.lastIndex))
+        }
+
+    override fun applyMindMapCommand(command: CanvasMindMapCommand): CanvasSnapshot =
+        synchronized(lock) {
+            applyMindMap(command)
             persistMutation()
         }
 
@@ -183,54 +213,23 @@ class InMemoryCanvasService(
         index: Int,
         deltaX: Double,
         deltaY: Double,
-    ): CanvasSnapshot =
-        synchronized(lock) {
-            val figure = requireFigure(index)
-            figures[index] = figure.copy(x = figure.x + deltaX, y = figure.y + deltaY)
-            selectedFigureIndices.clear()
-            selectedFigureIndices.add(index)
-            persistMutation()
-        }
+    ): CanvasSnapshot = moveCanvasFigure(index, deltaX, deltaY)
 
     override fun resizeFigure(
         index: Int,
         width: Double,
         height: Double,
-    ): CanvasSnapshot =
-        synchronized(lock) {
-            val figure = requireFigure(index)
-            figures[index] = figure.resized(width.coerceAtLeast(MIN_FIGURE_SIZE), height.coerceAtLeast(MIN_FIGURE_SIZE))
-            selectedFigureIndices.clear()
-            selectedFigureIndices.add(index)
-            persistMutation()
-        }
+    ): CanvasSnapshot = resizeCanvasFigure(index, width, height)
 
     override fun deleteSelectedFigures(): CanvasSnapshot =
         synchronized(lock) {
-            val sorted = selectedFigureIndices.sortedDescending()
-            for (index in sorted) {
-                if (index in figures.indices) {
-                    figures.removeAt(index)
-                }
-            }
-            reindexFigures()
-            selectedFigureIndices.clear()
-            persistMutation()
+            deleteCanvasSelection()
         }
 
     override fun applyEdit(edit: CanvasEdit): CanvasSnapshot =
         synchronized(lock) {
             requireRevision(edit.revision)
-            val next = toSnapshot().applyDesktopEdit(edit)
-            if (next.figures != figures) {
-                persistDefaultDocument(next)
-                figures.clear()
-                figures.addAll(next.figures)
-                revision++
-            }
-            selectedFigureIndices.clear()
-            selectedFigureIndices.addAll(next.selectedFigureIndices)
-            next.copy(revision = revision)
+            applyMindMapDesktopEdit(edit)
         }
 
     private fun requireRevision(expectedRevision: Long) {
@@ -239,76 +238,60 @@ class InMemoryCanvasService(
         }
     }
 
-    private fun persistMutation(): CanvasSnapshot {
+    internal fun persistMutation(): CanvasSnapshot {
+        recordUndoPoint()
         revision++
-        return toSnapshot().also { persistDefaultDocument(it) }
+        return toSnapshot().also {
+            lastCommittedSnapshot = it.historyCopy()
+            persistDefaultDocument(it)
+        }
     }
 
-    override fun saveDocument(requestedName: String): CanvasDocumentReference {
-        val record =
-            workspaceFileService.createManagedFile(
-                directoryName = CANVAS_DIRECTORY,
-                requestedName = requestedName.ifBlank { DEFAULT_EXPLICIT_DOCUMENT_NAME }.withCanvasExtension(),
-                bytes = CanvasDocumentCodec.encode(snapshot()).toByteArray(Charsets.UTF_8),
-                mimeType = WorkspaceFilePaths.CANVAS_MIME_TYPE,
-            )
-        return CanvasDocumentReference(
-            id = record.id,
-            relativePath = record.relativePath,
-            mimeType = record.mimeType,
-            sha256 = record.sha256,
-        )
+    internal fun recordUndoPoint() {
+        undoStates += lastCommittedSnapshot
+        if (undoStates.size > MAX_UNDO_STATES) undoStates.removeAt(0)
+        redoStates.clear()
     }
+
+    internal fun restoreHistoryState(snapshot: CanvasSnapshot): CanvasSnapshot {
+        figures.clear()
+        figures.addAll(snapshot.figures)
+        mindMaps.clear()
+        mindMaps.addAll(snapshot.mindMaps)
+        selectedFigureIndices.clear()
+        revision++
+        return toSnapshot().also {
+            lastCommittedSnapshot = it.historyCopy()
+            persistDefaultDocument(it)
+        }
+    }
+
+    internal fun CanvasSnapshot.historyCopy() = copy(selectedFigureIndices = emptySet(), canUndo = false, canRedo = false)
+
+    override fun saveDocument(requestedName: String): CanvasDocumentReference = saveCanvasDocument(requestedName)
 
     override fun openDocument(
         id: String?,
         path: String?,
-    ): CanvasSnapshot =
-        synchronized(lock) {
-            val record = workspaceFileService.requireFile(id, path)
-            if (record.mimeType != WorkspaceFilePaths.CANVAS_MIME_TYPE) {
-                throw CanvasOperationException("Invalid canvas document", "Choose a managed .canvas file.")
-            }
-            val next =
-                try {
-                    val content = workspaceFileService.resolveManagedPath(record.relativePath).readText(Charsets.UTF_8)
-                    val loaded = normalizeImageReferences(CanvasDocumentCodec.decode(content).figures)
-                    toSnapshot()
-                        .copy(
-                            figureCount = loaded.size,
-                            figures = loaded,
-                            selectedFigureIndices = emptySet(),
-                            revision = revision + 1,
-                        ).also { persistDefaultDocument(it) }
-                } catch (failure: Exception) {
-                    throw CanvasOperationException(
-                        "Could not open canvas document",
-                        "Check that the file is a supported canvas document and that the workspace is writable.",
-                        cause = failure,
-                    )
-                }
-            figures.clear()
-            figures.addAll(next.figures)
-            selectedFigureIndices.clear()
-            revision = next.revision
-            next
-        }
+    ): CanvasSnapshot = openCanvasDocument(id, path)
 
-    override fun captureImage(format: String): CanvasImageSnapshot {
-        val normalizedFormat = format.lowercase().ifBlank { "png" }
-        require(normalizedFormat == "png") { "Only PNG canvas capture is supported during the Compose migration" }
-        val snapshot = snapshot()
-        val (width, height) = CanvasCaptureLimits.dimensions(snapshot)
-        return CanvasImageSnapshot(
-            format = "png",
-            mimeType = "image/png",
-            bytes = CanvasPngRenderer.render(snapshot, width, height, ::readCaptureImage),
-            width = width,
-            height = height,
-        )
+    override fun captureImage(format: String): CanvasImageSnapshot = captureCanvasImage(format)
+
+    internal fun commitLoadedDocument(snapshot: CanvasSnapshot): CanvasSnapshot {
+        figures.clear()
+        figures.addAll(snapshot.figures)
+        mindMaps.clear()
+        mindMaps.addAll(snapshot.mindMaps)
+        selectedFigureIndices.clear()
+        revision = snapshot.revision
+        return toSnapshot().also {
+            lastCommittedSnapshot = it.historyCopy()
+            persistDefaultDocument(it)
+        }
     }
 
     internal companion object {
+        private const val MAX_UNDO_STATES = 100
         const val CANVAS_DIRECTORY = "canvas"
         const val DEFAULT_DOCUMENT_NAME = "current.canvas"
         const val DEFAULT_EXPLICIT_DOCUMENT_NAME = "canvas.canvas"

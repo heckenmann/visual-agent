@@ -1,5 +1,6 @@
 package de.heckenmann.visualagent.desktop
 
+import de.heckenmann.visualagent.model.CanvasMindMapCommand
 import de.heckenmann.visualagent.protocol.CanvasCircleInput
 import de.heckenmann.visualagent.protocol.CanvasDocumentReference
 import de.heckenmann.visualagent.protocol.CanvasEdit
@@ -32,6 +33,13 @@ internal class GrpcDesktopCanvasClient(
     override fun snapshot(): CanvasSnapshot = Json.decodeFromString(call { it.snapshot(empty).json })
 
     override fun clear(): CanvasSnapshot = Json.decodeFromString(call { it.clear(empty).json })
+
+    override fun undo(): CanvasSnapshot = Json.decodeFromString(call { it.undo(empty).json })
+
+    override fun redo(): CanvasSnapshot = Json.decodeFromString(call { it.redo(empty).json })
+
+    override fun applyMindMapCommand(command: CanvasMindMapCommand): CanvasSnapshot =
+        Json.decodeFromString(call { it.applyMindMapCommand(payload(command)).json })
 
     override fun drawText(
         text: String,

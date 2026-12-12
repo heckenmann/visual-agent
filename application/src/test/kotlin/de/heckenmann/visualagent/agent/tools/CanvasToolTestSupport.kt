@@ -8,12 +8,21 @@ import de.heckenmann.visualagent.canvas.CanvasPoint
 import de.heckenmann.visualagent.canvas.CanvasSnapshot
 import de.heckenmann.visualagent.knowledge.ConversationRecord
 import de.heckenmann.visualagent.knowledge.ConversationStore
+import de.heckenmann.visualagent.model.CanvasMindMapCommand
 import de.heckenmann.visualagent.protocol.CanvasEdit
 
 internal class FakeCanvasOperations : CanvasOperations {
     override fun applyEdit(edit: CanvasEdit): CanvasSnapshot = error("Desktop canvas editing is unavailable in this tool fixture")
 
     val actions = mutableListOf<String>()
+    var lastMindMapCommand: CanvasMindMapCommand? = null
+
+    override fun applyMindMapCommand(command: CanvasMindMapCommand): CanvasSnapshot {
+        actions += "mindMap:${command.action}"
+        lastMindMapCommand = command
+        return snapshot()
+    }
+
     private var figures = emptyList<CanvasFigureSnapshot>()
 
     val lastFigure: CanvasFigureSnapshot

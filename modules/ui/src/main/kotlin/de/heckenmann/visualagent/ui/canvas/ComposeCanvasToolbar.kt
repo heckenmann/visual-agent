@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material.icons.filled.CameraAlt
@@ -67,12 +69,15 @@ internal fun CanvasToolbar(
     editable: Boolean,
     canClear: Boolean,
     canDelete: Boolean,
+    canUndo: Boolean,
+    canRedo: Boolean,
     editor: DrawBoxGestures,
     gridVisible: Boolean,
     toggleGrid: () -> Unit,
     insertRectangle: () -> Unit,
     insertCircle: () -> Unit,
     insertText: () -> Unit,
+    mindMapActions: @Composable () -> Unit,
     importImage: () -> Unit,
     importSvg: () -> Unit,
     saveDocument: () -> Unit,
@@ -80,6 +85,8 @@ internal fun CanvasToolbar(
     openFiles: (() -> Unit)?,
     clear: () -> Unit,
     delete: () -> Unit,
+    undo: () -> Unit,
+    redo: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -105,6 +112,7 @@ internal fun CanvasToolbar(
                     CanvasMenuItem(Icons.Filled.Image, "Import image", close, importImage)
                     CanvasMenuItem(Icons.Filled.Image, "Import SVG", close, importSvg)
                 }
+                mindMapActions()
                 CanvasViewActions(editor, inlineZoom, gridVisible, toggleGrid)
                 Spacer(Modifier.weight(1f))
                 if (showZoomPercentage) {
@@ -119,6 +127,9 @@ internal fun CanvasToolbar(
                 }
                 ActionIconButton(Icons.Filled.Delete, "Delete selected figures", onClick = delete, enabled = editable && canDelete)
                 CanvasMenu(Icons.Filled.MoreHoriz, "Canvas actions") { close ->
+                    CanvasMenuItem(Icons.AutoMirrored.Filled.Undo, "Undo canvas change", close, undo, enabled = editable && canUndo)
+                    CanvasMenuItem(Icons.AutoMirrored.Filled.Redo, "Redo canvas change", close, redo, enabled = editable && canRedo)
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     openFiles?.let { CanvasMenuItem(Icons.Filled.FolderOpen, "Browse workspace files", close, it) }
                     CanvasMenuItem(Icons.Filled.Save, "Save canvas document", close, saveDocument, enabled = editable)
                     CanvasMenuItem(Icons.Filled.CameraAlt, "Export PNG", close, exportPng, enabled = editable)

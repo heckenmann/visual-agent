@@ -8,8 +8,10 @@ import de.heckenmann.visualagent.canvas.CanvasOperations
 import de.heckenmann.visualagent.canvas.CanvasPoint
 import de.heckenmann.visualagent.canvas.svg.SvgImportService
 import de.heckenmann.visualagent.knowledge.ConversationStore
+import de.heckenmann.visualagent.model.CanvasMindMapCommand
 import de.heckenmann.visualagent.protocol.MAX_CANVAS_SVG_IMPORT_BYTES
 import de.heckenmann.visualagent.workspace.WorkspaceFileService
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -32,6 +34,9 @@ class CanvasToolPortAdapter(
     override fun snapshot(): String = encode(canvas.snapshot())
 
     override fun clear(): String = encode(canvas.clear())
+
+    override fun applyMindMapCommand(commandJson: String): String =
+        encode(canvas.applyMindMapCommand(Json.decodeFromString<CanvasMindMapCommand>(commandJson)))
 
     override fun drawText(
         text: String,

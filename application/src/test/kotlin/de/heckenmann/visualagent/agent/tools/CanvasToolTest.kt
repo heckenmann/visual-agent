@@ -1,6 +1,7 @@
 package de.heckenmann.visualagent.agent.tools
 
 import de.heckenmann.visualagent.agent.tools.canvas.CanvasTool
+import de.heckenmann.visualagent.model.CanvasMindMapAction
 import de.heckenmann.visualagent.workspace.WorkspaceFileService
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
@@ -36,6 +37,40 @@ class CanvasToolTest {
         assertTrue(result.success)
         assertEquals(listOf("drawText", "drawLine", "drawCircle", "drawRect"), canvas.actions)
         assertEquals("1", content["figureCount"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `one nested mind map tool action delegates the complete tree`() {
+        val canvas = FakeCanvasOperations()
+        val tool = newCanvasTool(canvas)
+
+        val result =
+            tool.execute(
+                """{"action":"createMindMap","root":{"text":"Plan","children":[{"text":"Build","children":[{"text":"Test"}]}]}}""",
+            )
+
+        assertTrue(result.success)
+        assertEquals(listOf("mindMap:CREATE"), canvas.actions)
+        assertEquals("Plan", canvas.lastMindMapCommand?.root?.text)
+        assertEquals(
+            "Build",
+            canvas.lastMindMapCommand
+                ?.root
+                ?.children
+                ?.single()
+                ?.text,
+        )
+        assertEquals(
+            "Test",
+            canvas.lastMindMapCommand
+                ?.root
+                ?.children
+                ?.single()
+                ?.children
+                ?.single()
+                ?.text,
+        )
+        assertEquals(CanvasMindMapAction.CREATE, canvas.lastMindMapCommand?.action)
     }
 
     @Test

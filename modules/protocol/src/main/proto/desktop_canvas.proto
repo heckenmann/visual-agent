@@ -9,6 +9,9 @@ option java_package = "de.heckenmann.visualagent.protocol.v1";
 service DesktopCanvasService {
   rpc Snapshot(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc Clear(DesktopCanvasValue) returns (DesktopCanvasValue);
+  rpc Undo(DesktopCanvasValue) returns (DesktopCanvasValue);
+  rpc Redo(DesktopCanvasValue) returns (DesktopCanvasValue);
+  rpc ApplyMindMapCommand(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc DrawText(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc DrawRect(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc DrawLine(DesktopCanvasValue) returns (DesktopCanvasValue);

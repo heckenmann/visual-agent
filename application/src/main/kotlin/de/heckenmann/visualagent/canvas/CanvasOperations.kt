@@ -1,5 +1,7 @@
 package de.heckenmann.visualagent.canvas
 
+import de.heckenmann.visualagent.model.CanvasMindMap
+import de.heckenmann.visualagent.model.CanvasMindMapCommand
 import de.heckenmann.visualagent.protocol.CanvasEdit
 import kotlinx.serialization.Serializable
 
@@ -20,6 +22,16 @@ interface CanvasOperations {
      * @return Snapshot after clearing
      */
     fun clear(): CanvasSnapshot
+
+    /** Restores the previous server-owned canvas state when one is available. */
+    fun undo(): CanvasSnapshot = throw UnsupportedOperationException("Canvas undo is not available")
+
+    /** Reapplies the next server-owned canvas state when one is available. */
+    fun redo(): CanvasSnapshot = throw UnsupportedOperationException("Canvas redo is not available")
+
+    /** Applies a semantic mind-map operation and returns the resulting editable canvas. */
+    fun applyMindMapCommand(command: CanvasMindMapCommand): CanvasSnapshot =
+        throw UnsupportedOperationException("Canvas mind maps are not available")
 
     /**
      * Adds editable text to the canvas.
@@ -201,6 +213,9 @@ data class CanvasSnapshot(
     val selectedFigureIndices: Set<Int> = emptySet(),
     val figures: List<CanvasFigureSnapshot>,
     val revision: Long = 0,
+    val mindMaps: List<CanvasMindMap> = emptyList(),
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
 )
 
 /**
@@ -228,6 +243,9 @@ data class CanvasFigureSnapshot(
     val strokeColor: String? = null,
     val rotation: Double = 0.0,
     val bend: CanvasPoint? = null,
+    val mindMapId: String? = null,
+    val mindMapNodeId: String? = null,
+    val mindMapRole: String? = null,
 )
 
 /**
