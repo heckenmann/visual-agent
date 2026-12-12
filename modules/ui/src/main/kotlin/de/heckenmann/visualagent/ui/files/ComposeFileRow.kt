@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mobilebytelabs.kmptoolkit.clipboard.copyToClipboard
 import de.heckenmann.visualagent.protocol.CANVAS_MIME_TYPE
-import de.heckenmann.visualagent.protocol.CanvasPort
 import de.heckenmann.visualagent.protocol.WorkspaceFile
 import de.heckenmann.visualagent.protocol.WorkspaceFilePort
 import de.heckenmann.visualagent.ui.agents.*
@@ -45,7 +44,7 @@ import de.heckenmann.visualagent.ui.workspace.*
 internal fun WorkspaceFileRow(
     file: WorkspaceFile,
     workspaceFileService: WorkspaceFilePort,
-    canvasOperations: CanvasPort,
+    openCanvas: () -> Unit,
     modalRequester: ComposeModalRequester,
     refresh: () -> Unit,
     setStatus: (String) -> Unit,
@@ -98,13 +97,7 @@ internal fun WorkspaceFileRow(
                     icon = Icons.Filled.FileOpen,
                     description = "Open canvas document",
                     enabled = !locked,
-                    onClick = {
-                        runCatching { canvasOperations.openDocument(file.id, null) }
-                            .onSuccess { setStatus("Opened ${file.relativePath}") }
-                            .onFailure {
-                                setStatus(it.toUiErrorMessage())
-                            }
-                    },
+                    onClick = openCanvas,
                 )
             }
             ActionIconButton(

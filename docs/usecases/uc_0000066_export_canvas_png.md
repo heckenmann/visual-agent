@@ -15,11 +15,11 @@ Desktop user.
 
 ## Main Flow
 
-1. The user enters or accepts a PNG filename in the canvas panel.
-2. The user clicks the canvas capture action.
+1. The user selects **Export PNG** from **Canvas actions** and enters or accepts a filename in the dialog.
+2. The user confirms **Export PNG**.
 3. The current toolkit-neutral canvas state is rendered to PNG bytes.
-4. The PNG is saved as a managed workspace file.
-5. The files panel can list the generated PNG after refresh.
+4. The PNG is saved as a managed workspace file. The canvas status shows the saved path or an actionable error.
+5. The user can open Files through **Browse workspace files** to find the image under `canvas/`.
 
 ## Result
 

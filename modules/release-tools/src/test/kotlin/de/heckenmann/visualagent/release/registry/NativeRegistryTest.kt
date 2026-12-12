@@ -191,7 +191,7 @@ class NativeRegistryTest {
         for (path in listOf(
             "README.md",
             "modules/desktop/build.gradle.kts",
-            "modules/ui/src/main/kotlin/de/heckenmann/visualagent/ui/canvas/ComposeCanvasFigureViews.kt",
+            "modules/ui/src/main/kotlin/de/heckenmann/visualagent/ui/canvas/DrawBoxFigures.kt",
         )) {
             assertTrue(Files.readString(fixture.root.resolve(path)).contains(notice.trim()))
         }

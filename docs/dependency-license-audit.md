@@ -101,7 +101,7 @@ The alias column names **every direct catalog library**; aliases on the same lin
 | `compose-material3`, `compose-material-icons`, `compose-components-resources`, `compose-ui-test-junit4-desktop` | R/T | Apache-2.0, [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform/blob/master/license/README.md) | Compatible; inspect transitive font/native notices. `compose.desktop.currentOs` is an additional R dependency supplied by the Compose plugin. |
 | `cmp-clipboard` | R | Apache-2.0, [KmpToolkit](https://github.com/MobileByteLabs/KmpToolkit/blob/dev/LICENSE) | Compatible. |
 | `reorderable` | R | Apache-2.0, [Reorderable](https://github.com/Calvin-LL/Reorderable/blob/main/LICENSE) | Compatible. |
-| `infinite-canvas` | R | Apache-2.0, [compose-infinite-canvas](https://github.com/XingRay/compose-infinite-canvas/blob/master/LICENSE) | Compatible. |
+| `drawbox` | R | Apache-2.0, [DrawBox 2.1.0](https://github.com/akshay2211/DrawBox/blob/v2.1.0/LICENSE) | Compatible. |
 | `filekit-dialogs-compose` | R | MIT, [FileKit](https://github.com/vinceglb/FileKit/blob/main/LICENSE) | Compatible; retain copyright notice. |
 | `commonmark`, `commonmark-autolink`, `commonmark-gfm-tables`, `commonmark-gfm-strikethrough` | R | BSD-2-Clause, [commonmark-java](https://github.com/commonmark/commonmark-java/blob/main/LICENSE.txt) | Compatible; retain copyright/license/disclaimer. |
 | `markdown-renderer`, `markdown-renderer-m3` | R | Apache-2.0, [multiplatform-markdown-renderer](https://github.com/mikepenz/multiplatform-markdown-renderer/blob/develop/LICENSE) | Compatible. |

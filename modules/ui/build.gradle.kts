@@ -28,7 +28,7 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.cmp.clipboard)
     implementation(libs.reorderable)
-    implementation(libs.infinite.canvas)
+    implementation(libs.drawbox)
     implementation(libs.filekit.dialogs.compose)
     implementation(libs.coroutines.core)
     implementation(libs.serialization.json)

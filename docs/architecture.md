@@ -673,10 +673,17 @@ images and `workspace/PdfPagePreviewRenderer.kt` text-only PDF page previews.
 `workspace/ImageHeaderReader.kt` inspects PNG/JPEG/GIF dimensions. PDFBox is used
 only for text extraction; `pdfbox.rendering` remains forbidden by `desktopApiUsageCheck`.
 
-The Compose canvas surface uses `io.github.xingray:compose-infinite-canvas-core`
-for pan/zoom, with a top-level `Canvas` overlay for the pen drawing mode
-that maps screen coordinates to canvas coordinates through
-`InfiniteCanvasState.viewport.screenToWorld`/`worldToScreen`.
+The Compose canvas surface uses `io.ak1:drawbox` for figure rendering, viewport
+navigation, selection, and drawing gestures. It projects server snapshots into
+DrawBox elements and sends completed gestures back through `CanvasPort`.
+Pointer samples remain in the presentation layer until release. The server
+checks the observed revision before committing a desktop transform or freehand
+stroke. Desktop sessions negotiate protocol v5 for these Canvas contracts.
+The editor prepares aspect-preserving previews outside the Compose thread and
+hands DrawBox textures bounded to 512 pixels per side. The original managed
+images remain the source for server-side PNG export. PNG capture includes the
+transformed extents of rotated figures. Workspace persistence, tool calls, and
+PNG capture also work with the standalone server.
 
 The main orchestration agent does not receive direct canvas tools. It
 must create or message a sub-agent, and that sub-agent can use the

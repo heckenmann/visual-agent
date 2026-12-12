@@ -3,6 +3,8 @@ package de.heckenmann.visualagent.canvas
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Paint
+import org.jetbrains.skia.PaintMode
+import org.jetbrains.skia.PathBuilder
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 
@@ -32,13 +34,28 @@ object CanvasPngRenderer {
         imageBytes: (String) -> ByteArray,
     ) {
         val bounds = Rect.makeXYWH(figure.x.toFloat(), figure.y.toFloat(), figure.width.toFloat(), figure.height.toFloat())
+        canvas.save()
+        try {
+            canvas.rotate(figure.rotation.toFloat(), bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+            drawContent(canvas, figure, bounds, imageBytes)
+        } finally {
+            canvas.restore()
+        }
+    }
+
+    private fun drawContent(
+        canvas: Canvas,
+        figure: CanvasFigureSnapshot,
+        bounds: Rect,
+        imageBytes: (String) -> ByteArray,
+    ) {
         Paint().use { paint ->
             paint.isAntiAlias = true
             paint.color = parseHexColor(figure.color) ?: defaultColor(figure.type)
             paint.strokeWidth = figure.strokeWidth.toFloat().coerceAtLeast(1f)
             when (figure.type) {
                 "circle" -> canvas.drawOval(bounds, paint)
-                "line" -> canvas.drawLine(bounds.left, bounds.top, bounds.right, bounds.bottom, paint)
+                "line" -> drawSegment(canvas, figure, bounds, paint)
                 "stroke" ->
                     figure.points.zipWithNext().forEach { (start, end) ->
                         canvas.drawLine(
@@ -51,7 +68,38 @@ object CanvasPngRenderer {
                     }
                 "text" -> CanvasTextRasterizer.draw(canvas, figure.content, bounds, paint.color)
                 "image" -> CanvasImageRasterizer.draw(canvas, figure.content, bounds, imageBytes)
-                else -> canvas.drawRect(bounds, paint)
+                else -> {
+                    canvas.drawRect(bounds, paint)
+                    figure.strokeColor?.let(::parseHexColor)?.let {
+                        paint.color = it
+                        paint.mode = PaintMode.STROKE
+                        canvas.drawRect(bounds, paint)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun drawSegment(
+        canvas: Canvas,
+        figure: CanvasFigureSnapshot,
+        bounds: Rect,
+        paint: Paint,
+    ) {
+        val start = figure.points.firstOrNull() ?: CanvasPoint(0.0, 0.0)
+        val end = figure.points.lastOrNull() ?: CanvasPoint(figure.width, figure.height)
+        val x1 = bounds.left + start.x.toFloat()
+        val y1 = bounds.top + start.y.toFloat()
+        val x2 = bounds.left + end.x.toFloat()
+        val y2 = bounds.top + end.y.toFloat()
+        val bend = figure.bend
+        if (bend == null) {
+            canvas.drawLine(x1, y1, x2, y2, paint)
+        } else {
+            paint.mode = PaintMode.STROKE
+            PathBuilder().use { builder ->
+                builder.moveTo(x1, y1).quadTo((x1 + x2) / 2 + bend.x.toFloat(), (y1 + y2) / 2 + bend.y.toFloat(), x2, y2)
+                builder.detach().use { canvas.drawPath(it, paint) }
             }
         }
     }

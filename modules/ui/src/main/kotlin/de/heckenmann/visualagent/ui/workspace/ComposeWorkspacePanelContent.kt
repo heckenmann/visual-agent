@@ -48,6 +48,7 @@ import sh.calvin.reorderable.ReorderableCollectionItemScope
 internal fun ReorderableCollectionItemScope.SplitPanelContent(
     window: ComposeWorkspaceWindow,
     panelServices: ComposePanelServices,
+    canvasWorkspace: CanvasWorkspace,
     isDragging: Boolean,
     width: Int,
     onCloseWindow: () -> Unit,
@@ -131,7 +132,7 @@ internal fun ReorderableCollectionItemScope.SplitPanelContent(
                         .fillMaxWidth()
                         .padding(10.dp),
             ) {
-                WindowBody(window, panelServices)
+                WindowBody(window, panelServices, canvasWorkspace)
             }
         }
     }

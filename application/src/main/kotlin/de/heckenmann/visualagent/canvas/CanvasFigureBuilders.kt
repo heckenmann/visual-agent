@@ -1,6 +1,10 @@
 package de.heckenmann.visualagent.canvas
 
 import de.heckenmann.visualagent.error.CanvasOperationException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -16,6 +20,7 @@ internal fun InMemoryCanvasService.addFigure(
     color: String = "",
     strokeWidth: Double = 1.0,
     points: List<CanvasPoint> = emptyList(),
+    strokeColor: String? = null,
 ) {
     figures +=
         CanvasFigureSnapshot(
@@ -29,6 +34,7 @@ internal fun InMemoryCanvasService.addFigure(
             color = color,
             strokeWidth = strokeWidth,
             points = points,
+            strokeColor = strokeColor,
         )
     selectedFigureIndices.clear()
     selectedFigureIndices.add(figures.lastIndex)
@@ -55,6 +61,7 @@ internal fun InMemoryCanvasService.toSnapshot(): CanvasSnapshot =
         gridVisible = true,
         selectedFigureIndices = selectedFigureIndices.filter { it in figures.indices }.toSortedSet(),
         figures = figures.toList(),
+        revision = revision,
     )
 
 internal fun CanvasFigureSnapshot.contains(
@@ -69,7 +76,11 @@ internal fun CanvasFigureSnapshot.contains(
 internal fun InMemoryCanvasService.loadDefaultDocument(): List<CanvasFigureSnapshot> {
     val path = defaultDocumentPath()
     return if (path.exists()) {
-        runCatching { CanvasDocumentCodec.decode(path.readText(Charsets.UTF_8)).figures }.getOrDefault(emptyList())
+        runCatching {
+            normalizeImageReferences(
+                CanvasDocumentCodec.decode(path.readText(Charsets.UTF_8)).figures,
+            )
+        }.getOrDefault(emptyList())
     } else {
         emptyList()
     }
@@ -78,7 +89,17 @@ internal fun InMemoryCanvasService.loadDefaultDocument(): List<CanvasFigureSnaps
 internal fun InMemoryCanvasService.persistDefaultDocument(snapshot: CanvasSnapshot) {
     val path = defaultDocumentPath()
     path.parent.createDirectories()
-    path.writeText(CanvasDocumentCodec.encode(snapshot), Charsets.UTF_8)
+    val temporary = Files.createTempFile(path.parent, ".current-canvas-", ".tmp")
+    try {
+        temporary.writeText(CanvasDocumentCodec.encode(snapshot), Charsets.UTF_8)
+        try {
+            Files.move(temporary, path, ATOMIC_MOVE, REPLACE_EXISTING)
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(temporary, path, REPLACE_EXISTING)
+        }
+    } finally {
+        Files.deleteIfExists(temporary)
+    }
 }
 
 internal fun InMemoryCanvasService.defaultDocumentPath() =

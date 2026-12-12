@@ -118,16 +118,16 @@ class ComposeFilesPanelTest {
     fun `canvas file actions open rename and confirm deletion`() {
         val file = sampleFiles().first { it.mimeType == CANVAS_MIME_TYPE }
         val workspace = mockk<WorkspaceFilePort>(relaxed = true)
-        val canvas = mockk<CanvasPort>(relaxed = true)
         var modal: Any? = null
         var refreshed = false
+        var opened = false
 
         composeTestRule.setContent {
             MaterialTheme {
                 WorkspaceFileRow(
                     file,
                     workspace,
-                    canvas,
+                    { opened = true },
                     ComposeModalRequester { modal = it },
                     refresh = { refreshed = true },
                     setStatus = {},
@@ -136,7 +136,7 @@ class ComposeFilesPanelTest {
         }
 
         composeTestRule.onNodeWithContentDescription("Open canvas document").performClick()
-        verify(exactly = 1) { canvas.openDocument(file.id, null) }
+        assertEquals(true, opened)
 
         composeTestRule.onNodeWithContentDescription("Rename workspace file").performClick()
         assertEquals("Rename file", (modal as ComposeContentModal).title)
@@ -158,7 +158,7 @@ class ComposeFilesPanelTest {
                 WorkspaceFileRow(
                     file,
                     mockk(relaxed = true),
-                    mockk(relaxed = true),
+                    {},
                     ComposeModalRequester { },
                     refresh = {},
                     setStatus = { status = it },

@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.components.ManipulationCursor
 import de.heckenmann.visualagent.ui.components.manipulationCursor
@@ -118,3 +119,16 @@ private fun resizerGrip() {
         }
     }
 }
+
+internal fun resizerScrollDelta(
+    resizerEdge: Int,
+    viewportStart: Int,
+    viewportEnd: Int,
+): Int =
+    when {
+        resizerEdge < viewportStart -> resizerEdge - viewportStart
+        resizerEdge > viewportEnd -> resizerEdge - viewportEnd
+        else -> 0
+    }
+
+internal fun Density.workspacePanelTrailingGapPx(isLast: Boolean): Int = if (isLast) 0 else WORKSPACE_PANEL_GAP.dp.roundToPx()

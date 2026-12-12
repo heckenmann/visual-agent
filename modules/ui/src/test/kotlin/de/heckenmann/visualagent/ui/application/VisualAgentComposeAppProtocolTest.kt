@@ -122,7 +122,7 @@ class VisualAgentComposeAppProtocolTest {
                 "files" to "Create folder in current folder",
                 "agents" to "Create sub-agent",
                 "settings" to "UI scale",
-                "canvas" to "Select mode",
+                "canvas" to "Drawing mode: Select",
                 "skills" to "Create skill",
                 "directories" to "Grant directory access",
                 "about" to "Overview",

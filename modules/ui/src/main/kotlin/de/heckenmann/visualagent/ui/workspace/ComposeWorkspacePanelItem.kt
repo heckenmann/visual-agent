@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.application.ComposePanelServices
+import de.heckenmann.visualagent.ui.canvas.CanvasWorkspace
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import kotlin.math.roundToInt
@@ -61,6 +62,7 @@ internal fun LazyItemScope.splitPanelItem(
     visibility: Transition<Set<String>>,
     animatePlacement: Boolean,
     panelServices: ComposePanelServices,
+    canvasWorkspace: CanvasWorkspace,
     width: Int,
     isResizing: Boolean,
     isLast: Boolean,
@@ -96,6 +98,7 @@ internal fun LazyItemScope.splitPanelItem(
                 SplitPanelContent(
                     window = window,
                     panelServices = panelServices,
+                    canvasWorkspace = canvasWorkspace,
                     isDragging = isDragging,
                     width = renderedWidthUnits,
                     onCloseWindow = onCloseWindow,
