@@ -7,21 +7,28 @@ import de.heckenmann.visualagent.model.CanvasMindMapNode
 import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasFigureTransform
 
+private fun InMemoryCanvasService.editableFigure(index: Int): CanvasFigureSnapshot {
+    val figure = requireFigure(index)
+    if (figure.mindMapId == null) return figure
+    require(figure.mindMapRole != "connector") { "Edit the connected nodes instead." }
+    return figures.first { it.mindMapId == figure.mindMapId && it.mindMapNodeId == figure.mindMapNodeId && it.mindMapRole == "node-card" }
+}
+
 internal fun InMemoryCanvasService.moveCanvasFigure(
     index: Int,
     deltaX: Double,
     deltaY: Double,
 ): CanvasSnapshot =
     synchronized(lock) {
-        val figure = requireFigure(index)
+        val figure = editableFigure(index)
         if (figure.mindMapId != null && figure.mindMapRole == "node-card") {
             return@synchronized applyMindMapDesktopEdit(
                 CanvasEdit(
                     revision = revision,
-                    selection = setOf(index),
+                    selection = setOf(figure.index),
                     transforms =
                         listOf(
-                            CanvasFigureTransform(index, figure.x + deltaX, figure.y + deltaY, figure.width, figure.height),
+                            CanvasFigureTransform(figure.index, figure.x + deltaX, figure.y + deltaY, figure.width, figure.height),
                         ),
                 ),
             )
@@ -38,7 +45,7 @@ internal fun InMemoryCanvasService.resizeCanvasFigure(
     height: Double,
 ): CanvasSnapshot =
     synchronized(lock) {
-        val figure = requireFigure(index)
+        val figure = editableFigure(index)
         if (figure.mindMapId != null && figure.mindMapRole == "node-card") {
             applyMindMap(
                 CanvasMindMapCommand(
@@ -109,11 +116,21 @@ internal fun InMemoryCanvasService.applyMindMapDesktopEdit(edit: CanvasEdit): Ca
             .toSet()
     val nextMaps = mindMaps.toMutableList()
     edit.transforms.forEach { transform ->
-        val original = before.figures.getOrNull(transform.index) ?: return@forEach
-        if (original.mindMapRole != "node-card") return@forEach
+        val source = before.figures[transform.index]
+        if (source.mindMapRole != "node-card" && source.mindMapRole != "node-label") return@forEach
+        val original = editableFigure(source.index)
+        if (source != original && edit.transforms.any { it.index == original.index }) return@forEach
         val mapId = original.mindMapId ?: return@forEach
         val nodeId = original.mindMapNodeId ?: return@forEach
-        val moved = after.figures[transform.index]
+        val moved =
+            if (source == original) {
+                after.figures[transform.index]
+            } else {
+                original.copy(
+                    x = original.x + (transform.x - source.x),
+                    y = original.y + (transform.y - source.y),
+                )
+            }
         val centerX = moved.x + moved.width / 2.0
         val centerY = moved.y + moved.height / 2.0
         val target =
@@ -134,8 +151,27 @@ internal fun InMemoryCanvasService.applyMindMapDesktopEdit(edit: CanvasEdit): Ca
                 map.copy(
                     nodes =
                         map.nodes.map { node ->
-                            if (movingNode.id == map.rootNodeId || node.id == nodeId) {
-                                node.copy(offsetX = node.offsetX + deltaX, offsetY = node.offsetY + deltaY)
+                            if (node.id == nodeId) {
+                                node.copy(
+                                    offsetX = node.offsetX + deltaX,
+                                    offsetY = node.offsetY + deltaY,
+                                    widthOverride =
+                                        if (kotlin.math.abs(moved.width - original.width) >
+                                            0.001
+                                        ) {
+                                            moved.width.coerceIn(144.0, 260.0)
+                                        } else {
+                                            node.widthOverride
+                                        },
+                                    heightOverride =
+                                        if (kotlin.math.abs(moved.height - original.height) >
+                                            0.001
+                                        ) {
+                                            moved.height.coerceIn(54.0, 1000.0)
+                                        } else {
+                                            node.heightOverride
+                                        },
+                                )
                             } else {
                                 node
                             }
@@ -160,7 +196,8 @@ internal fun InMemoryCanvasService.applyMindMapDesktopEdit(edit: CanvasEdit): Ca
             }
     }
     nextMaps.forEach(CanvasMindMap::validate)
-    val ordinaryFigures = after.figures.filter { it.mindMapId == null }.mapIndexed { index, figure -> figure.copy(index = index) }
+    val ordinary = after.figures.filter { it.mindMapId == null }
+    val ordinaryFigures = ordinary.mapIndexed { index, figure -> figure.copy(index = index) }
     val changed = nextMaps != mindMaps || ordinaryFigures != figures.filter { it.mindMapId == null }
     figures.clear()
     figures.addAll(ordinaryFigures)
@@ -168,7 +205,7 @@ internal fun InMemoryCanvasService.applyMindMapDesktopEdit(edit: CanvasEdit): Ca
     mindMaps.addAll(nextMaps)
     rebuildMindMapFigures()
     selectedFigureIndices.clear()
-    after.selectedFigureIndices.filterTo(selectedFigureIndices) { after.figures.getOrNull(it)?.mindMapId == null }
+    ordinary.forEachIndexed { index, figure -> if (figure.index in after.selectedFigureIndices) selectedFigureIndices += index }
     selectedMapNodes.forEach { (mapId, nodeId) ->
         figures.filter { it.mindMapId == mapId && it.mindMapNodeId == nodeId && it.mindMapRole != "connector" }.forEach {
             selectedFigureIndices += it.index
