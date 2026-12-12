@@ -34,7 +34,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
@@ -97,6 +96,18 @@ internal fun ComposeSplitWorkspace(
     var previewWidths by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var activeResizePanelId by remember { mutableStateOf<String?>(null) }
     var fitPanelId by remember { mutableStateOf<String?>(null) }
+    var revealPanelId by remember { mutableStateOf<String?>(null) }
+    val toggleUpdatedState = rememberUpdatedState(onToggleWindow)
+    val canvasSession = rememberCanvasPanelSession(panelServices.canvas, panelServices.activity)
+    val canvasWorkspace =
+        remember(canvasSession) {
+            val revealPanel = { id: String ->
+                if (windowsState.value.any { it.id == id && !it.visible }) toggleUpdatedState.value(id)
+                fitPanelId = null
+                revealPanelId = id
+            }
+            CanvasWorkspace(canvasSession, reveal = { revealPanel("canvas") }, openFiles = { revealPanel("files") })
+        }
     val horizontalScrollState = rememberLazyListState()
     val scrollScope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -136,6 +147,8 @@ internal fun ComposeSplitWorkspace(
                     autoReveal = autoRevealWorkspacePanels,
                     fitPanelId = fitPanelId,
                     onFitComplete = { id -> if (fitPanelId == id) fitPanelId = null },
+                    revealPanelId = revealPanelId,
+                    onRevealComplete = { id -> if (revealPanelId == id) revealPanelId = null },
                 )
             val positioningOrDragging =
                 positioningPanel || activeResizePanelId != null || reorderableState.isAnyItemDragging
@@ -222,6 +235,7 @@ internal fun ComposeSplitWorkspace(
                                     visibility = panelVisibility,
                                     animatePlacement = animatePanelPlacement,
                                     panelServices = panelServices,
+                                    canvasWorkspace = canvasWorkspace,
                                     width = widthsById[window.id] ?: window.preferredWidth.coerceAtLeast(minPanelWidth),
                                     isResizing = window.id in previewWidths,
                                     isLast = window.id == visibleWindows.lastOrNull()?.id,
@@ -304,16 +318,3 @@ internal fun ComposeSplitWorkspace(
 }
 
 private const val HORIZONTAL_WHEEL_SCROLL_STEP = 50f
-
-internal fun resizerScrollDelta(
-    resizerEdge: Int,
-    viewportStart: Int,
-    viewportEnd: Int,
-): Int =
-    when {
-        resizerEdge < viewportStart -> resizerEdge - viewportStart
-        resizerEdge > viewportEnd -> resizerEdge - viewportEnd
-        else -> 0
-    }
-
-internal fun Density.workspacePanelTrailingGapPx(isLast: Boolean): Int = if (isLast) 0 else WORKSPACE_PANEL_GAP.dp.roundToPx()

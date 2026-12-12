@@ -8,8 +8,11 @@ import de.heckenmann.visualagent.canvas.CanvasPoint
 import de.heckenmann.visualagent.canvas.CanvasSnapshot
 import de.heckenmann.visualagent.knowledge.ConversationRecord
 import de.heckenmann.visualagent.knowledge.ConversationStore
+import de.heckenmann.visualagent.protocol.CanvasEdit
 
 internal class FakeCanvasOperations : CanvasOperations {
+    override fun applyEdit(edit: CanvasEdit): CanvasSnapshot = error("Desktop canvas editing is unavailable in this tool fixture")
+
     val actions = mutableListOf<String>()
     private var figures = emptyList<CanvasFigureSnapshot>()
 
@@ -82,6 +85,7 @@ internal class FakeCanvasOperations : CanvasOperations {
         points: List<CanvasPoint>,
         color: String,
         width: Double,
+        expectedRevision: Long?,
     ): CanvasSnapshot {
         actions += "drawStroke"
         require(points.size >= 2) { "drawStroke requires at least two points" }

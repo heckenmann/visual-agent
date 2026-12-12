@@ -20,6 +20,7 @@ service DesktopCanvasService {
   rpc MoveFigure(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc ResizeFigure(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc DeleteSelectedFigures(DesktopCanvasValue) returns (DesktopCanvasValue);
+  rpc ApplyEdit(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc SaveDocument(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc OpenDocument(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc CaptureImage(DesktopCanvasValue) returns (DesktopCanvasImage);

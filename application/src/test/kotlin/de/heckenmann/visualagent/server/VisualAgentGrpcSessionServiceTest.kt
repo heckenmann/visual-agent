@@ -60,7 +60,7 @@ class VisualAgentGrpcSessionServiceTest {
     }
 
     @Test
-    fun `unsupported protocol produces a non retryable error`() {
+    fun `previous protocol produces a non retryable error`() {
         val observer = RecordingObserver<ServerFrame>()
         val requestObserver = service.openSession(observer)
 
@@ -68,7 +68,7 @@ class VisualAgentGrpcSessionServiceTest {
             ClientFrame
                 .newBuilder()
                 .setSessionId("test-session")
-                .setHello(Hello.newBuilder().setProtocolVersion("v999").build())
+                .setHello(Hello.newBuilder().setProtocolVersion("v4").build())
                 .build(),
         )
 

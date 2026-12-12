@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.desktop
 
 import de.heckenmann.visualagent.protocol.CanvasCircleInput
 import de.heckenmann.visualagent.protocol.CanvasDocumentReference
+import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasImageSnapshot
 import de.heckenmann.visualagent.protocol.CanvasLineInput
 import de.heckenmann.visualagent.protocol.CanvasMoveInput
@@ -61,7 +62,9 @@ internal class GrpcDesktopCanvasClient(
         points: List<CanvasPoint>,
         color: String,
         width: Double,
-    ): CanvasSnapshot = Json.decodeFromString(call { it.drawStroke(payload(CanvasStrokeInput(points, color, width))).json })
+        expectedRevision: Long,
+    ): CanvasSnapshot =
+        Json.decodeFromString(call { it.drawStroke(payload(CanvasStrokeInput(points, color, width, expectedRevision))).json })
 
     override fun drawCircle(
         centerX: Double,
@@ -92,6 +95,8 @@ internal class GrpcDesktopCanvasClient(
     ): CanvasSnapshot = Json.decodeFromString(call { it.resizeFigure(payload(CanvasResizeInput(index, width, height))).json })
 
     override fun deleteSelectedFigures(): CanvasSnapshot = Json.decodeFromString(call { it.deleteSelectedFigures(empty).json })
+
+    override fun applyEdit(edit: CanvasEdit): CanvasSnapshot = Json.decodeFromString(call { it.applyEdit(payload(edit)).json })
 
     override fun saveDocument(requestedName: String): CanvasDocumentReference =
         Json.decodeFromString(call { it.saveDocument(payload(requestedName)).json })

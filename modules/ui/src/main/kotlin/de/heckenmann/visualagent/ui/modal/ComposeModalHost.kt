@@ -94,7 +94,8 @@ fun ComposeModalHost(
             // The overlay must be attached before focus is requested. Requesting it in the
             // composition frame can both emit a FocusRequester warning and skip the enter frame.
             withFrameNanos { }
-            focusRequester.requestFocus()
+            val initialFocus = (modal as? ComposeContentModal)?.initialFocus ?: focusRequester
+            initialFocus.requestFocus()
         }
     }
     if (visibility.currentState || visibility.targetState) {

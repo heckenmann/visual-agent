@@ -29,6 +29,8 @@ internal fun PositionWorkspacePanels(
     autoReveal: Boolean,
     fitPanelId: String?,
     onFitComplete: (String) -> Unit,
+    revealPanelId: String?,
+    onRevealComplete: (String) -> Unit,
 ): Boolean {
     val visibleIds = windows.filter { it.visible }.map { it.id }
     val observed = remember { WorkspacePanelVisibilityHistory(visibleIds.toSet()) }
@@ -37,13 +39,19 @@ internal fun PositionWorkspacePanels(
         // A hide-only update must not discard a reveal for a panel that is still open.
         // If several panels open together, use the last one in workspace order.
         val newlyVisible = observed.update(visibleIds).takeIf { autoReveal }
-        pendingId = newlyVisible ?: pendingId?.takeIf { autoReveal && fitPanelId == null && it in visibleIds }
+        pendingId =
+            if (revealPanelId != null) {
+                null
+            } else {
+                newlyVisible ?: pendingId?.takeIf { autoReveal && fitPanelId == null && it in visibleIds }
+            }
         // Opening a different panel is a newer navigation action than finishing an earlier Fit.
         if (fitPanelId != null && (newlyVisible != null || fitPanelId !in visibleIds)) onFitComplete(fitPanelId)
+        if (revealPanelId != null && revealPanelId !in visibleIds) onRevealComplete(revealPanelId)
     }
 
-    val id = fitPanelId ?: pendingId?.takeIf { autoReveal } ?: return false
-    val isFit = fitPanelId != null
+    val id = revealPanelId ?: fitPanelId ?: pendingId?.takeIf { autoReveal } ?: return false
+    val isFit = revealPanelId == null && fitPanelId != null
     val width = widthsById[id] ?: return false
     val index = windows.indexOfFirst { it.id == id }
     val density = LocalDensity.current
@@ -58,13 +66,13 @@ internal fun PositionWorkspacePanels(
                 width.dp.roundToPx() + workspacePanelChromePx(panelId == visibleIds.last())
             }
         }
-    LaunchedEffect(id, index, panelWidth, chromeWidth, expectedItemSizes, scrollState, isFit) {
+    LaunchedEffect(id, index, panelWidth, chromeWidth, expectedItemSizes, scrollState, isFit, revealPanelId) {
         withFrameNanos { }
         scrollState.positionWorkspacePanel(id, index, panelWidth, chromeWidth, expectedItemSizes, isFit)
-        if (isFit) {
-            onFitComplete(id)
-        } else if (pendingId == id) {
-            pendingId = null
+        when {
+            revealPanelId != null -> onRevealComplete(id)
+            isFit -> onFitComplete(id)
+            pendingId == id -> pendingId = null
         }
     }
     return true

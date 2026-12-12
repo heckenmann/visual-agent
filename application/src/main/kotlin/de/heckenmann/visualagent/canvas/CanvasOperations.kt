@@ -1,5 +1,6 @@
 package de.heckenmann.visualagent.canvas
 
+import de.heckenmann.visualagent.protocol.CanvasEdit
 import kotlinx.serialization.Serializable
 
 /**
@@ -63,12 +64,14 @@ interface CanvasOperations {
     /**
      * Adds an editable freehand stroke to the canvas.
      *
+     * @param expectedRevision Revision observed by a desktop gesture, or null for a standalone tool command
      * @return Snapshot after insertion
      */
     fun drawStroke(
         points: List<CanvasPoint>,
         color: String,
         width: Double,
+        expectedRevision: Long? = null,
     ): CanvasSnapshot
 
     /**
@@ -145,6 +148,9 @@ interface CanvasOperations {
      */
     fun deleteSelectedFigures(): CanvasSnapshot
 
+    /** Applies one completed desktop gesture to the expected document revision. */
+    fun applyEdit(edit: CanvasEdit): CanvasSnapshot
+
     /**
      * Saves the current editable canvas document into the managed workspace.
      *
@@ -190,6 +196,7 @@ data class CanvasSnapshot(
     val gridVisible: Boolean,
     val selectedFigureIndices: Set<Int> = emptySet(),
     val figures: List<CanvasFigureSnapshot>,
+    val revision: Long = 0,
 )
 
 /**
@@ -214,6 +221,9 @@ data class CanvasFigureSnapshot(
     val color: String = "",
     val strokeWidth: Double = 1.0,
     val points: List<CanvasPoint> = emptyList(),
+    val strokeColor: String? = null,
+    val rotation: Double = 0.0,
+    val bend: CanvasPoint? = null,
 )
 
 /**

@@ -28,6 +28,7 @@ import de.heckenmann.visualagent.ui.workspace.*
 internal fun WindowBody(
     window: ComposeWorkspaceWindow,
     panelServices: ComposePanelServices,
+    canvasWorkspace: CanvasWorkspace,
 ) {
     when (window.id) {
         "chat" ->
@@ -44,6 +45,7 @@ internal fun WindowBody(
                 canvasOperations = panelServices.canvas,
                 modalRequester = panelServices.modalRequester,
                 activityPort = panelServices.activity,
+                canvasWorkspace = canvasWorkspace,
             )
         "agents" ->
             SubAgentsPanel(
@@ -67,6 +69,8 @@ internal fun WindowBody(
                 workspaceFileService = panelServices.workspaceFiles,
                 modalRequester = panelServices.modalRequester,
                 activityPort = panelServices.activity,
+                session = canvasWorkspace.session,
+                openFiles = canvasWorkspace.openFiles,
             )
         "directories" ->
             DirectoryAccessPanel(

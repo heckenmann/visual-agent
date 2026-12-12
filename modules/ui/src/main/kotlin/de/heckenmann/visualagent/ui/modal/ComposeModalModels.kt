@@ -1,6 +1,7 @@
 package de.heckenmann.visualagent.ui.modal
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.FocusRequester
 import de.heckenmann.visualagent.protocol.UserFacingError
 import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
@@ -46,6 +47,7 @@ data class ComposeContentModal(
     val title: String,
     val onDismiss: () -> Unit = {},
     val canDismiss: () -> Boolean = { true },
+    val initialFocus: FocusRequester? = null,
     val content: @Composable (dismiss: () -> Unit) -> Unit,
 ) : ComposeModal
 

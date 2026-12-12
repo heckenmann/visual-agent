@@ -1,5 +1,6 @@
 package de.heckenmann.visualagent.desktop
 
+import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasImageSnapshot
 import de.heckenmann.visualagent.protocol.CanvasPoint
 import de.heckenmann.visualagent.protocol.CanvasPort
@@ -25,11 +26,13 @@ class GrpcDesktopCanvasClientTest {
         runBlocking {
             val canvas = mockk<CanvasPort>()
             val snapshot = CanvasSnapshot(0, 100, true, figures = emptyList())
+            val edit = CanvasEdit(7, setOf(0, 2), deleteSelection = true)
             val points = listOf(CanvasPoint(1.0, 2.0), CanvasPoint(4.0, 7.0))
             val image = CanvasImageSnapshot("png", "image/png", byteArrayOf(0, 42, -1), 100, 50)
             every { canvas.snapshot() } returns snapshot
-            every { canvas.drawStroke(points, "black", 2.5) } returns snapshot
+            every { canvas.drawStroke(points, "black", 2.5, 6L) } returns snapshot
             every { canvas.openDocument(null, "figure.canvas") } returns snapshot
+            every { canvas.applyEdit(edit) } returns snapshot.copy(revision = 8)
             every { canvas.captureImage("png") } returns image
 
             VisualAgentGrpcServer(
@@ -46,8 +49,9 @@ class GrpcDesktopCanvasClientTest {
                         it.awaitReady()
                         val port = it.application.canvas
                         assertEquals(snapshot, port.snapshot())
-                        assertEquals(snapshot, port.drawStroke(points, "black", 2.5))
+                        assertEquals(snapshot, port.drawStroke(points, "black", 2.5, 6L))
                         assertEquals(snapshot, port.openDocument(null, "figure.canvas"))
+                        assertEquals(snapshot.copy(revision = 8), port.applyEdit(edit))
                         val received = port.captureImage("png")
                         assertContentEquals(image.bytes, received.bytes)
                         assertEquals(image.format, received.format)

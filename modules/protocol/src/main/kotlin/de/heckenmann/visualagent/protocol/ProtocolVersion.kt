@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version negotiated by desktop clients and Visual Agent servers. */
 object ProtocolVersion {
     /** Current wire contract version. */
-    const val CURRENT = "v4"
+    const val CURRENT = "v5"
 }
 
 /** Stable operation error categories exposed by the transport boundary. */

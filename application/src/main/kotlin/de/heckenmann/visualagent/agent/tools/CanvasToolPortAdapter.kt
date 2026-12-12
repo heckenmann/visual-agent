@@ -69,7 +69,8 @@ class CanvasToolPortAdapter(
         path: String?,
     ): String {
         val record = workspaceFiles.requireFile(id, path)
-        return encode(canvas.insertImage(workspaceFiles.resolveManagedPath(record.relativePath).toString()))
+        workspaceFiles.resolveManagedPath(record.relativePath)
+        return encode(canvas.insertImage(record.relativePath))
     }
 
     override fun select(indices: Set<Int>): String = encode(canvas.selectFigures(indices))

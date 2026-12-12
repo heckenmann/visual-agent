@@ -2,6 +2,7 @@ package de.heckenmann.visualagent.server
 
 import de.heckenmann.visualagent.canvas.CanvasOperations
 import de.heckenmann.visualagent.protocol.CanvasDocumentReference
+import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasFigureSnapshot
 import de.heckenmann.visualagent.protocol.CanvasImageSnapshot
 import de.heckenmann.visualagent.protocol.CanvasPoint
@@ -52,7 +53,17 @@ class SpringCanvasPort(
         points: List<CanvasPoint>,
         color: String,
         width: Double,
-    ): CanvasSnapshot = protocolBoundary { canvasOperations.drawStroke(points.map(CanvasPoint::toApplication), color, width).toProtocol() }
+        expectedRevision: Long,
+    ): CanvasSnapshot =
+        protocolBoundary {
+            canvasOperations
+                .drawStroke(
+                    points.map(CanvasPoint::toApplication),
+                    color,
+                    width,
+                    expectedRevision,
+                ).toProtocol()
+        }
 
     override fun drawCircle(
         centerX: Double,
@@ -85,6 +96,8 @@ class SpringCanvasPort(
 
     override fun deleteSelectedFigures(): CanvasSnapshot = protocolBoundary { canvasOperations.deleteSelectedFigures().toProtocol() }
 
+    override fun applyEdit(edit: CanvasEdit): CanvasSnapshot = protocolBoundary { canvasOperations.applyEdit(edit).toProtocol() }
+
     override fun saveDocument(requestedName: String): CanvasDocumentReference =
         protocolBoundary {
             canvasOperations.saveDocument(requestedName).toProtocol()
@@ -105,6 +118,7 @@ private fun ApplicationCanvasSnapshot.toProtocol(): CanvasSnapshot =
         gridVisible = gridVisible,
         selectedFigureIndices = selectedFigureIndices,
         figures = figures.map(ApplicationCanvasFigureSnapshot::toProtocol),
+        revision = revision,
     )
 
 private fun ApplicationCanvasFigureSnapshot.toProtocol(): CanvasFigureSnapshot =
@@ -119,6 +133,9 @@ private fun ApplicationCanvasFigureSnapshot.toProtocol(): CanvasFigureSnapshot =
         color = color,
         strokeWidth = strokeWidth,
         points = points.map(ApplicationCanvasPoint::toProtocol),
+        strokeColor = strokeColor,
+        rotation = rotation,
+        bend = bend?.toProtocol(),
     )
 
 private fun ApplicationCanvasPoint.toProtocol(): CanvasPoint = CanvasPoint(x, y)

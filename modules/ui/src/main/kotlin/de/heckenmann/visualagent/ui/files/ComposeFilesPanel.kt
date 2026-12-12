@@ -68,6 +68,7 @@ internal fun FilesPanel(
     canvasOperations: CanvasPort,
     modalRequester: ComposeModalRequester,
     activityPort: ActivityPort,
+    canvasWorkspace: CanvasWorkspace? = null,
 ) {
     var files by remember { mutableStateOf(emptyList<WorkspaceFile>()) }
     var directories by remember { mutableStateOf(emptyList<String>()) }
@@ -78,6 +79,7 @@ internal fun FilesPanel(
     var downloads by remember { mutableStateOf(emptyList<WorkspaceDownload>()) }
     val scope = rememberCoroutineScope()
     val refreshLock = remember { Mutex() }
+    val canvasSession = canvasWorkspace?.session ?: rememberCanvasPanelSession(canvasOperations, activityPort)
 
     /** Refreshes workspace metadata and active download state off the UI thread. */
     suspend fun refreshWorkspace() =
@@ -256,7 +258,16 @@ internal fun FilesPanel(
                         WorkspaceFileRow(
                             file = file,
                             workspaceFileService = workspaceFileService,
-                            canvasOperations = canvasOperations,
+                            openCanvas = {
+                                canvasSession.openDocument(
+                                    file.id,
+                                    onOpened = {
+                                        status = "Opened ${file.relativePath}"
+                                        canvasWorkspace?.reveal?.invoke()
+                                    },
+                                    onFailure = { status = it },
+                                )
+                            },
                             modalRequester = modalRequester,
                             refresh = refresh,
                             setStatus = { status = it },

@@ -1,8 +1,11 @@
 package de.heckenmann.visualagent.canvas
 
 import de.heckenmann.visualagent.error.CanvasOperationException
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
 
 /** Validates capture geometry before any raster buffer or image decoder is allocated. */
 internal object CanvasCaptureLimits {
@@ -12,8 +15,20 @@ internal object CanvasCaptureLimits {
 
     fun dimensions(snapshot: CanvasSnapshot): Pair<Int, Int> {
         validateGeometry(snapshot)
-        val width = max(800.0, snapshot.figures.maxOfOrNull { ceil(it.x + it.width + 40) } ?: 800.0)
-        val height = max(600.0, snapshot.figures.maxOfOrNull { ceil(it.y + it.height + 40) } ?: 600.0)
+        var width = 800.0
+        var height = 600.0
+        for (figure in snapshot.figures) {
+            val angle = figure.rotation.toFloat().toDouble() % 360.0
+            val radians = Math.toRadians(angle)
+            val cosine = if (abs(angle) == 90.0 || abs(angle) == 270.0) 0.0 else abs(cos(radians))
+            val sine = if (angle % 180.0 == 0.0) 0.0 else abs(sin(radians))
+            val halfWidth = figure.width / 2
+            val halfHeight = figure.height / 2
+            val right = figure.x + halfWidth + halfWidth * cosine + halfHeight * sine
+            val bottom = figure.y + halfHeight + halfWidth * sine + halfHeight * cosine
+            width = max(width, ceil(right + 40))
+            height = max(height, ceil(bottom + 40))
+        }
         checkLimit(width <= MAX_DIMENSION && height <= MAX_DIMENSION)
         validateSize(width.toInt(), height.toInt())
         return width.toInt() to height.toInt()
@@ -36,13 +51,14 @@ internal object CanvasCaptureLimits {
                     figure.width,
                     figure.height,
                     figure.strokeWidth,
+                    figure.rotation,
                     figure.x + figure.width,
                     figure.y + figure.height,
                 )
             checkLimit(values.all { it.isFinite() && it.toFloat().isFinite() })
             checkLimit(figure.width >= 0 && figure.height >= 0 && figure.strokeWidth >= 0)
             checkLimit(
-                figure.points.all {
+                (figure.points + listOfNotNull(figure.bend)).all {
                     it.x.isFinite() &&
                         it.y.isFinite() &&
                         (figure.x + it.x).toFloat().isFinite() &&
