@@ -22,7 +22,7 @@ Desktop user.
 5. Rectangles preserve their fill and optional stroke as separate visual properties, and circles preserve their requested fill color.
 6. Lines render as thin segments between their stored endpoints, leaving the surrounding bounding box transparent.
 7. UI controls reflect current selection and zoom state.
-8. Selected figures are shown with a thin, unobtrusive border instead of a large bright background so the figure and surrounding content remain visible.
+8. Selected figures are shown with a thin, hollow, theme-aware border and resize handles; selection leaves the figure appearance, stacking, and surrounding content unchanged.
 9. The clear command in **Canvas actions** shows an internal confirmation modal before removing all figures.
 10. The toolbar delete action and the `Delete`/`Backspace` keys remove all selected figures immediately without showing a confirmation modal.
 11. Showing the Canvas panel leaves focus with the active control; clicking the canvas gives it keyboard focus for canvas shortcuts.
@@ -48,8 +48,10 @@ The canvas remains editable during resize and after object insertion.
 ## Acceptance Criteria
 
 - Figures can be selected, moved, and resized from the Compose canvas surface.
-- Multiple figures can be selected at the same time; each selected figure is highlighted by a thin colored border.
-- Selected figure backgrounds stay transparent or use their natural color.
+- Multiple figures can be selected at the same time; each selected figure is highlighted by a theme-aware border and hollow resize handles.
+- Selection is editor-only and does not add a fill, change figure appearance or z-order, or obscure overlapping figures.
+- Selected figure backgrounds stay transparent or use their natural color in light and dark themes.
+- Selection decoration is not persisted in canvas documents or included in PNG captures.
 - Rectangle fill and stroke colors render independently, whether the rectangle is selected or not.
 - A rectangle's explicit stroke remains separate from its fill after the canvas document is restored.
 - A circle's requested fill color remains unchanged in its snapshot, after document restoration, and in the editor and PNG capture.

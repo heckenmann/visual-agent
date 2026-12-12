@@ -2,9 +2,21 @@ package de.heckenmann.visualagent.canvas
 
 import de.heckenmann.visualagent.image.RgbaPngEncoder
 import org.junit.jupiter.api.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertTrue
 
 class CanvasPngRendererTest {
+    @Test
+    fun `selection state is excluded from PNG captures`() {
+        val figure = CanvasFigureSnapshot(0, "rectangle", 10.0, 10.0, 50.0, 40.0, color = "#ff0000")
+        val snapshot = CanvasSnapshot(figureCount = 1, zoomPercent = 100, gridVisible = true, figures = listOf(figure))
+
+        val unselected = CanvasPngRenderer.render(snapshot, 80, 60)
+        val selected = CanvasPngRenderer.render(snapshot.copy(selectedFigureIndices = setOf(0)), 80, 60)
+
+        assertContentEquals(unselected, selected)
+    }
+
     @Test
     fun `render covers all figure types without crashing`() {
         val figures =
