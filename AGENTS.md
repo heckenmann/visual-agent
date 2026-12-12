@@ -130,6 +130,18 @@ CodeGraph is an optional local MCP service for structural code intelligence. It 
 
 See the [CodeGraph README](https://github.com/colbymchenry/codegraph/blob/main/README.md) for current commands and tool details.
 
+## Kotlin and Gradle MCP Workflow
+
+- When available, prefer `kotlin-lib-mcp` for inspecting published Kotlin and
+  Java library sources, API signatures, and KDoc. Use the dependency version
+  declared or resolved by the project.
+- When available, prefer `gradle-mcp` for inspecting this project's Gradle
+  modules, tasks, and dependencies and for running Gradle tasks. Use this
+  checkout as the project root and follow the quality gates above.
+- Keep machine-specific MCP configuration in the user-level Codex
+  configuration. If either server is unavailable, use published library
+  sources or the project's Gradle wrapper as appropriate.
+
 ## Compose Hot Reload MCP Workflow
 
 For runtime inspection and smoke checks of the Compose desktop UI, use the
