@@ -26,8 +26,8 @@ import de.heckenmann.visualagent.ui.components.ActionIconButton
 import de.heckenmann.visualagent.ui.modal.ComposeConfirmationModal
 import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
 import de.heckenmann.visualagent.ui.modal.requestConfirmation
-import de.heckenmann.visualagent.ui.workspace.PanelStatus
-import de.heckenmann.visualagent.ui.workspace.toHexString
+import de.heckenmann.visualagent.ui.status.PanelStatus
+import de.heckenmann.visualagent.ui.theme.toHexString
 import io.ak1.drawbox.domain.model.Mode
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher

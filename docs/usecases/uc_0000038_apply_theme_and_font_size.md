@@ -31,7 +31,7 @@ The UI reflects user-selected visual preferences using Material3 light/dark colo
 ## Code Entry Points
 
 - `de.heckenmann.visualagent.config.ThemeMode`
-- `de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceTheme`
+- `de.heckenmann.visualagent.ui.theme.VisualAgentTheme`
 - `de.heckenmann.visualagent.ui.settings.SettingsPanel`
 - `de.heckenmann.visualagent.ui.application.VisualAgentComposeApp`
 

@@ -1,5 +1,4 @@
 package de.heckenmann.visualagent.ui.application
-
 import de.heckenmann.visualagent.ui.agents.*
 import de.heckenmann.visualagent.ui.application.*
 import de.heckenmann.visualagent.ui.canvas.*
@@ -11,6 +10,7 @@ import de.heckenmann.visualagent.ui.settings.*
 import de.heckenmann.visualagent.ui.status.*
 import de.heckenmann.visualagent.ui.todo.*
 import de.heckenmann.visualagent.ui.workspace.*
+import de.heckenmann.visualagent.ui.workspace.rail.*
 
 internal fun defaultWindows(): List<ComposeWorkspaceWindow> =
     workspacePanelShortcutIds.map { id ->

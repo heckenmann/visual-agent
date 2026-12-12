@@ -28,8 +28,8 @@ Users can choose whether the left navigation rail displays panel names beside pa
 
 ## Code Entry Points
 
-- `de.heckenmann.visualagent.ui.workspace.ComposeRail`
-- `de.heckenmann.visualagent.ui.workspace.DraggableRailButton`
+- `de.heckenmann.visualagent.ui.workspace.rail.ComposeRail`
+- `de.heckenmann.visualagent.ui.workspace.rail.DraggableRailButton`
 - `de.heckenmann.visualagent.config.AppConfigBean.showPanelLabels`
 - `de.heckenmann.visualagent.config.AppConfigPersistenceBinder`
 

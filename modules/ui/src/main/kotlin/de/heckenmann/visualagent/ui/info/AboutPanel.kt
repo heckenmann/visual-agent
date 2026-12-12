@@ -1,5 +1,4 @@
 package de.heckenmann.visualagent.ui.info
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +38,8 @@ import de.heckenmann.visualagent.ui.components.ActionIconButton
 import de.heckenmann.visualagent.ui.components.HorizontalScrollViewport
 import de.heckenmann.visualagent.ui.components.NavigationTab
 import de.heckenmann.visualagent.ui.components.ScrollableColumn
-import de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceBrand
+import de.heckenmann.visualagent.ui.workspace.rail.*
+import de.heckenmann.visualagent.ui.workspace.rail.ComposeWorkspaceBrand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

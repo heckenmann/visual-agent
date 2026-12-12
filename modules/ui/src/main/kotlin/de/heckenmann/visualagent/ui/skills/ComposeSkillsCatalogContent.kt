@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.SkillSearchResult
 import de.heckenmann.visualagent.ui.components.ScrollableColumn
-import de.heckenmann.visualagent.ui.workspace.PanelStatus
+import de.heckenmann.visualagent.ui.status.PanelStatus
 
 /** Composes the skill search toolbar, catalog list, and status line. */
 @Composable

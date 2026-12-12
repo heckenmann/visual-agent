@@ -1,8 +1,10 @@
 package de.heckenmann.visualagent.ui.conversation
-
 import androidx.compose.runtime.Composable
 import de.heckenmann.visualagent.protocol.CancellationToken
 import de.heckenmann.visualagent.protocol.ConversationPort
+import de.heckenmann.visualagent.ui.conversation.input.*
+import de.heckenmann.visualagent.ui.conversation.queue.*
+import de.heckenmann.visualagent.ui.conversation.suggestions.*
 import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
 import de.heckenmann.visualagent.ui.status.InFlightStateHolder
 import kotlinx.coroutines.CoroutineScope

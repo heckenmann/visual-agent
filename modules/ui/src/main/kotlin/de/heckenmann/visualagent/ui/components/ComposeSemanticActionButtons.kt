@@ -12,7 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import de.heckenmann.visualagent.ui.workspace.LocalSemanticActionColors
+import de.heckenmann.visualagent.ui.theme.LocalSemanticActionColors
 
 /** Renders the shared green save action with a checkmark icon. */
 @Composable

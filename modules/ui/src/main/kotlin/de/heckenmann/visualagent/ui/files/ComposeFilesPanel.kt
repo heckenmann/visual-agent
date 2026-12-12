@@ -1,17 +1,9 @@
 package de.heckenmann.visualagent.ui.files
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,11 +12,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ActivityPort
-import de.heckenmann.visualagent.protocol.CANVAS_MIME_TYPE
 import de.heckenmann.visualagent.protocol.CanvasPort
 import de.heckenmann.visualagent.protocol.MAX_WORKSPACE_FILE_IMPORT_BYTES
 import de.heckenmann.visualagent.protocol.WorkspaceDownload
@@ -40,6 +30,7 @@ import de.heckenmann.visualagent.ui.files.*
 import de.heckenmann.visualagent.ui.modal.*
 import de.heckenmann.visualagent.ui.settings.*
 import de.heckenmann.visualagent.ui.status.*
+import de.heckenmann.visualagent.ui.status.PanelStatus
 import de.heckenmann.visualagent.ui.todo.*
 import de.heckenmann.visualagent.ui.workspace.*
 import io.github.vinceglb.filekit.PlatformFile
@@ -174,147 +165,73 @@ internal fun FilesPanel(
                 Modifier.heightIn(max = controlsHeight),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    WorkspaceFileImportButton { picker.launch() }
-                    ActionIconButton(
-                        icon = Icons.Filled.CreateNewFolder,
-                        description = "Create folder in current folder",
-                        onClick = {
-                            modalRequester.request(
-                                ComposeContentModal(title = "Create folder") { dismiss ->
-                                    CreateWorkspaceFolderDialog(
-                                        onCancel = dismiss,
-                                        onCreate = { name ->
-                                            scope.launch {
-                                                runCatching {
-                                                    withContext(Dispatchers.IO) {
-                                                        workspaceFileService.createDirectory(currentDirectory, name)
-                                                    }
-                                                }.onSuccess {
-                                                    status = "Created folder $it"
-                                                    directories = (directories + it).distinct().sorted()
-                                                    dismiss()
-                                                }.onFailure { status = it.toUiErrorMessage() }
-                                            }
-                                        },
-                                    )
-                                },
-                            )
-                        },
-                    )
-                    ActionIconButton(
-                        icon = Icons.Filled.ArrowUpward,
-                        description = "Open parent folder",
-                        enabled = currentDirectory.isNotBlank(),
-                        onClick = {
-                            currentDirectory = currentDirectory.substringBeforeLast('/', "")
-                        },
-                    )
-                    ActionIconButton(
-                        icon = Icons.Filled.Refresh,
-                        description = "Sync workspace files",
-                        onClick = {
-                            scope.launch {
-                                val result = withContext(Dispatchers.IO) { workspaceFileService.syncMetadataWithFilesystem() }
-                                status = "Sync added=${result.added} updated=${result.updated} removed=${result.removed}"
-                                refreshWorkspace()
-                            }
-                        },
-                    )
-                }
-                WorkspaceBreadcrumbs(currentDirectory) { currentDirectory = it }
-                WorkspaceFileFilters(query, typeFilter, compact, onQueryChange = { query = it }, onTypeChange = { typeFilter = it })
-                Text(
-                    text = "Folder ${currentDirectory.ifBlank { "/" }} · ${files.size} total · ${visibleFiles.size} visible",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            ScrollableColumn("Workspace files scrollbar", Modifier.weight(1f)) {
-                val currentDownloads = downloads.filter { it.relativePath.substringBeforeLast('/', "") == currentDirectory }
-                if (listing.directories.isEmpty() && visibleFiles.isEmpty() && currentDownloads.isEmpty()) {
-                    PanelEmptyState(
-                        title = "No matching files",
-                        body = "Import a file, sync the workspace directory, or change the current filter.",
-                    )
-                } else {
-                    listing.directories.forEach { directory ->
-                        WorkspaceDirectoryRow(
-                            directory = directory,
-                            activeDownloads = downloads.count { it.relativePath.substringBeforeLast('/', "") == directory.relativePath },
-                            onOpen = { currentDirectory = directory.relativePath },
-                        )
-                    }
-                    currentDownloads.forEach { download ->
-                        WorkspaceDownloadRow(
-                            download = download,
-                            controlsEnabled = downloadControls.isEnabled(download.id),
-                            onPause = { downloadControls.run(download.id, "pause") { workspaceFileService.pauseDownload(download.id) } },
-                            onResume = { downloadControls.run(download.id, "resume") { workspaceFileService.resumeDownload(download.id) } },
-                            onCancel = { downloadControls.run(download.id, "cancel") { workspaceFileService.cancelDownload(download.id) } },
-                        )
-                    }
-                    visibleFiles.forEach { file ->
-                        WorkspaceFileRow(
-                            file = file,
-                            workspaceFileService = workspaceFileService,
-                            openCanvas = {
-                                canvasSession.openDocument(
-                                    file.id,
-                                    onOpened = {
-                                        status = "Opened ${file.relativePath}"
-                                        canvasWorkspace?.reveal?.invoke()
+                WorkspaceBrowserControls(
+                    currentDirectory = currentDirectory,
+                    query = query,
+                    typeFilter = typeFilter,
+                    compact = compact,
+                    totalFiles = files.size,
+                    visibleFiles = visibleFiles.size,
+                    onImport = { picker.launch() },
+                    onCreateFolder = {
+                        modalRequester.request(
+                            ComposeContentModal(title = "Create folder") { dismiss ->
+                                CreateWorkspaceFolderDialog(
+                                    onCancel = dismiss,
+                                    onCreate = { name ->
+                                        scope.launch {
+                                            runCatching {
+                                                withContext(Dispatchers.IO) {
+                                                    workspaceFileService.createDirectory(currentDirectory, name)
+                                                }
+                                            }.onSuccess {
+                                                status = "Created folder $it"
+                                                directories = (directories + it).distinct().sorted()
+                                                dismiss()
+                                            }.onFailure { status = it.toUiErrorMessage() }
+                                        }
                                     },
-                                    onFailure = { status = it },
                                 )
                             },
-                            modalRequester = modalRequester,
-                            refresh = refresh,
-                            setStatus = { status = it },
-                            locked = downloads.any { it.relativePath == file.relativePath },
                         )
-                    }
-                }
+                    },
+                    onOpenParent = { currentDirectory = currentDirectory.substringBeforeLast('/', "") },
+                    onNavigate = { currentDirectory = it },
+                    onSync = {
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { workspaceFileService.syncMetadataWithFilesystem() }
+                            status = "Sync added=${result.added} updated=${result.updated} removed=${result.removed}"
+                            refreshWorkspace()
+                        }
+                    },
+                    onQueryChange = { query = it },
+                    onTypeChange = { typeFilter = it },
+                )
             }
+            WorkspaceFileResults(
+                listing = listing,
+                visibleFiles = visibleFiles,
+                currentDirectory = currentDirectory,
+                downloads = downloads,
+                downloadControls = downloadControls,
+                workspaceFileService = workspaceFileService,
+                modalRequester = modalRequester,
+                refresh = refresh,
+                setStatus = { status = it },
+                onOpenDirectory = { currentDirectory = it },
+                onOpenCanvas = { file ->
+                    canvasSession.openDocument(
+                        file.id,
+                        onOpened = {
+                            status = "Opened ${file.relativePath}"
+                            canvasWorkspace?.reveal?.invoke()
+                        },
+                        onFailure = { status = it },
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            )
             PanelStatus(status)
         }
     }
 }
-
-/** Snapshot used to refresh the browser from the server-owned workspace. */
-private data class WorkspaceBrowserSnapshot(
-    val files: List<WorkspaceFile>,
-    val directories: List<String>,
-    val downloads: List<WorkspaceDownload>,
-    val root: String,
-)
-
-/**
- * Filters workspace records by free-text query and type category.
- *
- * @param files All workspace records
- * @param query Free-text query matched against path, original name, and SHA-256
- * @param typeFilter One of [ALL_FILE_TYPES], [CANVAS_FILE_TYPE], or [OTHER_FILE_TYPE]
- * @return Filtered list in the original order
- */
-internal fun filterWorkspaceFiles(
-    files: List<WorkspaceFile>,
-    query: String,
-    typeFilter: String,
-): List<WorkspaceFile> =
-    files.filter { file ->
-        val matchesQuery =
-            query.isBlank() ||
-                file.relativePath.contains(query, ignoreCase = true) ||
-                file.originalName.contains(query, ignoreCase = true) ||
-                file.sha256.contains(query, ignoreCase = true)
-        val matchesType =
-            typeFilter == ALL_FILE_TYPES ||
-                (typeFilter == CANVAS_FILE_TYPE && file.mimeType == CANVAS_MIME_TYPE) ||
-                (typeFilter == OTHER_FILE_TYPE && file.mimeType != CANVAS_MIME_TYPE)
-        matchesQuery && matchesType
-    }
-
-internal const val ALL_FILE_TYPES = "__all__"
-internal const val CANVAS_FILE_TYPE = "canvas"
-internal const val OTHER_FILE_TYPE = "other"

@@ -23,8 +23,8 @@ internal fun WorkspaceArtifactNavigation(
             path.value = selected
             activateWindow("files")
         },
-        de.heckenmann.visualagent.ui.workspace.LocalSemanticActionColors provides
-            de.heckenmann.visualagent.ui.workspace
+        de.heckenmann.visualagent.ui.theme.LocalSemanticActionColors provides
+            de.heckenmann.visualagent.ui.theme
                 .semanticActionColors(darkTheme),
         content = content,
     )

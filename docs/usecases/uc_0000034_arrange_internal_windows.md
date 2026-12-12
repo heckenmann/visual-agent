@@ -67,7 +67,7 @@ The user can keep multiple panels visible and ordered for the current task witho
 - `de.heckenmann.visualagent.ui.workspace.ComposeSplitWorkspace`
 - `de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceComponents`
 - `de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceModels`
-- `de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceNavigation`
+- `de.heckenmann.visualagent.ui.workspace.rail.ComposeRail`
 - `de.heckenmann.visualagent.ui.components.ActionIconButton`
 - `de.heckenmann.visualagent.workspace.layout.WorkspaceLayoutService`
 - `sh.calvin.reorderable.ReorderableRow`

@@ -50,9 +50,9 @@ presented as an unsupported capability.
 
 ## Code Entry Points
 
-- `de.heckenmann.visualagent.ui.workspace.modelCapabilityWarnings`
-- `de.heckenmann.visualagent.ui.workspace.ModelCapabilityWarningBadges`
-- `de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceHeader`
+- `de.heckenmann.visualagent.ui.status.modelCapabilityWarnings`
+- `de.heckenmann.visualagent.ui.status.ModelCapabilityWarningBadges`
+- `de.heckenmann.visualagent.ui.workspace.rail.ComposeWorkspaceHeader`
 
 ## Acceptance Criteria
 

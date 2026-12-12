@@ -24,7 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.unit.dp
-import de.heckenmann.visualagent.ui.workspace.VisualAgentTheme
+import de.heckenmann.visualagent.ui.theme.VisualAgentTheme
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertTrue

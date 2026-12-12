@@ -46,7 +46,7 @@ The user may use the inspiration to compose a message while retaining complete c
 
 - `de.heckenmann.visualagent.protocol.ConversationSuggestionPort`
 - `de.heckenmann.visualagent.server.SpringConversationSuggestionPort`
-- `de.heckenmann.visualagent.ui.conversation.ConversationSuggestionController`
+- `de.heckenmann.visualagent.ui.conversation.suggestions.ConversationSuggestionController`
 - `de.heckenmann.visualagent.ui.conversation.ConversationInputArea`
 - `de.heckenmann.visualagent.ui.settings.conversationSettingsSection`
 

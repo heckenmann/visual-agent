@@ -27,10 +27,10 @@ Users interact with compact action buttons that show only an icon. Hovering over
 ## Code Entry Points
 - `de.heckenmann.visualagent.ui.components.ActionIconButton`
 - `de.heckenmann.visualagent.ui.components.ActionTooltip`
-- `de.heckenmann.visualagent.ui.workspace.ComposeRail`
+- `de.heckenmann.visualagent.ui.workspace.rail.ComposeRail`
 - `de.heckenmann.visualagent.ui.workspace.ComposeSplitWorkspace`
 - `de.heckenmann.visualagent.ui.workspace.ScrollArrow`
-- `de.heckenmann.visualagent.ui.workspace.PanelResizer`
+- `de.heckenmann.visualagent.ui.workspace.panels.panelResizer`
 - `de.heckenmann.visualagent.ui.conversation.ConversationPanel`
 - `de.heckenmann.visualagent.ui.todo.TodoPanel`
 - `de.heckenmann.visualagent.ui.files.FilesPanel`

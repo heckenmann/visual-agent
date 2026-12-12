@@ -16,7 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import de.heckenmann.visualagent.desktop.generated.resources.Res
 import de.heckenmann.visualagent.protocol.ThemeMode
-import de.heckenmann.visualagent.ui.workspace.isSystemInDarkTheme
+import de.heckenmann.visualagent.ui.theme.isSystemInDarkTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

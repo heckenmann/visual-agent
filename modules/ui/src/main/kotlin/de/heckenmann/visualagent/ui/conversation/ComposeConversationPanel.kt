@@ -1,5 +1,4 @@
 package de.heckenmann.visualagent.ui.conversation
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,7 +32,10 @@ import de.heckenmann.visualagent.protocol.ConversationPort
 import de.heckenmann.visualagent.protocol.ConversationSuggestionPort
 import de.heckenmann.visualagent.protocol.SettingsPort
 import de.heckenmann.visualagent.protocol.TodoPort
+import de.heckenmann.visualagent.ui.conversation.input.*
 import de.heckenmann.visualagent.ui.conversation.live.ConversationPanelProviders
+import de.heckenmann.visualagent.ui.conversation.queue.*
+import de.heckenmann.visualagent.ui.conversation.suggestions.*
 import de.heckenmann.visualagent.ui.modal.ComposeModalRequester
 import de.heckenmann.visualagent.ui.status.InFlightStateHolder
 import kotlinx.coroutines.sync.Mutex

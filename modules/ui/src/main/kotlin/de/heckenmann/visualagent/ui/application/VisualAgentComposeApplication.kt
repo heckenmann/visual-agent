@@ -1,5 +1,4 @@
 package de.heckenmann.visualagent.ui.application
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,8 +38,11 @@ import de.heckenmann.visualagent.ui.modal.*
 import de.heckenmann.visualagent.ui.settings.*
 import de.heckenmann.visualagent.ui.settings.navigation.SettingsNavigationState
 import de.heckenmann.visualagent.ui.status.*
+import de.heckenmann.visualagent.ui.theme.*
 import de.heckenmann.visualagent.ui.todo.*
 import de.heckenmann.visualagent.ui.workspace.*
+import de.heckenmann.visualagent.ui.workspace.interaction.ComposerEscapeTracking
+import de.heckenmann.visualagent.ui.workspace.rail.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

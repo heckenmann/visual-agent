@@ -12,6 +12,6 @@ class DesktopMainTest {
 
     @Test
     fun `desktop runtime contains queued message source`() {
-        assertNotNull(Class.forName("de.heckenmann.visualagent.ui.conversation.QueuedMessageSource"))
+        assertNotNull(Class.forName("de.heckenmann.visualagent.ui.conversation.queue.QueuedMessageSource"))
     }
 }

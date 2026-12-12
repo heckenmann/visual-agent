@@ -36,7 +36,7 @@ The user can recover from a pile-up of parallel work with a single click.
 - `de.heckenmann.visualagent.agent.SubAgentJobScheduler`
 - `de.heckenmann.visualagent.ui.status.ActivityIndicator`
 - `de.heckenmann.visualagent.ui.status.InFlightIndicator`
-- `de.heckenmann.visualagent.ui.workspace.ComposeWorkspaceHeader`
+- `de.heckenmann.visualagent.ui.workspace.rail.ComposeWorkspaceHeader`
 - `de.heckenmann.visualagent.desktop.ComposeStartupHost`
 
 ## Acceptance Criteria

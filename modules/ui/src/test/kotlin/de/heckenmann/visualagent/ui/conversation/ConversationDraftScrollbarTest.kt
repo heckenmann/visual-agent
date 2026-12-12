@@ -34,6 +34,7 @@ import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ConversationInputPlacement
+import de.heckenmann.visualagent.ui.conversation.input.*
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals

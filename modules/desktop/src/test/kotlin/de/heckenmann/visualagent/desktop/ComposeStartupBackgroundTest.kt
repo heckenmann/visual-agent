@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.desktop.generated.resources.Res
 import de.heckenmann.visualagent.protocol.ThemeMode
-import de.heckenmann.visualagent.ui.workspace.isSystemInDarkTheme
-import de.heckenmann.visualagent.ui.workspace.visualAgentDarkColorScheme
-import de.heckenmann.visualagent.ui.workspace.visualAgentLightColorScheme
+import de.heckenmann.visualagent.ui.theme.isSystemInDarkTheme
+import de.heckenmann.visualagent.ui.theme.visualAgentDarkColorScheme
+import de.heckenmann.visualagent.ui.theme.visualAgentLightColorScheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
