@@ -43,6 +43,18 @@ class InMemoryCanvasServiceTest {
         }
 
     @Test
+    fun `circle fill color survives default document restoration`() =
+        withCanvasService { service, workspace ->
+            val created = service.drawCircle(45.0, 50.0, 18.0, "#00ff00").figures.single()
+
+            val restored = InMemoryCanvasService(workspace).snapshot().figures.single()
+
+            assertEquals("circle", created.type)
+            assertEquals("#00ff00", created.color)
+            assertEquals(created, restored)
+        }
+
+    @Test
     fun `desktop transforms persist together and stale edits cannot target reindexed figures`() =
         withCanvasService { service, workspace ->
             service.drawCircle(20.0, 20.0, 10.0, "#00ff00")

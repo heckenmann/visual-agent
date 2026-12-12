@@ -19,7 +19,7 @@ Desktop user.
 2. The user draws, selects, moves, resizes, or deletes figures. The **Insert into canvas** menu provides rectangle, circle, text, and image import.
 3. The text action prompts for the label before inserting it. New text and shapes use free space within the visible canvas when available.
 4. The canvas model stores structured figures rather than raster-only pixels.
-5. Rectangles preserve their fill and optional stroke as separate visual properties.
+5. Rectangles preserve their fill and optional stroke as separate visual properties, and circles preserve their requested fill color.
 6. UI controls reflect current selection and zoom state.
 7. Selected figures are shown with a thin, unobtrusive border instead of a large bright background so the figure and surrounding content remain visible.
 8. The clear command in **Canvas actions** shows an internal confirmation modal before removing all figures.
@@ -49,6 +49,7 @@ The canvas remains editable during resize and after object insertion.
 - Selected figure backgrounds stay transparent or use their natural color.
 - Rectangle fill and stroke colors render independently, whether the rectangle is selected or not.
 - A rectangle's explicit stroke remains separate from its fill after the canvas document is restored.
+- A circle's requested fill color remains unchanged in its snapshot, after document restoration, and in the editor and PNG capture.
 - The delete toolbar button is enabled whenever at least one figure is selected and removes all selected figures immediately without confirmation.
 - The clear toolbar button clears all figures only after internal modal confirmation.
 - `Delete` and `Backspace` remove all selected figures when the Compose canvas surface has focus.
