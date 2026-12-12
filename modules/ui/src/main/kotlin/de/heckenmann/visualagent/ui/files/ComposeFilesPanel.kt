@@ -47,7 +47,7 @@ import java.io.File
  * Workspace files panel for importing, searching, syncing, and deleting files.
  *
  * Use cases: UC-0000023, UC-0000024, UC-0000025, UC-0000026, UC-0000031,
- * UC-0000071.
+ * UC-0000071, UC-0000160.
  *
  * @param workspaceFileService Workspace file import, sync, and metadata
  * @param canvasOperations Canvas document opener for `.canvas` files
@@ -228,6 +228,10 @@ internal fun FilesPanel(
                         },
                         onFailure = { status = it },
                     )
+                },
+                onImportSvg = { file ->
+                    canvasSession.importSvg { workspaceFileService.readBytes(file.relativePath).decodeToString() }
+                    canvasWorkspace?.reveal?.invoke()
                 },
                 modifier = Modifier.weight(1f),
             )

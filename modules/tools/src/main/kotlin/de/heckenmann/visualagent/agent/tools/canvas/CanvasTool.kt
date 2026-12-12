@@ -18,7 +18,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * Tool that lets sub-agents inspect and edit the structured canvas.
  *
- * Use cases: UC-0000032, UC-0000033.
+ * Use cases: UC-0000032, UC-0000033, UC-0000161.
  */
 @AgentTool
 class CanvasTool(
@@ -29,7 +29,7 @@ class CanvasTool(
             id = ToolId(CanvasToolConstants.TOOL_ID),
             name = ToolId(CanvasToolConstants.TOOL_ID).toFunctionName(),
             description =
-                "Inspect or edit the canvas. Use get before layout-sensitive changes. captureImage creates a conversation image attachment.",
+                "Inspect or edit the canvas. Use one importSvg call for a complete complex drawing, then use get before layout-sensitive edits. captureImage creates a conversation image attachment.",
             help =
                 "Inspect or edit the canvas (a 2D drawing board). Actions:\n" +
                     "- get: {\"action\":\"get\"}. Returns all figures on the canvas.\n" +
@@ -43,6 +43,9 @@ class CanvasTool(
                     "\"points\":[{\"x\":100,\"y\":200},{\"x\":150,\"y\":250}],\"color\":\"#1f6feb\",\"width\":2}.\n" +
                     "- drawCircle: {\"action\":\"drawCircle\",\"centerX\":200,\"centerY\":200," +
                     "\"radius\":50,\"fillColor\":\"#ffffff\"}.\n" +
+                    "- importSvg: {\"action\":\"importSvg\",\"svg\":\"<svg viewBox=...>...</svg>\"} or " +
+                    "use a managed workspace \"id\" or \"path\". Prefer one SVG import for a complete complex drawing; " +
+                    "then use low-level actions for individual edits. Import warnings describe reduced fidelity.\n" +
                     "- insertImage: {\"action\":\"insertImage\",\"id\":\"managed-file-id\"} or " +
                     "{\"action\":\"insertImage\",\"path\":\"relative/path/image.png\"}.\n" +
                     "- select: {\"action\":\"select\",\"indices\":[0,1]} or {\"action\":\"select\",\"index\":0}.\n" +
@@ -74,6 +77,7 @@ class CanvasTool(
                 "drawLine" -> drawLine(input)
                 "drawStroke" -> drawStroke(input)
                 "drawCircle" -> drawCircle(input)
+                "importSvg" -> importSvg(input)
                 "insertImage" -> insertImage(input)
                 "select" -> select(input)
                 "selectAt" -> selectAt(input)
@@ -148,6 +152,12 @@ class CanvasTool(
                 radius = input.requiredDouble("radius"),
                 fillColor = input.string("fillColor") ?: CanvasToolConstants.DEFAULT_FILL_COLOR,
             ),
+        )
+
+    private fun importSvg(input: JsonObject): ToolResult =
+        success(
+            CanvasToolConstants.TOOL_ID,
+            canvas.importSvg(input.string("svg"), input.string("id"), input.string("path")),
         )
 
     private fun insertImage(input: JsonObject): ToolResult {

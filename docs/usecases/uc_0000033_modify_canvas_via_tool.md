@@ -21,17 +21,17 @@ Enabled sub-agent.
 
 1. The model calls the canvas tool.
 2. The tool validates the requested action and inputs.
-3. The canvas service applies the requested operation to the current canvas state.
+3. The canvas service applies the requested operation to the current canvas state; `importSvg` converts one complete SVG into a single appended Canvas mutation.
 4. For document actions, the service reads or writes managed `.canvas` workspace files.
 5. The tool returns the updated, inspected, saved, or loaded canvas state.
 
 ## Result
 
-Agents can create, select, move, resize, delete, save, open, or capture visual content while the main agent remains limited to orchestration.
+Agents can create, select, move, resize, delete, save, open, import, or capture visual content while the main agent remains limited to orchestration.
 
 ## Tool Calls
 
-- `canvas` actions: `get` (default), `clear`, `drawText`, `drawRect`, `drawLine`, `drawStroke`, `drawCircle`, `insertImage`, `select`, `selectAt`, `moveFigure`, `resizeFigure`, `deleteSelectedFigures`, `saveDocument`, `openDocument`, `captureImage`.
+- `canvas` actions: `get` (default), `clear`, `drawText`, `drawRect`, `drawLine`, `drawStroke`, `drawCircle`, `importSvg`, `insertImage`, `select`, `selectAt`, `moveFigure`, `resizeFigure`, `deleteSelectedFigures`, `saveDocument`, `openDocument`, `captureImage`.
 - The shared generator derives coordinate and field types from the annotated Canvas input contract; Tool Help and the built-in manual provide examples.
 
 ## Code Entry Points
@@ -52,3 +52,5 @@ Agents can create, select, move, resize, delete, save, open, or capture visual c
 - Invalid programmatic freehand strokes return a typed Canvas validation error, which remains a Canvas error across desktop gRPC mapping.
 - Save and open actions use managed workspace canvas files.
 - Tool responses summarize canvas state or mutation results.
+- `importSvg` accepts exactly one inline SVG, managed workspace file ID, or managed workspace path and returns the resulting snapshot with fidelity warnings.
+- SVG parsing rejects external entities, scripts, event handlers, and external resource references; bounded paths preserve separate subpaths as editable strokes.

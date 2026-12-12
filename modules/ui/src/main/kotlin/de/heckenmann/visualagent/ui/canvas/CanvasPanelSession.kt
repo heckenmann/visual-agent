@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import de.heckenmann.visualagent.protocol.ActivityPort
 import de.heckenmann.visualagent.protocol.CanvasPort
 import de.heckenmann.visualagent.protocol.CanvasSnapshot
+import de.heckenmann.visualagent.protocol.CanvasSvgImportResult
 import de.heckenmann.visualagent.ui.components.toUiErrorMessage
 import de.heckenmann.visualagent.ui.status.ToolEventRefreshEffect
 import io.ak1.drawbox.domain.model.Mode
@@ -103,6 +104,22 @@ internal class CanvasPanelSession(
                 }
             },
             accept = ::showSnapshot,
+        )
+    }
+
+    fun importSvg(readSource: () -> String) {
+        submit(
+            operation = { canvas.importSvg(readSource()) },
+            accept = { result: CanvasSvgImportResult ->
+                showSnapshot(result.snapshot)
+                status =
+                    if (result.warnings.isEmpty()) {
+                        "Imported SVG with ${result.snapshot.figureCount} figures"
+                    } else {
+                        "Imported SVG with warnings: ${result.warnings.joinToString("; ")}"
+                    }
+            },
+            progress = "Importing SVG…",
         )
     }
 

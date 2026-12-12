@@ -103,10 +103,10 @@ internal fun CanvasFigureSnapshot.toDrawBox(
                     id = id,
                     shapeType = ShapeType.CIRCLE,
                     points = listOf(origin + Offset(0f, size.y / 2), origin + Offset(size.x, size.y / 2)),
-                    strokeColor = color,
+                    strokeColor = strokeColor.orEmpty().toComposeColor(color),
                     fillColor = color,
-                    strokeEnabled = false,
-                    strokeWidth = 0f,
+                    strokeEnabled = strokeColor != null,
+                    strokeWidth = strokeWidth.toFloat(),
                     zIndex = index,
                     rotation = rotation,
                 )

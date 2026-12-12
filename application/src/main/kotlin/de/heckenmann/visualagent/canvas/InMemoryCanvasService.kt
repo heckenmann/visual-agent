@@ -132,6 +132,26 @@ class InMemoryCanvasService(
             persistMutation()
         }
 
+    override fun importFigures(figures: List<CanvasFigureSnapshot>): CanvasSnapshot =
+        synchronized(lock) {
+            require(figures.isNotEmpty()) { "SVG contains no supported drawable elements." }
+            require(figures.size <= MAX_IMPORTED_FIGURES) { "SVG contains too many drawable elements." }
+            require(
+                figures.all { figure ->
+                    listOf(figure.x, figure.y, figure.width, figure.height, figure.strokeWidth).all(Double::isFinite) &&
+                        figure.width > 0 &&
+                        figure.height > 0 &&
+                        figure.points.all { it.x.isFinite() && it.y.isFinite() } &&
+                        figure.points.size <= MAX_STROKE_POINTS
+                },
+            ) { "SVG contains invalid or excessive figure geometry." }
+            val firstIndex = this.figures.size
+            this.figures += figures.mapIndexed { offset, figure -> figure.copy(index = firstIndex + offset) }
+            selectedFigureIndices.clear()
+            selectedFigureIndices.addAll(firstIndex until this.figures.size)
+            persistMutation()
+        }
+
     override fun insertImage(path: String): CanvasSnapshot =
         synchronized(lock) {
             addFigure(type = "image", x = 0.0, y = 0.0, width = 320.0, height = 240.0, content = path)
@@ -294,5 +314,6 @@ class InMemoryCanvasService(
         const val DEFAULT_EXPLICIT_DOCUMENT_NAME = "canvas.canvas"
         const val MIN_FIGURE_SIZE = 8.0
         const val MAX_STROKE_POINTS = CANVAS_STROKE_POINT_LIMIT
+        const val MAX_IMPORTED_FIGURES = 2_000
     }
 }

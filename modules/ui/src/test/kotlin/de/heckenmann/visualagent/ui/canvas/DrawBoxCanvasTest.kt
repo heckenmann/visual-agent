@@ -26,7 +26,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DrawBoxCanvasTest {
@@ -198,12 +197,15 @@ class DrawBoxCanvasTest {
 
     @Test
     fun `circle maps its requested fill color`() {
-        val circle = CanvasFigureSnapshot(0, "circle", 20.0, 30.0, 36.0, 36.0, color = "#00ff00")
+        val circle =
+            CanvasFigureSnapshot(0, "circle", 20.0, 30.0, 36.0, 36.0, color = "#00ff00", strokeWidth = 3.0, strokeColor = "#0000ff")
 
         val element = circle.toDrawBox(null, lightColorScheme()) as Element.Shape
 
         assertEquals(0xFF00FF00.toInt(), checkNotNull(element.fillColor).toArgb())
-        assertFalse(element.strokeEnabled)
+        assertEquals(0xFF0000FF.toInt(), element.strokeColor.toArgb())
+        assertTrue(element.strokeEnabled)
+        assertEquals(3f, element.strokeWidth)
     }
 
     @Test

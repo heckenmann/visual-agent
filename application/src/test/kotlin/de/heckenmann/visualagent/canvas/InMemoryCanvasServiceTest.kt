@@ -55,6 +55,34 @@ class InMemoryCanvasServiceTest {
         }
 
     @Test
+    fun `SVG import appends and selects all figures in one persisted mutation`() =
+        withCanvasService { service, workspace ->
+            service.drawText("existing", 1.0, 2.0, "#000000")
+            val revisionBeforeImport = service.snapshot().revision
+            val imported =
+                listOf(
+                    CanvasFigureSnapshot(0, "rectangle", 10.0, 10.0, 20.0, 15.0),
+                    CanvasFigureSnapshot(
+                        1,
+                        "stroke",
+                        40.0,
+                        40.0,
+                        10.0,
+                        10.0,
+                        points = listOf(CanvasPoint(0.0, 0.0), CanvasPoint(10.0, 10.0)),
+                    ),
+                )
+
+            val snapshot = service.importFigures(imported)
+            val restored = InMemoryCanvasService(workspace).snapshot()
+
+            assertEquals(revisionBeforeImport + 1, snapshot.revision)
+            assertEquals(setOf(1, 2), snapshot.selectedFigureIndices)
+            assertEquals(listOf(0, 1, 2), snapshot.figures.map { it.index })
+            assertEquals(snapshot.figures, restored.figures)
+        }
+
+    @Test
     fun `desktop transforms persist together and stale edits cannot target reindexed figures`() =
         withCanvasService { service, workspace ->
             service.drawCircle(20.0, 20.0, 10.0, "#00ff00")

@@ -16,7 +16,7 @@ Desktop user.
 ## Main Flow
 
 1. The user selects Select, Pen, or Pan in the canvas toolbar. In a narrow panel, the mode button shows the active mode and opens the mode choices.
-2. The user draws, selects, moves, resizes, or deletes figures. The **Insert into canvas** menu provides rectangle, circle, text, and image import.
+2. The user draws, selects, moves, resizes, or deletes figures. The **Insert into canvas** menu provides rectangle, circle, text, image import, and SVG import.
 3. The text action prompts for the label before inserting it. New text and shapes use free space within the visible canvas when available.
 4. The canvas model stores structured figures rather than raster-only pixels.
 5. Rectangles preserve their fill and optional stroke as separate visual properties, and circles preserve their requested fill color.
@@ -26,6 +26,7 @@ Desktop user.
 9. The clear command in **Canvas actions** shows an internal confirmation modal before removing all figures.
 10. The toolbar delete action and the `Delete`/`Backspace` keys remove all selected figures immediately without showing a confirmation modal.
 11. Showing the Canvas panel leaves focus with the active control; clicking the canvas gives it keyboard focus for canvas shortcuts.
+12. The user chooses an SVG from the file picker or the Files panel; the shared server importer converts supported elements to editable Canvas figures and reports any reduced-fidelity features.
 
 ## Result
 
@@ -66,3 +67,5 @@ The canvas remains editable during resize and after object insertion.
 - Canvas deletion keys are handled after focused child inputs have had a chance to process them.
 - The toolbar groups modes, insertion, view, selection, and document actions. Its buttons are icon-only and provide tooltips.
 - A narrow panel provides the same commands through menus in one toolbar row.
+- Importing an SVG uses the same server conversion path as the model tool, fits its viewBox to the canvas, and appends all converted figures in one saved mutation.
+- Supported translate, scale, rotate, and matrix transforms are applied across nested groups; unsupported SVG resources are rejected or reported.
