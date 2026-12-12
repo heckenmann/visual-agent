@@ -15,7 +15,7 @@ Desktop user.
 
 ## Main Flow
 
-1. The user selects Select, Pen, or Pan in the canvas toolbar. In a narrow panel, the mode button shows the active mode and opens the mode choices.
+1. The user selects Select, Pen, or Pan in the canvas toolbar. In a narrow panel, the mode button shows the active mode and opens the mode choices. A dedicated eraser mode is tracked in #666; until then, the user selects figures and uses **Delete selected figures**.
 2. The user draws, selects, moves, resizes, or deletes figures. The **Insert into canvas** menu provides rectangle, circle, text, image import, and SVG import.
 3. The text action prompts for the label before inserting it. New text and shapes use free space within the visible canvas when available.
 4. The canvas model stores structured figures rather than raster-only pixels.
@@ -63,6 +63,7 @@ The canvas remains editable during resize and after object insertion.
 - Pointer samples stay local during a gesture and one revisioned edit is persisted after release.
 - Pen taps and gestures whose adjacent samples normalize to fewer than two distinct points are harmless no-ops; valid strokes retain their normalized points and protocol limit.
 - The delete toolbar button is enabled whenever at least one figure is selected and removes all selected figures immediately without confirmation.
+- Selection deletion is revision-checked and server-backed, so user and agent mutations share document state and undo history.
 - The clear toolbar button clears all figures only after internal modal confirmation.
 - `Delete` and `Backspace` remove all selected figures when the Compose canvas surface has focus.
 - Composing or opening the Canvas panel does not take focus from the Conversation input or a file name field.

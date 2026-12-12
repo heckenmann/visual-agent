@@ -20,6 +20,7 @@ Desktop user.
 3. The current toolkit-neutral canvas state is rendered to PNG bytes.
 4. The PNG is saved as a managed workspace file. The canvas status shows the saved path or an actionable error.
 5. The user can open Files through **Browse workspace files** to find the image under `canvas/`.
+6. If capture or file creation fails, the canvas remains available and the user can retry the export.
 
 ## Result
 
@@ -43,6 +44,7 @@ The current canvas can be inspected and reused as a PNG image in the managed wor
 - The written file is valid PNG bytes.
 - The capture is rendered from toolkit-neutral canvas data instead of UI chrome or selection handles.
 - The UI capture action is disabled until a non-blank PNG filename is available.
+- A failed export shows an error in the canvas status and leaves export available for retry. If rendering fails, no workspace file is created.
 - Capture uses the same bounded Skia renderer as immutable conversation snapshots
   (UC-0000032): actual glyphs/images, authorized managed image bytes, aspect-preserving
   scaling, at most 4096 pixels per dimension and 4,194,304 pixels overall. Decoder
