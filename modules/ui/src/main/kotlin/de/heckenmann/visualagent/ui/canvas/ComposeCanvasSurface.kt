@@ -72,8 +72,8 @@ internal fun CanvasSurface(
         editor.project(snapshot, elements)
     }
     LaunchedEffect(mode, scheme) { editor.configure(mode, scheme.surface, scheme.onSurface) }
-    LaunchedEffect(canvasFocusEnabled, editor.revision, snapshot.revision) {
-        if (canvasFocusEnabled && editor.revision == snapshot.revision) {
+    LaunchedEffect(canvasFocusEnabled) {
+        if (canvasFocusEnabled) {
             // DrawBox owns its focus target; request it after its focus modifiers attach.
             withFrameNanos { }
             canvasFocusRequester.requestFocus()
@@ -110,7 +110,7 @@ internal fun CanvasSurface(
                             try {
                                 awaitEachGesture {
                                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                    canvasFocusEnabled = true
+                                    if (canvasFocusEnabled) canvasFocusRequester.requestFocus() else canvasFocusEnabled = true
                                     if (currentEditable) editor.begin()
                                     var event = awaitPointerEvent(PointerEventPass.Initial)
                                     while (event.changes.any { it.pressed }) event = awaitPointerEvent(PointerEventPass.Initial)
