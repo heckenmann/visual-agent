@@ -56,6 +56,7 @@ The canvas remains editable during resize and after object insertion.
 - Both diagonal directions, reversed endpoints, and horizontal and vertical lines preserve their geometry after endpoint edits, default-canvas restart, and named-document save/open.
 - Canvas and workspace operations run off the Compose UI thread in order; a blocked image read does not prevent canvas controls from responding, and recomposition does not reread unchanged image files.
 - Pointer samples stay local during a gesture and one revisioned edit is persisted after release.
+- Pen taps and gestures whose adjacent samples normalize to fewer than two distinct points are harmless no-ops; valid strokes retain their normalized points and protocol limit.
 - The delete toolbar button is enabled whenever at least one figure is selected and removes all selected figures immediately without confirmation.
 - The clear toolbar button clears all figures only after internal modal confirmation.
 - `Delete` and `Backspace` remove all selected figures when the Compose canvas surface has focus.

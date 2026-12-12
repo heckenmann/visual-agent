@@ -49,5 +49,6 @@ Agents can create, select, move, resize, delete, save, open, or capture visual c
 - `drawCircle` preserves its requested fill color in the returned snapshot and saved canvas document.
 - `drawLine` preserves both supplied endpoints for diagonal, reversed, horizontal, and vertical segments through snapshots, endpoint edits, default-canvas restart, named-document save/open, and PNG capture.
 - Desktop canvas edits are revision-checked and persisted as one ordered mutation after each completed gesture.
+- Invalid programmatic freehand strokes return a typed Canvas validation error, which remains a Canvas error across desktop gRPC mapping.
 - Save and open actions use managed workspace canvas files.
 - Tool responses summarize canvas state or mutation results.

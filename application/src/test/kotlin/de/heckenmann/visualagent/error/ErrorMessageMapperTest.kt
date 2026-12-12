@@ -112,7 +112,8 @@ class ErrorMessageMapperTest {
 
         assertEquals(ErrorCategory.UNKNOWN, userError.category)
         assertEquals("Request failed", userError.summary)
-        assertContains(userError.detail, "Check the active provider and model")
+        assertFalse(userError.detail.contains("provider", ignoreCase = true))
+        assertFalse(userError.detail.contains("model", ignoreCase = true))
         assertEquals(true, userError.retryable)
     }
 
