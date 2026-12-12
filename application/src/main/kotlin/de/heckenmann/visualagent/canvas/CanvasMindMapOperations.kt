@@ -58,6 +58,7 @@ private fun CanvasMindMapCommand.resolveMapId(maps: List<CanvasMindMap>): String
     mapId ?: maps.singleOrNull()?.id ?: error("Specify the mind map id when the canvas contains zero or multiple maps.")
 
 private fun CanvasMindMap.apply(command: CanvasMindMapCommand): CanvasMindMap {
+    if (command.action == CanvasMindMapAction.RELAYOUT) return copy(nodes = nodes.map { it.copy(offsetX = 0.0, offsetY = 0.0) })
     val byId = nodes.associateBy(CanvasMindMapNode::id).toMutableMap()
     val node = command.nodeId?.let(byId::get) ?: error("Mind-map node not found.")
     return when (command.action) {
@@ -91,7 +92,6 @@ private fun CanvasMindMap.apply(command: CanvasMindMapCommand): CanvasMindMap {
                         }
                     },
             )
-        CanvasMindMapAction.RELAYOUT -> copy(nodes = nodes.map { it.copy(offsetX = 0.0, offsetY = 0.0) })
         else -> error("Action ${command.action} is not valid for an existing mind map.")
     }
 }

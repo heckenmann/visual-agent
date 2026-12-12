@@ -83,6 +83,8 @@ class DrawBoxCanvasFocusTest {
 
     @Test
     fun `delete reaches canvas only while canvas owns focus`() {
+        val workspace = mockk<WorkspaceFilePort>()
+        val revision = androidx.compose.runtime.mutableLongStateOf(2L)
         val edits = mutableListOf<CanvasEdit>()
         compose.setContent {
             val inputFocusRequester = remember { FocusRequester() }
@@ -101,9 +103,9 @@ class DrawBoxCanvasFocusTest {
                                 gridVisible = true,
                                 selectedFigureIndices = setOf(0),
                                 figures = listOf(CanvasFigureSnapshot(0, "rectangle", 20.0, 20.0, 60.0, 40.0)),
-                                revision = 2,
+                                revision = revision.longValue,
                             ),
-                        workspace = mockk<WorkspaceFilePort>(),
+                        workspace = workspace,
                         mode = Mode.SELECT,
                         editable = true,
                         onEdit = edits::add,
@@ -126,7 +128,10 @@ class DrawBoxCanvasFocusTest {
             assertEquals(true, edits.single().deleteSelection)
         }
 
-        filenameInput.performClick().assertIsFocused().performKeyInput { pressKey(Key.Backspace) }
+        filenameInput.performClick().assertIsFocused()
+        compose.runOnIdle { revision.longValue++ }
+        compose.waitForIdle()
+        filenameInput.assertIsFocused().performKeyInput { pressKey(Key.Backspace) }
         compose.runOnIdle { assertEquals(1, edits.size) }
     }
 }

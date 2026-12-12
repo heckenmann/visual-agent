@@ -228,10 +228,7 @@ class CanvasMindMapTest {
             val rootCard = reset.figures.single { it.mindMapNodeId == map.rootNodeId && it.mindMapRole == "node-card" }
             val movedMap = service.moveFigure(rootCard.index, 18.0, 9.0)
             assertTrue(
-                movedMap.mindMaps
-                    .single()
-                    .nodes
-                    .all { it.offsetX == 18.0 && it.offsetY == 9.0 },
+                reset.figures.zip(movedMap.figures).all { (before, after) -> after.x == before.x + 18.0 && after.y == before.y + 9.0 },
             )
         }
 
