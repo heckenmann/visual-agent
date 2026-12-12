@@ -25,6 +25,7 @@ Desktop user.
 8. Selected figures are shown with a thin, unobtrusive border instead of a large bright background so the figure and surrounding content remain visible.
 9. The clear command in **Canvas actions** shows an internal confirmation modal before removing all figures.
 10. The toolbar delete action and the `Delete`/`Backspace` keys remove all selected figures immediately without showing a confirmation modal.
+11. Showing the Canvas panel leaves focus with the active control; clicking the canvas gives it keyboard focus for canvas shortcuts.
 
 ## Result
 
@@ -60,5 +61,8 @@ The canvas remains editable during resize and after object insertion.
 - The delete toolbar button is enabled whenever at least one figure is selected and removes all selected figures immediately without confirmation.
 - The clear toolbar button clears all figures only after internal modal confirmation.
 - `Delete` and `Backspace` remove all selected figures when the Compose canvas surface has focus.
+- Composing or opening the Canvas panel does not take focus from the Conversation input or a file name field.
+- Clicking the Canvas surface transfers focus to DrawBox, enabling its keyboard controls without stealing focus during composition.
+- Canvas deletion keys are handled after focused child inputs have had a chance to process them.
 - The toolbar groups modes, insertion, view, selection, and document actions. Its buttons are icon-only and provide tooltips.
 - A narrow panel provides the same commands through menus in one toolbar row.

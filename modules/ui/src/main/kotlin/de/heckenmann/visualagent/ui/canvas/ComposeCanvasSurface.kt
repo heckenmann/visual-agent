@@ -12,15 +12,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
@@ -50,6 +56,8 @@ internal fun CanvasSurface(
     editor: DrawBoxGestures = remember(workspace) { DrawBoxGestures() },
     gridVisible: Boolean = snapshot.gridVisible,
 ) {
+    var canvasFocusEnabled by remember(editor) { mutableStateOf(false) }
+    val canvasFocusRequester = remember(editor) { FocusRequester() }
     val canEdit = editable && editor.revision == snapshot.revision
     val currentEditable by rememberUpdatedState(canEdit)
     val currentEdit by rememberUpdatedState(onEdit)
@@ -64,12 +72,19 @@ internal fun CanvasSurface(
         editor.project(snapshot, elements)
     }
     LaunchedEffect(mode, scheme) { editor.configure(mode, scheme.surface, scheme.onSurface) }
+    LaunchedEffect(canvasFocusEnabled, editor.revision, snapshot.revision) {
+        if (canvasFocusEnabled && editor.revision == snapshot.revision) {
+            // DrawBox owns its focus target; request it after its focus modifiers attach.
+            withFrameNanos { }
+            canvasFocusRequester.requestFocus()
+        }
+    }
 
     Box(
         modifier
             .canvasSurfaceFrame()
             .onSizeChanged { editor.viewportSize = it }
-            .onPreviewKeyEvent { event ->
+            .onKeyEvent { event ->
                 val deleting = event.type == KeyEventType.KeyDown && (event.key == Key.Delete || event.key == Key.Backspace)
                 if (canEdit && deleting && snapshot.selectedFigureIndices.isNotEmpty()) {
                     onEdit(snapshot.deleteSelectionEdit())
@@ -86,12 +101,15 @@ internal fun CanvasSurface(
                 showGrid = gridVisible,
                 modifier =
                     Modifier
+                        .focusProperties { canFocus = canvasFocusEnabled }
+                        .focusRequester(canvasFocusRequester)
                         .matchParentSize()
                         .testTag("DrawBox canvas")
                         .pointerInput(editor) {
                             try {
                                 awaitEachGesture {
                                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    canvasFocusEnabled = true
                                     if (currentEditable) editor.begin()
                                     var event = awaitPointerEvent(PointerEventPass.Initial)
                                     while (event.changes.any { it.pressed }) event = awaitPointerEvent(PointerEventPass.Initial)
