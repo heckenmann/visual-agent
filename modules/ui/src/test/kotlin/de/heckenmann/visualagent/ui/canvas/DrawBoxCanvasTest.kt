@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,6 +17,7 @@ import de.heckenmann.visualagent.protocol.CanvasFigureSnapshot
 import de.heckenmann.visualagent.protocol.CanvasPoint
 import de.heckenmann.visualagent.protocol.CanvasSnapshot
 import de.heckenmann.visualagent.protocol.WorkspaceFilePort
+import io.ak1.drawbox.domain.model.Element
 import io.ak1.drawbox.domain.model.Mode
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -131,6 +133,29 @@ class DrawBoxCanvasTest {
         assertEquals(140f, center.x)
         assertTrue(center.y - 12f > 180f)
         assertTrue(center.y + 12f < 280f)
+    }
+
+    @Test
+    fun `rectangle maps fill and stroke independently of selection`() {
+        val rectangle =
+            CanvasFigureSnapshot(
+                index = 0,
+                type = "rectangle",
+                x = 10.0,
+                y = 20.0,
+                width = 60.0,
+                height = 40.0,
+                color = "#ffff00",
+                strokeWidth = 4.0,
+                strokeColor = "#0000ff",
+            )
+
+        val element = rectangle.toDrawBox(null, lightColorScheme()) as Element.Shape
+
+        assertEquals(0xFFFFFF00.toInt(), checkNotNull(element.fillColor).toArgb())
+        assertEquals(0xFF0000FF.toInt(), element.strokeColor.toArgb())
+        assertTrue(element.strokeEnabled)
+        assertEquals(4f, element.strokeWidth)
     }
 
     private fun show(

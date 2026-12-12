@@ -19,10 +19,11 @@ Desktop user.
 2. The user draws, selects, moves, resizes, or deletes figures. The **Insert into canvas** menu provides rectangle, circle, text, and image import.
 3. The text action prompts for the label before inserting it. New text and shapes use free space within the visible canvas when available.
 4. The canvas model stores structured figures rather than raster-only pixels.
-5. UI controls reflect current selection and zoom state.
-6. Selected figures are shown with a thin, unobtrusive border instead of a large bright background so the figure and surrounding content remain visible.
-7. The clear command in **Canvas actions** shows an internal confirmation modal before removing all figures.
-8. The toolbar delete action and the `Delete`/`Backspace` keys remove all selected figures immediately without showing a confirmation modal.
+5. Rectangles preserve their fill and optional stroke as separate visual properties.
+6. UI controls reflect current selection and zoom state.
+7. Selected figures are shown with a thin, unobtrusive border instead of a large bright background so the figure and surrounding content remain visible.
+8. The clear command in **Canvas actions** shows an internal confirmation modal before removing all figures.
+9. The toolbar delete action and the `Delete`/`Backspace` keys remove all selected figures immediately without showing a confirmation modal.
 
 ## Result
 
@@ -46,6 +47,8 @@ The canvas remains editable during resize and after object insertion.
 - Figures can be selected, moved, and resized from the Compose canvas surface.
 - Multiple figures can be selected at the same time; each selected figure is highlighted by a thin colored border.
 - Selected figure backgrounds stay transparent or use their natural color.
+- Rectangle fill and stroke colors render independently, whether the rectangle is selected or not.
+- A rectangle's explicit stroke remains separate from its fill after the canvas document is restored.
 - The delete toolbar button is enabled whenever at least one figure is selected and removes all selected figures immediately without confirmation.
 - The clear toolbar button clears all figures only after internal modal confirmation.
 - `Delete` and `Backspace` remove all selected figures when the Compose canvas surface has focus.
