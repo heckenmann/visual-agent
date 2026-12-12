@@ -190,8 +190,14 @@ class InMemoryCanvasServiceTest {
     @Test
     fun `drawStroke requires at least two distinct points`() =
         withCanvasService { service, _ ->
-            assertFailsWith<CanvasOperationException> {
-                service.drawStroke(listOf(CanvasPoint(0.0, 0.0)), color = "#fff", width = 2.0)
+            val point = CanvasPoint(0.0, 0.0)
+            listOf(listOf(point), listOf(point, point)).forEach { points ->
+                val failure =
+                    assertFailsWith<CanvasOperationException> {
+                        service.drawStroke(points, color = "#fff", width = 2.0)
+                    }
+                assertEquals("Invalid freehand stroke", failure.summary)
+                assertEquals("A freehand stroke requires at least two distinct points.", failure.detail)
             }
         }
 

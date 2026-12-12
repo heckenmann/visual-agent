@@ -124,8 +124,8 @@ internal class DrawBoxGestures {
         cancel()
         val path = current.elements.lastOrNull() as? Element.Path
         if (path != null && current.elements.size > start.elements.size) {
-            val points = path.positions
-            if (points.size > 1) drawStroke(points.map(Offset::toCanvasPoint), path.strokeWidth, observedRevision)
+            val points = path.positions.map(Offset::toCanvasPoint).distinctAdjacentStrokePoints()
+            if (points.size > 1) drawStroke(points, path.strokeWidth, observedRevision)
             return
         }
         submitChanges(start, current, applyEdit)
@@ -184,4 +184,12 @@ internal class DrawBoxGestures {
             applyEdit(CanvasEdit(revision, after.selectedIds.mapTo(mutableSetOf(), String::toInt), changes))
         }
     }
+}
+
+internal fun List<CanvasPoint>.distinctAdjacentStrokePoints(): List<CanvasPoint> {
+    val normalized = mutableListOf<CanvasPoint>()
+    forEach { point ->
+        if (normalized.lastOrNull() != point && normalized.size < CANVAS_STROKE_POINT_LIMIT) normalized += point
+    }
+    return normalized
 }

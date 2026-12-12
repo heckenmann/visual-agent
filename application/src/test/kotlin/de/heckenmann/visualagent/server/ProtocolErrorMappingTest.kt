@@ -1,11 +1,15 @@
 package de.heckenmann.visualagent.server
 
+import de.heckenmann.visualagent.error.CanvasOperationException
 import de.heckenmann.visualagent.protocol.ProtocolErrorCategory
 import de.heckenmann.visualagent.protocol.ProtocolOperationException
+import de.heckenmann.visualagent.protocol.fromDesktopRpcFailure
+import de.heckenmann.visualagent.protocol.toDesktopRpcFailure
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 /** Verifies safe protocol error conversion and cancellation propagation. */
@@ -36,6 +40,19 @@ class ProtocolErrorMappingTest {
         val mapped = assertFailsWith<ProtocolOperationException> { protocolBoundary { throw original } }
 
         assertSame(original, mapped)
+    }
+
+    @Test
+    fun `canvas validation error keeps its category across grpc mapping`() {
+        val failure = CanvasOperationException("Invalid freehand stroke", "Draw from at least two different points.")
+        val protocol = assertFailsWith<ProtocolOperationException> { protocolBoundary { throw failure } }
+
+        val remote = protocol.toDesktopRpcFailure()
+        val restored = assertIs<ProtocolOperationException>(remote.fromDesktopRpcFailure())
+
+        assertEquals(ProtocolErrorCategory.CANVAS, protocol.error.category)
+        assertEquals(protocol.error, restored.error)
+        assertSame(failure, protocol.cause)
     }
 
     @Test

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import de.heckenmann.visualagent.protocol.CANVAS_STROKE_POINT_LIMIT
 import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasFigureSnapshot
 import de.heckenmann.visualagent.protocol.CanvasPoint
@@ -103,6 +104,41 @@ class DrawBoxCanvasTest {
             assertEquals(snapshot.revision, revision)
             assertTrue(points.distinct().size > 1)
         }
+    }
+
+    @Test
+    fun `pen ignores a drag when all normalized samples are duplicates`() {
+        val strokes = mutableListOf<List<CanvasPoint>>()
+        val snapshot = CanvasSnapshot(0, 100, true, figures = emptyList(), revision = 12)
+        show(snapshot, Mode.PEN, { error("Unexpected edit") }) { points, _, _ -> strokes += points }
+
+        compose.onNodeWithTag("DrawBox canvas").performTouchInput {
+            down(Offset(55f, 75f))
+            moveTo(Offset(55f, 75f))
+            moveTo(Offset(55f, 75f))
+            up()
+        }
+
+        compose.runOnIdle { assertTrue(strokes.isEmpty()) }
+    }
+
+    @Test
+    fun `stroke normalization removes adjacent duplicates and caps points at the protocol limit`() {
+        val points =
+            listOf(
+                CanvasPoint(1.0, 1.0),
+                CanvasPoint(1.0, 1.0),
+                CanvasPoint(2.0, 2.0),
+                CanvasPoint(2.0, 2.0),
+                CanvasPoint(3.0, 3.0),
+            )
+
+        assertEquals(
+            listOf(CanvasPoint(1.0, 1.0), CanvasPoint(2.0, 2.0), CanvasPoint(3.0, 3.0)),
+            points.distinctAdjacentStrokePoints(),
+        )
+        val overLimit = (0..CANVAS_STROKE_POINT_LIMIT).map { CanvasPoint(it.toDouble(), 0.0) }
+        assertEquals(CANVAS_STROKE_POINT_LIMIT, overLimit.distinctAdjacentStrokePoints().size)
     }
 
     @Test

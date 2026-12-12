@@ -97,7 +97,7 @@ internal object ErrorMessageMapper {
                 UserFacingError(
                     category = ErrorCategory.UNKNOWN,
                     summary = "Request failed",
-                    detail = "The model request failed. Check the active provider and model, then try again.",
+                    detail = "The operation could not be completed. Try again. If the problem continues, contact support.",
                     retryable = true,
                 )
         }
