@@ -1,6 +1,7 @@
 package de.heckenmann.visualagent.server
 
 import de.heckenmann.visualagent.canvas.CanvasOperations
+import de.heckenmann.visualagent.canvas.svg.SvgImportService
 import de.heckenmann.visualagent.protocol.CanvasDocumentReference
 import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasFigureSnapshot
@@ -8,6 +9,7 @@ import de.heckenmann.visualagent.protocol.CanvasImageSnapshot
 import de.heckenmann.visualagent.protocol.CanvasPoint
 import de.heckenmann.visualagent.protocol.CanvasPort
 import de.heckenmann.visualagent.protocol.CanvasSnapshot
+import de.heckenmann.visualagent.protocol.CanvasSvgImportResult
 import org.springframework.stereotype.Component
 import de.heckenmann.visualagent.canvas.CanvasDocumentReference as ApplicationCanvasDocumentReference
 import de.heckenmann.visualagent.canvas.CanvasFigureSnapshot as ApplicationCanvasFigureSnapshot
@@ -19,6 +21,7 @@ import de.heckenmann.visualagent.canvas.CanvasSnapshot as ApplicationCanvasSnaps
 @Component
 class SpringCanvasPort(
     private val canvasOperations: CanvasOperations,
+    private val svgImportService: SvgImportService = SvgImportService(),
 ) : CanvasPort {
     override fun snapshot(): CanvasSnapshot = protocolBoundary { canvasOperations.snapshot().toProtocol() }
 
@@ -71,6 +74,12 @@ class SpringCanvasPort(
         radius: Double,
         fillColor: String,
     ): CanvasSnapshot = protocolBoundary { canvasOperations.drawCircle(centerX, centerY, radius, fillColor).toProtocol() }
+
+    override fun importSvg(svg: String): CanvasSvgImportResult =
+        protocolBoundary {
+            val imported = svgImportService.importSvg(svg)
+            CanvasSvgImportResult(canvasOperations.importFigures(imported.figures).toProtocol(), imported.warnings)
+        }
 
     override fun insertImage(path: String): CanvasSnapshot = protocolBoundary { canvasOperations.insertImage(path).toProtocol() }
 

@@ -75,6 +75,13 @@ internal class FakeCanvasOperations : CanvasOperations {
         return snapshot()
     }
 
+    override fun importFigures(figures: List<CanvasFigureSnapshot>): CanvasSnapshot {
+        actions += "importFigures:${figures.size}"
+        val firstIndex = this.figures.size
+        this.figures += figures.mapIndexed { offset, figure -> figure.copy(index = firstIndex + offset) }
+        return snapshot()
+    }
+
     override fun insertImage(path: String): CanvasSnapshot {
         actions += "insertImage"
         figures = listOf(CanvasFigureSnapshot(0, "image", 40.0, 40.0, 100.0, 100.0))

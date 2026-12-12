@@ -14,6 +14,7 @@ service DesktopCanvasService {
   rpc DrawLine(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc DrawStroke(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc DrawCircle(DesktopCanvasValue) returns (DesktopCanvasValue);
+  rpc ImportSvg(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc InsertImage(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc SelectFigures(DesktopCanvasValue) returns (DesktopCanvasValue);
   rpc SelectAt(DesktopCanvasValue) returns (DesktopCanvasValue);

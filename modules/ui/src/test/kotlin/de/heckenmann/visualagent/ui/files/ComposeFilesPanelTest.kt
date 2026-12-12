@@ -128,6 +128,7 @@ class ComposeFilesPanelTest {
                     file,
                     workspace,
                     { opened = true },
+                    {},
                     ComposeModalRequester { modal = it },
                     refresh = { refreshed = true },
                     setStatus = {},
@@ -159,6 +160,7 @@ class ComposeFilesPanelTest {
                     file,
                     mockk(relaxed = true),
                     {},
+                    {},
                     ComposeModalRequester { },
                     refresh = {},
                     setStatus = { status = it },
@@ -169,6 +171,21 @@ class ComposeFilesPanelTest {
         composeTestRule.onNodeWithContentDescription("Copy file metadata").performClick()
 
         assertEquals("Copied metadata for ${file.relativePath}", status)
+    }
+
+    @Test
+    fun `SVG workspace row invokes the canvas import callback`() {
+        val file = WorkspaceFile("svg-1", "icons/arrow.svg", "arrow.svg", "image/svg+xml", 64, "abc123", "now", "now")
+        var imported = false
+        composeTestRule.setContent {
+            MaterialTheme {
+                WorkspaceFileRow(file, mockk(relaxed = true), {}, { imported = true }, ComposeModalRequester {}, {}, {})
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Import SVG into canvas").performClick()
+
+        assertEquals(true, imported)
     }
 
     @Test

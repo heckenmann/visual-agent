@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import de.heckenmann.visualagent.protocol.ActivityPort
 import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasPort
+import de.heckenmann.visualagent.protocol.MAX_CANVAS_SVG_IMPORT_BYTES
 import de.heckenmann.visualagent.protocol.WorkspaceFilePort
 import de.heckenmann.visualagent.ui.components.ActionIconButton
 import de.heckenmann.visualagent.ui.modal.ComposeConfirmationModal
@@ -36,7 +37,7 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
  * Lets the user draw, navigate and manage files for the active canvas document.
  *
  * Use cases: UC-0000028, UC-0000029, UC-0000030, UC-0000031, UC-0000032,
- * UC-0000033, UC-0000066, UC-0000071.
+ * UC-0000033, UC-0000066, UC-0000071, UC-0000160.
  */
 @Composable
 internal fun CanvasPanel(
@@ -66,6 +67,19 @@ internal fun CanvasPanel(
                 session.mutate {
                     val imported = workspaceFileService.importFile("imports", file.name, file.readBytes())
                     canvasOperations.insertImage(imported.relativePath)
+                }
+            }
+        }
+    val svgPicker =
+        rememberFilePickerLauncher { selected: PlatformFile? ->
+            selected?.file?.let { file ->
+                session.mode = Mode.SELECT
+                session.importSvg {
+                    require(file.name.endsWith(".svg", ignoreCase = true)) { "Choose an SVG file." }
+                    val bytes = file.inputStream().use { it.readNBytes(MAX_CANVAS_SVG_IMPORT_BYTES + 1) }
+                    require(bytes.size <= MAX_CANVAS_SVG_IMPORT_BYTES) { "SVG input exceeds the 1 MiB limit." }
+                    workspaceFileService.importFile("imports", file.name, bytes)
+                    bytes.decodeToString()
                 }
             }
         }
@@ -109,6 +123,7 @@ internal fun CanvasPanel(
                 }
             },
             importImage = { imagePicker.launch() },
+            importSvg = { svgPicker.launch() },
             saveDocument = documentActions::saveDocument,
             exportPng = documentActions::exportPng,
             openFiles = openFiles,

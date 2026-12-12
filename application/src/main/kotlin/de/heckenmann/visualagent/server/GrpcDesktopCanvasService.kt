@@ -75,6 +75,13 @@ class GrpcDesktopCanvasService(
         canvas.drawCircle(input.centerX, input.centerY, input.radius, input.fillColor)
     }
 
+    override fun importSvg(
+        request: DesktopCanvasValue,
+        responseObserver: StreamObserver<DesktopCanvasValue>,
+    ) = value(responseObserver) {
+        canvas.importSvg(Json.decodeFromString(request.json))
+    }
+
     override fun insertImage(
         request: DesktopCanvasValue,
         responseObserver: StreamObserver<DesktopCanvasValue>,

@@ -51,6 +51,13 @@ interface CanvasToolPort {
         fillColor: String,
     ): String
 
+    /** Imports model-provided SVG or one managed workspace SVG as editable figures. */
+    fun importSvg(
+        svg: String?,
+        id: String?,
+        path: String?,
+    ): String = throw UnsupportedOperationException("Canvas SVG import is not available")
+
     /** Inserts a registered managed-workspace image addressed by ID or relative path. */
     fun insertImage(
         id: String?,

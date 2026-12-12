@@ -5,6 +5,9 @@ import kotlinx.serialization.Serializable
 /** Maximum number of points kept in a freehand stroke. */
 const val CANVAS_STROKE_POINT_LIMIT = 2000
 
+/** Maximum source size accepted for one SVG Canvas import. */
+const val MAX_CANVAS_SVG_IMPORT_BYTES = 1_048_576
+
 /** Toolkit-neutral canvas operations exposed across the UI/application boundary. */
 interface CanvasPort {
     /** Reads the current canvas snapshot. */
@@ -57,6 +60,9 @@ interface CanvasPort {
         fillColor: String,
     ): CanvasSnapshot
 
+    /** Imports a complete SVG through the application-owned shared converter. */
+    fun importSvg(svg: String): CanvasSvgImportResult = throw UnsupportedOperationException("Canvas SVG import is not available")
+
     /** Adds an image figure from a managed workspace-relative path. */
     fun insertImage(path: String): CanvasSnapshot
 
@@ -101,6 +107,13 @@ interface CanvasPort {
     /** Captures the current canvas as encoded image bytes. */
     fun captureImage(format: String): CanvasImageSnapshot
 }
+
+/** Result of inserting one SVG composition, including any fidelity warnings. */
+@Serializable
+data class CanvasSvgImportResult(
+    val snapshot: CanvasSnapshot,
+    val warnings: List<String>,
+)
 
 /** Immutable canvas state transferred to the presentation client. */
 @Serializable

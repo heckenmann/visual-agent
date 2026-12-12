@@ -45,6 +45,7 @@ internal fun WorkspaceFileRow(
     file: WorkspaceFile,
     workspaceFileService: WorkspaceFilePort,
     openCanvas: () -> Unit,
+    importSvg: () -> Unit,
     modalRequester: ComposeModalRequester,
     refresh: () -> Unit,
     setStatus: (String) -> Unit,
@@ -98,6 +99,14 @@ internal fun WorkspaceFileRow(
                     description = "Open canvas document",
                     enabled = !locked,
                     onClick = openCanvas,
+                )
+            }
+            if (file.mimeType == "image/svg+xml" || file.relativePath.endsWith(".svg", ignoreCase = true)) {
+                ActionIconButton(
+                    icon = Icons.Filled.FileOpen,
+                    description = "Import SVG into canvas",
+                    enabled = !locked,
+                    onClick = importSvg,
                 )
             }
             ActionIconButton(

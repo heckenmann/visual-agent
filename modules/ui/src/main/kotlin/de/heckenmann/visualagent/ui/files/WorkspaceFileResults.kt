@@ -23,6 +23,7 @@ internal fun WorkspaceFileResults(
     setStatus: (String) -> Unit,
     onOpenDirectory: (String) -> Unit,
     onOpenCanvas: (WorkspaceFile) -> Unit,
+    onImportSvg: (WorkspaceFile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val currentDownloads = downloads.filter { it.relativePath.substringBeforeLast('/', "") == currentDirectory }
@@ -54,6 +55,7 @@ internal fun WorkspaceFileResults(
                     file = file,
                     workspaceFileService = workspaceFileService,
                     openCanvas = { onOpenCanvas(file) },
+                    importSvg = { onImportSvg(file) },
                     modalRequester = modalRequester,
                     refresh = refresh,
                     setStatus = setStatus,

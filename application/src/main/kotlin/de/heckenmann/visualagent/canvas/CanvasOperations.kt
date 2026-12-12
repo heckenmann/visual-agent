@@ -86,6 +86,10 @@ interface CanvasOperations {
         fillColor: String,
     ): CanvasSnapshot
 
+    /** Adds one imported vector composition and persists it as a single mutation. */
+    fun importFigures(figures: List<CanvasFigureSnapshot>): CanvasSnapshot =
+        throw UnsupportedOperationException("Canvas SVG import is not available")
+
     /**
      * Adds an editable image figure from a local file.
      *

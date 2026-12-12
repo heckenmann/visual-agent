@@ -29,6 +29,7 @@ class CanvasAndWorkspaceSchemaTest {
                 "drawLine",
                 "drawStroke",
                 "drawCircle",
+                "importSvg",
                 "insertImage",
                 "select",
                 "selectAt",
@@ -63,6 +64,14 @@ class CanvasAndWorkspaceSchemaTest {
             "number",
             props
                 .getValue("width")
+                .jsonObject
+                .getValue("type")
+                .jsonPrimitive.content,
+        )
+        assertEquals(
+            "string",
+            props
+                .getValue("svg")
                 .jsonObject
                 .getValue("type")
                 .jsonPrimitive.content,

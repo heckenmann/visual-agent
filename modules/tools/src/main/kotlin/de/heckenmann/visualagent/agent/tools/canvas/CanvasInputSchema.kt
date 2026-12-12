@@ -17,6 +17,7 @@ private class CanvasInput(
             "drawLine",
             "drawStroke",
             "drawCircle",
+            "importSvg",
             "insertImage",
             "select",
             "selectAt",
@@ -68,6 +69,8 @@ private class CanvasInput(
     val id: String?,
     @ToolInputField(description = "Managed relative path for insertImage or openDocument.")
     val path: String?,
+    @ToolInputField(description = "Inline SVG markup for importSvg; use id or path for an existing workspace SVG.")
+    val svg: String?,
     @ToolInputField(description = "Figure index for select, moveFigure or resizeFigure.")
     val index: Int?,
     @ToolInputField(description = "Select several indices instead of index.")

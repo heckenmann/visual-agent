@@ -74,6 +74,7 @@ internal fun CanvasToolbar(
     insertCircle: () -> Unit,
     insertText: () -> Unit,
     importImage: () -> Unit,
+    importSvg: () -> Unit,
     saveDocument: () -> Unit,
     exportPng: () -> Unit,
     openFiles: (() -> Unit)?,
@@ -102,6 +103,7 @@ internal fun CanvasToolbar(
                     CanvasMenuItem(Icons.Filled.RadioButtonUnchecked, "Add circle", close, insertCircle)
                     CanvasMenuItem(Icons.Filled.TextFields, "Add text", close, insertText)
                     CanvasMenuItem(Icons.Filled.Image, "Import image", close, importImage)
+                    CanvasMenuItem(Icons.Filled.Image, "Import SVG", close, importSvg)
                 }
                 CanvasViewActions(editor, inlineZoom, gridVisible, toggleGrid)
                 Spacer(Modifier.weight(1f))

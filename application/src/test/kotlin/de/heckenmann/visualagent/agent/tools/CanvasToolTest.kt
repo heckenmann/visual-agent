@@ -58,6 +58,18 @@ class CanvasToolTest {
     }
 
     @Test
+    fun `importSvg creates a complete drawing through one canvas action`() {
+        val canvas = FakeCanvasOperations()
+        val tool = newCanvasTool(canvas)
+
+        val result = tool.execute("""{"action":"importSvg","svg":"<svg viewBox=\"0 0 20 20\"><rect width=\"10\" height=\"8\"/></svg>"}""")
+
+        assertTrue(result.success)
+        assertEquals(listOf("importFigures:1"), canvas.actions)
+        assertEquals("rect", canvas.lastFigure.type)
+    }
+
+    @Test
     fun `drawStroke rejects fewer than two points`() {
         val tool = newCanvasTool()
 

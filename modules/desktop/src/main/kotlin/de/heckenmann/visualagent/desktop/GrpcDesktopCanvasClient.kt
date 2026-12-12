@@ -13,6 +13,7 @@ import de.heckenmann.visualagent.protocol.CanvasRectangleInput
 import de.heckenmann.visualagent.protocol.CanvasResizeInput
 import de.heckenmann.visualagent.protocol.CanvasSnapshot
 import de.heckenmann.visualagent.protocol.CanvasStrokeInput
+import de.heckenmann.visualagent.protocol.CanvasSvgImportResult
 import de.heckenmann.visualagent.protocol.CanvasTextInput
 import de.heckenmann.visualagent.protocol.fromDesktopRpcFailure
 import de.heckenmann.visualagent.protocol.v1.DesktopCanvasServiceGrpc
@@ -72,6 +73,8 @@ internal class GrpcDesktopCanvasClient(
         radius: Double,
         fillColor: String,
     ): CanvasSnapshot = Json.decodeFromString(call { it.drawCircle(payload(CanvasCircleInput(centerX, centerY, radius, fillColor))).json })
+
+    override fun importSvg(svg: String): CanvasSvgImportResult = Json.decodeFromString(call { it.importSvg(payload(svg)).json })
 
     override fun insertImage(path: String): CanvasSnapshot = Json.decodeFromString(call { it.insertImage(payload(path)).json })
 

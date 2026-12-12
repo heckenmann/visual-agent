@@ -6,14 +6,20 @@ import de.heckenmann.visualagent.agent.tools.api.ToolCanvasImage
 import de.heckenmann.visualagent.agent.tools.api.ToolCanvasPoint
 import de.heckenmann.visualagent.canvas.CanvasOperations
 import de.heckenmann.visualagent.canvas.CanvasPoint
+import de.heckenmann.visualagent.canvas.svg.SvgImportService
 import de.heckenmann.visualagent.knowledge.ConversationStore
+import de.heckenmann.visualagent.protocol.MAX_CANVAS_SVG_IMPORT_BYTES
 import de.heckenmann.visualagent.workspace.WorkspaceFileService
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import org.springframework.stereotype.Component
 import java.util.Base64
+import kotlin.io.path.inputStream
 
 /** Application adapter for canvas operations and snapshot persistence consumed by tools. */
 @Component
@@ -21,6 +27,7 @@ class CanvasToolPortAdapter(
     private val canvas: CanvasOperations,
     private val conversations: ConversationStore,
     private val workspaceFiles: WorkspaceFileService,
+    private val svgImportService: SvgImportService = SvgImportService(),
 ) : CanvasToolPort {
     override fun snapshot(): String = encode(canvas.snapshot())
 
@@ -63,6 +70,35 @@ class CanvasToolPortAdapter(
         radius: Double,
         fillColor: String,
     ): String = encode(canvas.drawCircle(centerX, centerY, radius, fillColor))
+
+    override fun importSvg(
+        svg: String?,
+        id: String?,
+        path: String?,
+    ): String {
+        require(listOfNotNull(svg, id, path).size == 1) { "Provide exactly one SVG source: inline svg or a workspace file id/path." }
+        val source =
+            svg ?: run {
+                val record = workspaceFiles.requireFile(id, path)
+                require(record.relativePath.endsWith(".svg", ignoreCase = true) || record.mimeType == "image/svg+xml") {
+                    "Choose a managed SVG workspace file."
+                }
+                val bytes =
+                    workspaceFiles.resolveManagedPath(record.relativePath).inputStream().use {
+                        it.readNBytes(
+                            MAX_CANVAS_SVG_IMPORT_BYTES + 1,
+                        )
+                    }
+                require(bytes.size <= MAX_CANVAS_SVG_IMPORT_BYTES) { "SVG input exceeds the 1 MiB limit." }
+                bytes.decodeToString()
+            }
+        val imported = svgImportService.importSvg(source)
+        val snapshot = canvas.importFigures(imported.figures)
+        return buildJsonObject {
+            put("snapshot", JSON.encodeToJsonElement(snapshot))
+            put("warnings", JsonArray(imported.warnings.map(::JsonPrimitive)))
+        }.toString()
+    }
 
     override fun insertImage(
         id: String?,
