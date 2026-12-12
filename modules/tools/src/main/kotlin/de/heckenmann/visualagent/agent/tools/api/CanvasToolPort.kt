@@ -8,6 +8,9 @@ interface CanvasToolPort {
     /** Clears and serializes the canvas. */
     fun clear(): String
 
+    /** Applies one semantic mind-map operation and serializes the updated canvas snapshot. */
+    fun applyMindMapCommand(commandJson: String): String = throw UnsupportedOperationException("Canvas mind maps are not available")
+
     /** Draws text. */
     fun drawText(
         text: String,

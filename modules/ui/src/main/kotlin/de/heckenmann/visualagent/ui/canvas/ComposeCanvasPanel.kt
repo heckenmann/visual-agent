@@ -12,12 +12,19 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import de.heckenmann.visualagent.model.CanvasMindMap
 import de.heckenmann.visualagent.protocol.ActivityPort
 import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasPort
@@ -50,6 +57,8 @@ internal fun CanvasPanel(
 ) {
     val snapshot = session.snapshot
     val editor = session.editor
+    var previousMindMaps by remember { mutableStateOf<List<CanvasMindMap>?>(null) }
+    val fitPadding = with(LocalDensity.current) { 24.dp.toPx() }
     val scheme = MaterialTheme.colorScheme
     val penColor = scheme.onSurface.toHexString()
     val shapeFill = scheme.primaryContainer.toHexString()
@@ -59,6 +68,16 @@ internal fun CanvasPanel(
         session.mutate { canvasOperations.applyEdit(edit) }
     }
     LaunchedEffect(session) { session.loadIfNeeded() }
+    LaunchedEffect(snapshot?.mindMaps) {
+        val currentMindMaps = snapshot?.mindMaps ?: return@LaunchedEffect
+        val changed = previousMindMaps != null && previousMindMaps != currentMindMaps
+        val loadedWithMaps = previousMindMaps == null && currentMindMaps.isNotEmpty()
+        previousMindMaps = currentMindMaps
+        if (changed || loadedWithMaps) {
+            withFrameNanos { }
+            editor.fitDrawing(fitPadding)
+        }
+    }
 
     val imagePicker =
         rememberFilePickerLauncher { selected: PlatformFile? ->
@@ -84,7 +103,6 @@ internal fun CanvasPanel(
             }
         }
     val documentActions = rememberCanvasDocumentActions(canvasOperations, workspaceFileService, modalRequester, session)
-
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         CanvasToolbar(
             mode = session.mode,
@@ -92,6 +110,8 @@ internal fun CanvasPanel(
             editable = session.editable,
             canClear = (snapshot?.figureCount ?: 0) > 0,
             canDelete = snapshot?.selectedFigureIndices?.isNotEmpty() == true,
+            canUndo = snapshot?.canUndo == true,
+            canRedo = snapshot?.canRedo == true,
             editor = editor,
             gridVisible = session.gridVisible,
             toggleGrid = session::toggleGrid,
@@ -122,6 +142,11 @@ internal fun CanvasPanel(
                     }
                 }
             },
+            mindMapActions = {
+                CanvasMindMapActions(snapshot, session.editable, modalRequester) { command ->
+                    session.mutate { canvasOperations.applyMindMapCommand(command) }
+                }
+            },
             importImage = { imagePicker.launch() },
             importSvg = { svgPicker.launch() },
             saveDocument = documentActions::saveDocument,
@@ -135,6 +160,8 @@ internal fun CanvasPanel(
                 )
             },
             delete = { snapshot?.deleteSelectionEdit()?.let(onEdit) },
+            undo = { session.mutate(canvasOperations::undo) },
+            redo = { session.mutate(canvasOperations::redo) },
         )
         val surfaceModifier = Modifier.weight(1f).fillMaxWidth()
         if (snapshot != null) {

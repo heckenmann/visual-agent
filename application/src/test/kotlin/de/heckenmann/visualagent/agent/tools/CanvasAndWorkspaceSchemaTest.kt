@@ -39,6 +39,15 @@ class CanvasAndWorkspaceSchemaTest {
                 "saveDocument",
                 "openDocument",
                 "captureImage",
+                "createMindMap",
+                "addMindMapChild",
+                "addMindMapSibling",
+                "updateMindMapNode",
+                "removeMindMapNode",
+                "reparentMindMapNode",
+                "toggleMindMapCollapsed",
+                "relayoutMindMap",
+                "clearMindMaps",
             ),
             action
                 .getValue("enum")

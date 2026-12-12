@@ -27,6 +27,7 @@ Desktop user.
 10. The toolbar delete action and the `Delete`/`Backspace` keys remove all selected figures immediately without showing a confirmation modal.
 11. Showing the Canvas panel leaves focus with the active control; clicking the canvas gives it keyboard focus for canvas shortcuts.
 12. The user chooses an SVG from the file picker or the Files panel; the shared server importer converts supported elements to editable Canvas figures and reports any reduced-fidelity features.
+13. The user chooses **Mind map actions** to create a root topic, then adds child or sibling nodes, edits titles or notes, collapses branches, reorders by dropping a node onto another node, relayouts, or removes a selected subtree.
 
 ## Result
 
@@ -71,3 +72,4 @@ The canvas remains editable during resize and after object insertion.
 - A narrow panel provides the same commands through menus in one toolbar row.
 - Importing an SVG uses the same server conversion path as the model tool, fits its viewBox to the canvas, and appends all converted figures in one saved mutation.
 - Supported translate, scale, rotate, and matrix transforms are applied across nested groups; unsupported SVG resources are rejected or reported.
+- Mind-map nodes keep stable IDs and parent/order relationships across edits, restart, and named-document save/open; all visible nodes are editable figures and appear in PNG capture.

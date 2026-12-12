@@ -35,6 +35,21 @@ class GrpcDesktopCanvasService(
         responseObserver: StreamObserver<DesktopCanvasValue>,
     ) = value(responseObserver) { canvas.clear() }
 
+    override fun undo(
+        request: DesktopCanvasValue,
+        responseObserver: StreamObserver<DesktopCanvasValue>,
+    ) = value(responseObserver) { canvas.undo() }
+
+    override fun redo(
+        request: DesktopCanvasValue,
+        responseObserver: StreamObserver<DesktopCanvasValue>,
+    ) = value(responseObserver) { canvas.redo() }
+
+    override fun applyMindMapCommand(
+        request: DesktopCanvasValue,
+        responseObserver: StreamObserver<DesktopCanvasValue>,
+    ) = value(responseObserver) { canvas.applyMindMapCommand(Json.decodeFromString(request.json)) }
+
     override fun drawText(
         request: DesktopCanvasValue,
         responseObserver: StreamObserver<DesktopCanvasValue>,

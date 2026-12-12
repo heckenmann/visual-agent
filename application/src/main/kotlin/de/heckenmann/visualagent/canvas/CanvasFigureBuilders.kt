@@ -62,6 +62,9 @@ internal fun InMemoryCanvasService.toSnapshot(): CanvasSnapshot =
         selectedFigureIndices = selectedFigureIndices.filter { it in figures.indices }.toSortedSet(),
         figures = figures.toList(),
         revision = revision,
+        mindMaps = mindMaps.toList(),
+        canUndo = canUndo,
+        canRedo = canRedo,
     )
 
 internal fun CanvasFigureSnapshot.contains(
@@ -73,16 +76,18 @@ internal fun CanvasFigureSnapshot.contains(
         pointX <= x + width &&
         pointY <= y + height
 
-internal fun InMemoryCanvasService.loadDefaultDocument(): List<CanvasFigureSnapshot> {
+internal fun InMemoryCanvasService.loadDefaultDocument(): List<CanvasFigureSnapshot> = loadDefaultCanvasDocument().figures
+
+internal fun InMemoryCanvasService.loadDefaultCanvasDocument(): CanvasDocument {
     val path = defaultDocumentPath()
     return if (path.exists()) {
         runCatching {
-            normalizeImageReferences(
-                CanvasDocumentCodec.decode(path.readText(Charsets.UTF_8)).figures,
-            )
-        }.getOrDefault(emptyList())
+            CanvasDocumentCodec.decode(path.readText(Charsets.UTF_8)).let { document ->
+                document.copy(figures = normalizeImageReferences(document.figures))
+            }
+        }.getOrDefault(CanvasDocument(version = CanvasDocumentCodec.VERSION, zoomPercent = 100, gridVisible = true, figures = emptyList()))
     } else {
-        emptyList()
+        CanvasDocument(version = CanvasDocumentCodec.VERSION, zoomPercent = 100, gridVisible = true, figures = emptyList())
     }
 }
 

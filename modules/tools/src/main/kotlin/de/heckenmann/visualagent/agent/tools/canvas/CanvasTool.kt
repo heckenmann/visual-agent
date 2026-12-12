@@ -11,7 +11,13 @@ import de.heckenmann.visualagent.agent.tools.parseObject
 import de.heckenmann.visualagent.agent.tools.string
 import de.heckenmann.visualagent.agent.tools.success
 import de.heckenmann.visualagent.agent.tools.toFunctionName
+import de.heckenmann.visualagent.model.CanvasMindMapAction
+import de.heckenmann.visualagent.model.CanvasMindMapCommand
+import de.heckenmann.visualagent.model.CanvasMindMapNodeInput
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -58,7 +64,14 @@ class CanvasTool(
                     "{\"action\":\"openDocument\",\"path\":\"...\"}.\n" +
                     "- captureImage: {\"action\":\"captureImage\",\"format\":\"png\"}. " +
                     "Saves snapshot as a conversation image attachment; " +
-                    "do not invent a Markdown path or claim success if the action fails. " +
+                    "do not invent a Markdown path or claim success if the action fails.\n" +
+                    "- createMindMap: {\"action\":\"createMindMap\",\"root\":{\"text\":\"Topic\",\"children\":[{\"text\":\"Branch\"}]}}. " +
+                    "Provide hierarchy only; the server assigns stable node IDs and deterministic layout.\n" +
+                    "- addMindMapChild/addMindMapSibling: provide mindMapId, nodeId and text.\n" +
+                    "- updateMindMapNode: provide mindMapId, nodeId and optional text, notes, marker or #RRGGBB style.\n" +
+                    "- removeMindMapNode: removes that node and its descendants.\n" +
+                    "- reparentMindMapNode: provide nodeId and destination parentId.\n" +
+                    "- toggleMindMapCollapsed, relayoutMindMap and clearMindMaps operate on the selected map or all maps. " +
                     "Coordinates are canvas coordinates. Use get before making layout-sensitive changes.",
             input = canvasInput,
         )
@@ -87,6 +100,15 @@ class CanvasTool(
                 "saveDocument" -> saveDocument(input)
                 "openDocument" -> openDocument(input)
                 "captureImage" -> CanvasCapture.captureImage(canvas, input, context)
+                "createMindMap" -> mindMap(input, CanvasMindMapAction.CREATE)
+                "addMindMapChild" -> mindMap(input, CanvasMindMapAction.ADD_CHILD)
+                "addMindMapSibling" -> mindMap(input, CanvasMindMapAction.ADD_SIBLING)
+                "updateMindMapNode" -> mindMap(input, CanvasMindMapAction.UPDATE_NODE)
+                "removeMindMapNode" -> mindMap(input, CanvasMindMapAction.REMOVE_NODE)
+                "reparentMindMapNode" -> mindMap(input, CanvasMindMapAction.REPARENT_NODE)
+                "toggleMindMapCollapsed" -> mindMap(input, CanvasMindMapAction.TOGGLE_COLLAPSED)
+                "relayoutMindMap" -> mindMap(input, CanvasMindMapAction.RELAYOUT)
+                "clearMindMaps" -> mindMap(input, CanvasMindMapAction.CLEAR)
                 else -> failure(CanvasToolConstants.TOOL_ID, "Unsupported canvas action")
             }
         }.getOrElse { error ->
@@ -225,4 +247,25 @@ class CanvasTool(
                 path = input.string("path"),
             ),
         )
+
+    private fun mindMap(
+        input: JsonObject,
+        action: CanvasMindMapAction,
+    ): ToolResult {
+        val root = input["root"]?.let { Json.decodeFromJsonElement<CanvasMindMapNodeInput>(it) }
+        val command =
+            CanvasMindMapCommand(
+                action = action,
+                root = root,
+                mapId = input.string("mindMapId"),
+                nodeId = input.string("nodeId"),
+                parentId = input.string("parentId"),
+                beforeNodeId = input.string("beforeNodeId"),
+                text = input.string("text"),
+                notes = input.string("notes"),
+                marker = input.string("marker"),
+                style = input.string("style"),
+            )
+        return success(CanvasToolConstants.TOOL_ID, canvas.applyMindMapCommand(Json.encodeToString(command)))
+    }
 }

@@ -64,6 +64,7 @@ internal fun ComposeModalRequester.requestCanvasInput(
     label: String,
     initialValue: String,
     submitLabel: String,
+    multiline: Boolean = false,
     onSubmit: (String) -> Unit,
 ) {
     val focusRequester = FocusRequester()
@@ -82,13 +83,15 @@ internal fun ComposeModalRequester.requestCanvasInput(
                         value = value,
                         onValueChange = { value = it },
                         label = { Text(label) },
-                        singleLine = true,
+                        singleLine = !multiline,
+                        minLines = if (multiline) 3 else 1,
+                        maxLines = if (multiline) 6 else 1,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester)
                                 .onPreviewKeyEvent { event ->
-                                    if (event.type == KeyEventType.KeyDown && event.key == Key.Enter) {
+                                    if (event.type == KeyEventType.KeyDown && event.key == Key.Enter && !multiline) {
                                         submit()
                                         true
                                     } else {
