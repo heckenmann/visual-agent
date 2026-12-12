@@ -102,6 +102,45 @@ class ComposeCanvasPanelProtocolTest {
     }
 
     @Test
+    fun `failed PNG export reports an error and can be retried`() {
+        val canvas = mockk<CanvasPort>(relaxed = true)
+        every { canvas.snapshot() } returns CanvasSnapshot(0, 100, true, figures = emptyList())
+        every { canvas.captureImage("png") } throws IllegalStateException("decode failed") andThen
+            CanvasImageSnapshot("png", "image/png", byteArrayOf(1), 1, 1)
+        val workspace = mockk<WorkspaceFilePort>(relaxed = true)
+        every { workspace.createManagedFile(any(), any(), any(), any()) } returns
+            WorkspaceFile("id", "canvas/retry.png", "retry.png", "image/png", 1, "hash", "now", "now")
+        val activity = mockk<ActivityPort>(relaxed = true)
+        composeTestRule.setContent {
+            MaterialTheme {
+                var modal by remember { mutableStateOf<ComposeModal?>(null) }
+                Box {
+                    CanvasPanel(canvas, workspace, ComposeModalRequester { modal = it }, activity)
+                    ComposeModalHost(modal) { modal = null }
+                }
+            }
+        }
+
+        awaitText("Figures: 0")
+        clickMenu("Canvas actions", "Export PNG")
+        composeTestRule.onNodeWithText("File name").performTextReplacement("failed.png")
+        composeTestRule.onNodeWithContentDescription("Export PNG").performClick()
+        awaitText("Operation failed")
+
+        verify(exactly = 1) { canvas.captureImage("png") }
+        verify(exactly = 0) { workspace.createManagedFile(any(), any(), any(), any()) }
+        composeTestRule.onNodeWithContentDescription("Canvas actions").assertExists()
+
+        clickMenu("Canvas actions", "Export PNG")
+        composeTestRule.onNodeWithText("File name").performTextReplacement("retry.png")
+        composeTestRule.onNodeWithContentDescription("Export PNG").performClick()
+        awaitText("Saved canvas/retry.png")
+
+        verify(exactly = 2) { canvas.captureImage("png") }
+        verify { workspace.createManagedFile("canvas", "retry.png", byteArrayOf(1), "image/png") }
+    }
+
+    @Test
     fun `canvas navigation remains responsive while the first snapshot is blocked`() {
         val requested = CountDownLatch(1)
         val release = CountDownLatch(1)
