@@ -39,6 +39,7 @@ data class CanvasStrokeInput(
     val points: List<CanvasPoint>,
     val color: String,
     val width: Double,
+    val expectedRevision: Long,
 )
 
 /** Typed arguments of the canvas drawCircle RPC. */

@@ -1,13 +1,10 @@
 package de.heckenmann.visualagent.canvas
 
 import de.heckenmann.visualagent.error.CanvasOperationException
-import de.heckenmann.visualagent.knowledge.WorkspaceFileRecord
-import de.heckenmann.visualagent.knowledge.WorkspaceFileStore
+import de.heckenmann.visualagent.protocol.CanvasEdit
+import de.heckenmann.visualagent.protocol.CanvasFigureTransform
 import de.heckenmann.visualagent.workspace.WorkspaceFilePaths
-import de.heckenmann.visualagent.workspace.WorkspaceFileService
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -30,6 +27,47 @@ class InMemoryCanvasServiceTest {
             assertEquals(setOf(4), snapshot.selectedFigureIndices)
             assertEquals(88.0, snapshot.figures[3].x)
             assertEquals(24.0, snapshot.figures[3].width)
+            assertEquals("#0f0", snapshot.figures[3].color)
+        }
+
+    @Test
+    fun `desktop transforms persist together and stale edits cannot target reindexed figures`() =
+        withCanvasService { service, workspace ->
+            service.drawCircle(20.0, 20.0, 10.0, "#00ff00")
+            val before = service.drawRect(25.0, 30.0, 40.0, 40.0, "#ffff00", "#0000ff")
+            val edit =
+                CanvasEdit(
+                    revision = before.revision,
+                    selection = setOf(0, 1),
+                    transforms =
+                        listOf(
+                            CanvasFigureTransform(0, 30.0, 40.0, 20.0, 20.0),
+                            CanvasFigureTransform(1, 45.0, 60.0, 40.0, 40.0, rotation = 20.0),
+                        ),
+                )
+            val updated = service.applyEdit(edit)
+            val restored = InMemoryCanvasService(workspace).snapshot()
+            assertEquals(setOf(0, 1), updated.selectedFigureIndices)
+            assertEquals(updated.figures, restored.figures)
+            assertEquals("#0000ff", restored.figures.last().strokeColor)
+            assertEquals(20.0, restored.figures.last().rotation)
+
+            val removed = service.applyEdit(CanvasEdit(updated.revision, setOf(0), deleteSelection = true))
+            assertEquals(0, removed.figures.single().index)
+            assertFailsWith<CanvasOperationException> { service.applyEdit(edit) }
+            assertEquals(removed, service.snapshot())
+        }
+
+    @Test
+    fun `line endpoints survive save and reopen in both orientations`() =
+        withCanvasService { service, _ ->
+            service.drawLine(20.0, 30.0, 45.0, 30.0, "#fff", 3.0)
+            val lines = service.drawLine(45.0, 30.0, 20.0, 55.0, "#fff", 3.0).figures
+            assertEquals(listOf(CanvasPoint(0.0, 0.0), CanvasPoint(25.0, 0.0)), lines.first().points)
+            assertEquals(listOf(CanvasPoint(25.0, 0.0), CanvasPoint(0.0, 25.0)), lines.last().points)
+            val document = service.saveDocument("segments")
+            service.clear()
+            assertEquals(lines, service.openDocument(document.id, null).figures)
         }
 
     @Test
@@ -140,7 +178,7 @@ class InMemoryCanvasServiceTest {
     @Test
     fun `drawStroke requires at least two distinct points`() =
         withCanvasService { service, _ ->
-            assertFailsWith<IllegalArgumentException> {
+            assertFailsWith<CanvasOperationException> {
                 service.drawStroke(listOf(CanvasPoint(0.0, 0.0)), color = "#fff", width = 2.0)
             }
         }
@@ -239,7 +277,7 @@ class InMemoryCanvasServiceTest {
                     bytes = "hello".toByteArray(Charsets.UTF_8),
                 )
 
-            assertFailsWith<IllegalArgumentException> {
+            assertFailsWith<CanvasOperationException> {
                 service.openDocument(textRecord.id, null)
             }
         }
@@ -265,29 +303,4 @@ class InMemoryCanvasServiceTest {
             assertEquals(320.0, figure.width)
             assertEquals(240.0, figure.height)
         }
-
-    private fun withCanvasService(block: (InMemoryCanvasService, WorkspaceFileService) -> Unit) {
-        val dbPath = tempDir().resolve("data/visual-agent.db").toString()
-        val workspace = WorkspaceFileService(FakeWorkspaceFileStore(), dbPath)
-        block(InMemoryCanvasService(workspace), workspace)
-    }
-
-    private fun tempDir(): Path = Files.createTempDirectory("visual-agent-canvas-test")
-
-    private class FakeWorkspaceFileStore : WorkspaceFileStore {
-        private val records = linkedMapOf<String, WorkspaceFileRecord>()
-
-        override fun saveWorkspaceFile(record: WorkspaceFileRecord) {
-            records[record.id] = record
-        }
-
-        override fun listWorkspaceFiles(): List<WorkspaceFileRecord> = records.values.toList()
-
-        override fun getWorkspaceFile(id: String): WorkspaceFileRecord? = records[id]
-
-        override fun getWorkspaceFileByPath(relativePath: String): WorkspaceFileRecord? =
-            records.values.firstOrNull { it.relativePath == relativePath }
-
-        override fun deleteWorkspaceFile(id: String): Boolean = records.remove(id) != null
-    }
 }

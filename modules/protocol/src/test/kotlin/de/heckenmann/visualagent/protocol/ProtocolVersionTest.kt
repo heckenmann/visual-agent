@@ -6,8 +6,8 @@ import kotlin.test.assertEquals
 /** Verifies that protocol compatibility has one centrally owned version. */
 class ProtocolVersionTest {
     @Test
-    fun `current protocol version is v4`() {
-        assertEquals("v4", ProtocolVersion.CURRENT)
+    fun `current protocol version is v5`() {
+        assertEquals("v5", ProtocolVersion.CURRENT)
     }
 
     @Test

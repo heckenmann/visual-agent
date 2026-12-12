@@ -1,5 +1,8 @@
 package de.heckenmann.visualagent.canvas
 
+import de.heckenmann.visualagent.error.CanvasOperationException
+import de.heckenmann.visualagent.protocol.CANVAS_STROKE_POINT_LIMIT
+import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.workspace.WorkspaceFilePaths
 import de.heckenmann.visualagent.workspace.WorkspaceFileService
 import org.springframework.stereotype.Service
@@ -19,6 +22,8 @@ class InMemoryCanvasService(
     private val lock = Any()
     internal val figures = mutableListOf<CanvasFigureSnapshot>().apply { addAll(loadDefaultDocument()) }
     internal val selectedFigureIndices = mutableSetOf<Int>()
+    internal final var revision = 0L
+        private set
 
     override fun snapshot(): CanvasSnapshot =
         synchronized(lock) {
@@ -29,7 +34,7 @@ class InMemoryCanvasService(
         synchronized(lock) {
             figures.clear()
             selectedFigureIndices.clear()
-            toSnapshot().also { persistDefaultDocument(it) }
+            persistMutation()
         }
 
     override fun drawText(
@@ -40,7 +45,7 @@ class InMemoryCanvasService(
     ): CanvasSnapshot =
         synchronized(lock) {
             addFigure(type = "text", x = x, y = y, width = max(80.0, text.length * 8.0), height = 24.0, content = text, color = color)
-            toSnapshot().also { persistDefaultDocument(it) }
+            persistMutation()
         }
 
     override fun drawRect(
@@ -52,8 +57,8 @@ class InMemoryCanvasService(
         strokeColor: String?,
     ): CanvasSnapshot =
         synchronized(lock) {
-            addFigure(type = "rectangle", x = x, y = y, width = width, height = height, color = fillColor)
-            toSnapshot().also { persistDefaultDocument(it) }
+            addFigure(type = "rectangle", x = x, y = y, width = width, height = height, color = fillColor, strokeColor = strokeColor)
+            persistMutation()
         }
 
     override fun drawLine(
@@ -65,26 +70,33 @@ class InMemoryCanvasService(
         width: Double,
     ): CanvasSnapshot =
         synchronized(lock) {
+            val x = minOf(x1, x2)
+            val y = minOf(y1, y2)
             addFigure(
                 type = "line",
-                x = minOf(x1, x2),
-                y = minOf(y1, y2),
-                width = kotlin.math.abs(x2 - x1).coerceAtLeast(width),
-                height = kotlin.math.abs(y2 - y1).coerceAtLeast(width),
+                x = x,
+                y = y,
+                width = kotlin.math.abs(x2 - x1),
+                height = kotlin.math.abs(y2 - y1),
                 color = color,
                 strokeWidth = width,
+                points = listOf(CanvasPoint(x1 - x, y1 - y), CanvasPoint(x2 - x, y2 - y)),
             )
-            toSnapshot().also { persistDefaultDocument(it) }
+            persistMutation()
         }
 
     override fun drawStroke(
         points: List<CanvasPoint>,
         color: String,
         width: Double,
+        expectedRevision: Long?,
     ): CanvasSnapshot =
         synchronized(lock) {
+            if (expectedRevision != null) requireRevision(expectedRevision)
             val normalizedPoints = points.distinctAdjacent().take(MAX_STROKE_POINTS)
-            require(normalizedPoints.size >= 2) { "A freehand stroke requires at least two points" }
+            if (normalizedPoints.size < 2) {
+                throw CanvasOperationException("Invalid freehand stroke", "A freehand stroke requires at least two distinct points.")
+            }
             val minX = normalizedPoints.minOf(CanvasPoint::x)
             val minY = normalizedPoints.minOf(CanvasPoint::y)
             val maxX = normalizedPoints.maxOf(CanvasPoint::x)
@@ -99,7 +111,7 @@ class InMemoryCanvasService(
                 strokeWidth = width,
                 points = normalizedPoints.map { CanvasPoint(it.x - minX, it.y - minY) },
             )
-            toSnapshot().also { persistDefaultDocument(it) }
+            persistMutation()
         }
 
     override fun drawCircle(
@@ -115,14 +127,15 @@ class InMemoryCanvasService(
                 y = centerY - radius,
                 width = radius * 2.0,
                 height = radius * 2.0,
+                color = fillColor,
             )
-            toSnapshot().also { persistDefaultDocument(it) }
+            persistMutation()
         }
 
     override fun insertImage(path: String): CanvasSnapshot =
         synchronized(lock) {
             addFigure(type = "image", x = 0.0, y = 0.0, width = 320.0, height = 240.0, content = path)
-            toSnapshot().also { persistDefaultDocument(it) }
+            persistMutation()
         }
 
     override fun selectFigures(indices: Set<Int>): CanvasSnapshot =
@@ -156,7 +169,7 @@ class InMemoryCanvasService(
             figures[index] = figure.copy(x = figure.x + deltaX, y = figure.y + deltaY)
             selectedFigureIndices.clear()
             selectedFigureIndices.add(index)
-            toSnapshot().also { persistDefaultDocument(it) }
+            persistMutation()
         }
 
     override fun resizeFigure(
@@ -166,14 +179,10 @@ class InMemoryCanvasService(
     ): CanvasSnapshot =
         synchronized(lock) {
             val figure = requireFigure(index)
-            figures[index] =
-                figure.copy(
-                    width = width.coerceAtLeast(MIN_FIGURE_SIZE),
-                    height = height.coerceAtLeast(MIN_FIGURE_SIZE),
-                )
+            figures[index] = figure.resized(width.coerceAtLeast(MIN_FIGURE_SIZE), height.coerceAtLeast(MIN_FIGURE_SIZE))
             selectedFigureIndices.clear()
             selectedFigureIndices.add(index)
-            toSnapshot().also { persistDefaultDocument(it) }
+            persistMutation()
         }
 
     override fun deleteSelectedFigures(): CanvasSnapshot =
@@ -186,8 +195,34 @@ class InMemoryCanvasService(
             }
             reindexFigures()
             selectedFigureIndices.clear()
-            toSnapshot().also { persistDefaultDocument(it) }
+            persistMutation()
         }
+
+    override fun applyEdit(edit: CanvasEdit): CanvasSnapshot =
+        synchronized(lock) {
+            requireRevision(edit.revision)
+            val next = toSnapshot().applyDesktopEdit(edit)
+            if (next.figures != figures) {
+                persistDefaultDocument(next)
+                figures.clear()
+                figures.addAll(next.figures)
+                revision++
+            }
+            selectedFigureIndices.clear()
+            selectedFigureIndices.addAll(next.selectedFigureIndices)
+            next.copy(revision = revision)
+        }
+
+    private fun requireRevision(expectedRevision: Long) {
+        if (expectedRevision != revision) {
+            throw CanvasOperationException("Canvas changed", "The canvas was updated while you were editing. Try the gesture again.")
+        }
+    }
+
+    private fun persistMutation(): CanvasSnapshot {
+        revision++
+        return toSnapshot().also { persistDefaultDocument(it) }
+    }
 
     override fun saveDocument(requestedName: String): CanvasDocumentReference {
         val record =
@@ -211,12 +246,32 @@ class InMemoryCanvasService(
     ): CanvasSnapshot =
         synchronized(lock) {
             val record = workspaceFileService.requireFile(id, path)
-            require(record.mimeType == WorkspaceFilePaths.CANVAS_MIME_TYPE) { "Workspace file is not a canvas document" }
-            val document = CanvasDocumentCodec.decode(workspaceFileService.resolveManagedPath(record.relativePath).readText(Charsets.UTF_8))
+            if (record.mimeType != WorkspaceFilePaths.CANVAS_MIME_TYPE) {
+                throw CanvasOperationException("Invalid canvas document", "Choose a managed .canvas file.")
+            }
+            val next =
+                try {
+                    val content = workspaceFileService.resolveManagedPath(record.relativePath).readText(Charsets.UTF_8)
+                    val loaded = normalizeImageReferences(CanvasDocumentCodec.decode(content).figures)
+                    toSnapshot()
+                        .copy(
+                            figureCount = loaded.size,
+                            figures = loaded,
+                            selectedFigureIndices = emptySet(),
+                            revision = revision + 1,
+                        ).also { persistDefaultDocument(it) }
+                } catch (failure: Exception) {
+                    throw CanvasOperationException(
+                        "Could not open canvas document",
+                        "Check that the file is a supported canvas document and that the workspace is writable.",
+                        cause = failure,
+                    )
+                }
             figures.clear()
-            figures.addAll(document.figures)
+            figures.addAll(next.figures)
             selectedFigureIndices.clear()
-            toSnapshot().also { persistDefaultDocument(it) }
+            revision = next.revision
+            next
         }
 
     override fun captureImage(format: String): CanvasImageSnapshot {
@@ -238,6 +293,6 @@ class InMemoryCanvasService(
         const val DEFAULT_DOCUMENT_NAME = "current.canvas"
         const val DEFAULT_EXPLICIT_DOCUMENT_NAME = "canvas.canvas"
         const val MIN_FIGURE_SIZE = 8.0
-        const val MAX_STROKE_POINTS = 2000
+        const val MAX_STROKE_POINTS = CANVAS_STROKE_POINT_LIMIT
     }
 }

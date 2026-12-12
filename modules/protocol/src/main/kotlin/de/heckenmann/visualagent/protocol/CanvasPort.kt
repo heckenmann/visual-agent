@@ -2,6 +2,9 @@ package de.heckenmann.visualagent.protocol
 
 import kotlinx.serialization.Serializable
 
+/** Maximum number of points kept in a freehand stroke. */
+const val CANVAS_STROKE_POINT_LIMIT = 2000
+
 /** Toolkit-neutral canvas operations exposed across the UI/application boundary. */
 interface CanvasPort {
     /** Reads the current canvas snapshot. */
@@ -38,11 +41,12 @@ interface CanvasPort {
         width: Double,
     ): CanvasSnapshot
 
-    /** Adds a freehand stroke and returns the resulting snapshot. */
+    /** Adds a freehand stroke against the document revision observed when the gesture started. */
     fun drawStroke(
         points: List<CanvasPoint>,
         color: String,
         width: Double,
+        expectedRevision: Long,
     ): CanvasSnapshot
 
     /** Adds an editable circle and returns the resulting snapshot. */
@@ -82,6 +86,9 @@ interface CanvasPort {
     /** Deletes all currently selected figures. */
     fun deleteSelectedFigures(): CanvasSnapshot
 
+    /** Applies a completed desktop gesture against the document revision it observed. */
+    fun applyEdit(edit: CanvasEdit): CanvasSnapshot
+
     /** Saves the current editable document into the managed workspace. */
     fun saveDocument(requestedName: String): CanvasDocumentReference
 
@@ -103,6 +110,7 @@ data class CanvasSnapshot(
     val gridVisible: Boolean,
     val selectedFigureIndices: Set<Int> = emptySet(),
     val figures: List<CanvasFigureSnapshot>,
+    val revision: Long = 0,
 )
 
 /** Immutable summary of one canvas figure. */
@@ -118,6 +126,9 @@ data class CanvasFigureSnapshot(
     val color: String = "",
     val strokeWidth: Double = 1.0,
     val points: List<CanvasPoint> = emptyList(),
+    val strokeColor: String? = null,
+    val rotation: Double = 0.0,
+    val bend: CanvasPoint? = null,
 )
 
 /** Point used by freehand canvas strokes. */

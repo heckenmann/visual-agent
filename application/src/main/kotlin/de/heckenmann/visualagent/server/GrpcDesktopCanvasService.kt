@@ -64,7 +64,7 @@ class GrpcDesktopCanvasService(
         responseObserver: StreamObserver<DesktopCanvasValue>,
     ) = value(responseObserver) {
         val input = Json.decodeFromString<CanvasStrokeInput>(request.json)
-        canvas.drawStroke(input.points, input.color, input.width)
+        canvas.drawStroke(input.points, input.color, input.width, input.expectedRevision)
     }
 
     override fun drawCircle(
@@ -113,6 +113,11 @@ class GrpcDesktopCanvasService(
         request: DesktopCanvasValue,
         responseObserver: StreamObserver<DesktopCanvasValue>,
     ) = value(responseObserver) { canvas.deleteSelectedFigures() }
+
+    override fun applyEdit(
+        request: DesktopCanvasValue,
+        responseObserver: StreamObserver<DesktopCanvasValue>,
+    ) = value(responseObserver) { canvas.applyEdit(Json.decodeFromString(request.json)) }
 
     override fun saveDocument(
         request: DesktopCanvasValue,
