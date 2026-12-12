@@ -19,6 +19,7 @@ import de.heckenmann.visualagent.protocol.CanvasSnapshot
 import de.heckenmann.visualagent.protocol.WorkspaceFilePort
 import io.ak1.drawbox.domain.model.Element
 import io.ak1.drawbox.domain.model.Mode
+import io.ak1.drawbox.domain.model.ShapeType
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -167,6 +168,55 @@ class DrawBoxCanvasTest {
 
         assertEquals(0xFF00FF00.toInt(), checkNotNull(element.fillColor).toArgb())
         assertFalse(element.strokeEnabled)
+    }
+
+    @Test
+    fun `diagonal horizontal and vertical lines map to stroked DrawBox segments`() {
+        val fixtures =
+            listOf(
+                CanvasFigureSnapshot(
+                    0,
+                    "line",
+                    10.0,
+                    20.0,
+                    40.0,
+                    30.0,
+                    color = "#ff0000",
+                    strokeWidth = 3.0,
+                    points = listOf(CanvasPoint(0.0, 30.0), CanvasPoint(40.0, 0.0)),
+                ) to listOf(Offset(10f, 50f), Offset(50f, 20f)),
+                CanvasFigureSnapshot(
+                    1,
+                    "line",
+                    10.0,
+                    20.0,
+                    40.0,
+                    0.0,
+                    color = "#ff0000",
+                    strokeWidth = 2.0,
+                    points = listOf(CanvasPoint(0.0, 0.0), CanvasPoint(40.0, 0.0)),
+                ) to listOf(Offset(10f, 20f), Offset(50f, 20f)),
+                CanvasFigureSnapshot(
+                    2,
+                    "line",
+                    10.0,
+                    20.0,
+                    0.0,
+                    30.0,
+                    color = "#ff0000",
+                    strokeWidth = 4.0,
+                    points = listOf(CanvasPoint(0.0, 30.0), CanvasPoint(0.0, 0.0)),
+                ) to listOf(Offset(10f, 50f), Offset(10f, 20f)),
+            )
+
+        fixtures.forEach { (figure, expectedPoints) ->
+            val element = figure.toDrawBox(null, lightColorScheme()) as Element.Shape
+
+            assertEquals(ShapeType.LINE, element.shapeType)
+            assertEquals(expectedPoints, element.points)
+            assertEquals(figure.strokeWidth.toFloat(), element.strokeWidth)
+            assertEquals(0xFFFF0000.toInt(), element.strokeColor.toArgb())
+        }
     }
 
     private fun show(

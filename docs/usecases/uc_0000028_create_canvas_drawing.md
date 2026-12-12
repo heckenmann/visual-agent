@@ -20,10 +20,11 @@ Desktop user.
 3. The text action prompts for the label before inserting it. New text and shapes use free space within the visible canvas when available.
 4. The canvas model stores structured figures rather than raster-only pixels.
 5. Rectangles preserve their fill and optional stroke as separate visual properties, and circles preserve their requested fill color.
-6. UI controls reflect current selection and zoom state.
-7. Selected figures are shown with a thin, unobtrusive border instead of a large bright background so the figure and surrounding content remain visible.
-8. The clear command in **Canvas actions** shows an internal confirmation modal before removing all figures.
-9. The toolbar delete action and the `Delete`/`Backspace` keys remove all selected figures immediately without showing a confirmation modal.
+6. Lines render as thin segments between their stored endpoints, leaving the surrounding bounding box transparent.
+7. UI controls reflect current selection and zoom state.
+8. Selected figures are shown with a thin, unobtrusive border instead of a large bright background so the figure and surrounding content remain visible.
+9. The clear command in **Canvas actions** shows an internal confirmation modal before removing all figures.
+10. The toolbar delete action and the `Delete`/`Backspace` keys remove all selected figures immediately without showing a confirmation modal.
 
 ## Result
 
@@ -50,6 +51,8 @@ The canvas remains editable during resize and after object insertion.
 - Rectangle fill and stroke colors render independently, whether the rectangle is selected or not.
 - A rectangle's explicit stroke remains separate from its fill after the canvas document is restored.
 - A circle's requested fill color remains unchanged in its snapshot, after document restoration, and in the editor and PNG capture.
+- Diagonal, horizontal, and vertical lines render as segments with transparent bounding-box space and usable selection, move, and resize behavior.
+- The editor and PNG capture agree on each line's endpoint orientation, color, and stroke width.
 - The delete toolbar button is enabled whenever at least one figure is selected and removes all selected figures immediately without confirmation.
 - The clear toolbar button clears all figures only after internal modal confirmation.
 - `Delete` and `Backspace` remove all selected figures when the Compose canvas surface has focus.
