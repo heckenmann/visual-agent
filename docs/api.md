@@ -409,7 +409,7 @@ All are provider-neutral at application boundaries.
 
 ## Activity Surface
 
-`ui/compose/ActivityIndicator.kt` exposes `InFlightStateHolder`, the
+`ui/status/InFlightState.kt` exposes `InFlightStateHolder`, the
 single mutable holder for "agent is waiting on something" that
 aggregates chat streams, sub-agent jobs, tool STARTED/FINISHED
 events, and settings refreshes. The header `InFlightIndicator` is
@@ -417,5 +417,5 @@ the only visual consumer and renders 1–3 pulsing dots whose period
 shortens with the number of in-flight activities. Panels call
 `markStreamStart/End`, `markAgentStart/End`, and
 `setSettingsLoading(true/false)` from their coroutines; tool events
-flow through `rememberInFlightState(toolEventBus)` on the Compose
-main dispatcher.
+flow through `rememberInFlightState(activityPort)` in
+`ui/status/InFlightActivityBinding.kt` on the Compose main dispatcher.

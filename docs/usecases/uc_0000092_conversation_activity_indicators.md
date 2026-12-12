@@ -70,8 +70,10 @@ without switching to other panels.
 
 ## Code Entry Points
 
-- `ActivityIndicator.kt` — `InFlightState` and `InFlightStateHolder`,
+- `ui/status/InFlightState.kt` — `InFlightState` and `InFlightStateHolder`,
   including `setCurrentTodoInProgress`.
+- `ui/status/InFlightActivityBinding.kt` — collects tool activity from the protocol port.
+- `ui/status/InFlightIndicator.kt` — renders the header indicator.
 - `AgentStatusCallbackEffect.kt` — wires agent status and todo events into
   `InFlightState`.
 - `ComposeConversationPanel.kt` — derives request activity and places the
