@@ -1,12 +1,16 @@
 package de.heckenmann.visualagent.canvas
 
+import de.heckenmann.visualagent.canvas.svg.SvgImportService
 import de.heckenmann.visualagent.model.CanvasMindMapAction
 import de.heckenmann.visualagent.model.CanvasMindMapCommand
 import de.heckenmann.visualagent.model.CanvasMindMapNodeInput
 import de.heckenmann.visualagent.protocol.CanvasEdit
 import de.heckenmann.visualagent.protocol.CanvasFigureTransform
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Image
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class CanvasMixedEditingTest {
     private val create = CanvasMindMapCommand(CanvasMindMapAction.CREATE, root = CanvasMindMapNodeInput("Root"))
@@ -47,5 +51,26 @@ class CanvasMixedEditingTest {
             assertEquals(-30.0, restored.figures.first().x)
             val reset = service.applyMindMapCommand(CanvasMindMapCommand(CanvasMindMapAction.RELAYOUT, mapId = map.mindMaps.single().id))
             assertEquals(-110.0, reset.figures.first().x)
+        }
+
+    @Test
+    fun `export includes negative coordinates and curved line extrema`() =
+        withCanvasService { service, _ ->
+            val map = service.applyMindMapCommand(create)
+            val frame = CanvasCaptureLimits.frame(map)
+            assertTrue(frame.dx + map.figures.first().x >= 0)
+            assertTrue(frame.dy + map.figures.first().y >= 0)
+            val line = CanvasFigureSnapshot(0, "line", 100.0, 560.0, 300.0, 0.0, bend = CanvasPoint(0.0, 200.0))
+            assertTrue(CanvasCaptureLimits.dimensions(map.copy(figures = listOf(line))).second > 660)
+        }
+
+    @Test
+    fun `SVG circle outline appears in PNG`() =
+        withCanvasService { service, _ ->
+            val svg = "<svg viewBox='0 0 100 100'><circle cx='50' cy='50' r='30' fill='none' stroke='red' stroke-width='3'/></svg>"
+            service.importFigures(SvgImportService().importSvg(svg, targetWidth = 100.0, targetHeight = 100.0).figures)
+            Image.makeFromEncoded(service.captureImage("png").bytes).use { image ->
+                Bitmap.makeFromImage(image).use { bitmap -> assertEquals(0xFFFF0000.toInt(), bitmap.getColor(50, 20)) }
+            }
         }
 }

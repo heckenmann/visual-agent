@@ -18,9 +18,10 @@ object CanvasPngRenderer {
         imageBytes: (String) -> ByteArray = { throw IllegalArgumentException("No managed image resolver was supplied") },
     ): ByteArray {
         CanvasCaptureLimits.validateSize(width, height)
-        CanvasCaptureLimits.validateGeometry(snapshot)
+        val frame = CanvasCaptureLimits.frame(snapshot)
         return Surface.makeRasterN32Premul(width, height).use { surface ->
             surface.canvas.clear(0xFF191A21.toInt())
+            surface.canvas.translate(frame.dx, frame.dy)
             snapshot.figures.forEach { drawFigure(surface.canvas, it, imageBytes) }
             surface.makeImageSnapshot().use { image ->
                 checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { it.bytes }
@@ -54,7 +55,14 @@ object CanvasPngRenderer {
             paint.color = parseHexColor(figure.color) ?: defaultColor(figure.type)
             paint.strokeWidth = figure.strokeWidth.toFloat().coerceAtLeast(1f)
             when (figure.type) {
-                "circle" -> canvas.drawOval(bounds, paint)
+                "circle" -> {
+                    canvas.drawOval(bounds, paint)
+                    figure.strokeColor?.let(::parseHexColor)?.let {
+                        paint.color = it
+                        paint.mode = PaintMode.STROKE
+                        canvas.drawOval(bounds, paint)
+                    }
+                }
                 "line" -> drawSegment(canvas, figure, bounds, paint)
                 "stroke" ->
                     figure.points.zipWithNext().forEach { (start, end) ->
