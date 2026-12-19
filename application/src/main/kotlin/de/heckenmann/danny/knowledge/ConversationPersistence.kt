@@ -14,17 +14,29 @@ import java.time.Instant
 
 /** Persisted conversation message exposed to agent and tool consumers. */
 data class ConversationRecord(
+    /** Stable identifier of this persisted conversation message. */
     val id: String,
+    /** Message role, such as user, assistant, or tool. */
     val role: String,
+    /** Message text or serialized tool result. */
     val content: String,
+    /** Optional serialized presentation and tool metadata. */
     val metadata: String?,
+    /** Time when the message was created. */
     val createdAt: Instant,
+    /** Monotonic position of this message in the session timeline. */
     val timelineSequence: Long = 0,
+    /** Policy that determines whether and how the message enters model context. */
     val contextPolicy: ConversationContextPolicy = ConversationContextPolicy.SUMMARY_SOURCE,
+    /** Parent assistant turn for a tool row, or null for a top-level message. */
     val parentAssistantTurnId: String? = null,
+    /** Provider declaration order of a tool row within its assistant turn. */
     val turnOrder: Int? = null,
+    /** Whether this assistant message structurally owns tool-call rows. */
     val assistantToolTurn: Boolean = false,
+    /** Request that produced the assistant turn, when known. */
     val conversationRequestId: String? = null,
+    /** Native provider replay data retained for faithful request continuation. */
     val providerReplay: ProviderReplayState? = null,
 ) {
     /** Returns a field value by its persistence-facing name. */
@@ -47,8 +59,11 @@ data class ConversationRecord(
 
 /** A page whose records may include complete assistant/tool groups around the raw page boundary. */
 data class ConversationStorePage(
+    /** Ordered conversation records returned for this page. */
     val records: List<ConversationRecord>,
+    /** Offset to request the next page. */
     val nextOffset: Int,
+    /** Whether additional records remain after this page. */
     val hasMore: Boolean,
 )
 

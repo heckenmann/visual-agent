@@ -9,6 +9,9 @@ package de.heckenmann.danny.canvas
 import de.heckenmann.danny.model.CanvasMindMap
 import de.heckenmann.danny.model.CanvasMindMapNode
 
+/**
+ * The positioned size and coordinates of a mind-map node.
+ */
 internal data class CanvasMindMapNodeBounds(
     /** Left edge of the positioned node in mind-map coordinates. */
     val x: Double,

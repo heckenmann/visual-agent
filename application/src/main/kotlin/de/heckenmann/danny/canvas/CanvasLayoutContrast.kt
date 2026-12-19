@@ -8,6 +8,9 @@ package de.heckenmann.danny.canvas
 
 import kotlin.math.pow
 
+/**
+ * The result of comparing foreground and background contrast.
+ */
 internal data class CanvasContrastResult(
     /** Computed contrast ratio, or null when the colors cannot be evaluated. */
     val ratio: Double? = null,
@@ -108,6 +111,9 @@ internal object CanvasLayoutContrast {
         return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
     }
 
+    /**
+     * The parsed alpha and color channels used by contrast calculations.
+     */
     private data class Rgba(
         /** Alpha byte used to composite the color with its background. */
         val alpha: Int,

@@ -11,6 +11,7 @@ import de.heckenmann.danny.protocol.TodoItem
 
 /** Immutable content observations, independent of row grouping and history-page indices. */
 internal data class ConversationTimelineScrollSnapshot(
+    /** Ordered content-bearing entries observed in the conversation timeline. */
     val entries: List<ConversationScrollEntry>,
 ) {
     /** Detects updates and inserted activity, but not older entries appended to the timeline. */
@@ -30,23 +31,41 @@ internal sealed interface ConversationScrollEntry {
     val key: String
     val sequence: Long
 
+    /**
+     * A persisted conversation message included in an automatic-scroll snapshot.
+     */
     data class Message(
+        /** Stable identity used to compare message activity across snapshots. */
         override val key: String,
+        /** Message content and persisted ordering metadata. */
         val message: ConversationMessage,
     ) : ConversationScrollEntry {
+        /** Timeline ordering sequence associated with the message. */
         override val sequence: Long get() = message.timelineSequence ?: 0
     }
 
+    /**
+     * A todo and its response activity included in an automatic-scroll snapshot.
+     */
     data class Todo(
+        /** Stable identity used to compare todo activity across snapshots. */
         override val key: String,
+        /** Todo content and persisted ordering metadata. */
         val todo: TodoItem,
+        /** Whether the todo is an archived snapshot. */
         val deleted: Boolean,
+        /** Current response text associated with the todo. */
         val text: String,
+        /** Current execution identifier, or null when no execution is active. */
         val executionId: String?,
+        /** Agent assigned to the current execution, when present. */
         val agentId: String?,
+        /** Whether the current response is still streaming. */
         val streaming: Boolean,
+        /** Whether the current execution is undergoing review. */
         val reviewing: Boolean,
     ) : ConversationScrollEntry {
+        /** Timeline ordering sequence associated with the todo. */
         override val sequence: Long get() = todo.timelineSequence
     }
 }

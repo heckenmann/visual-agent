@@ -309,6 +309,9 @@ internal object CanvasToolQuery {
 
     private fun JsonObject.booleanValue(key: String): Boolean? = this[key]?.jsonPrimitive?.booleanOrNull
 
+    /**
+     * The revision and row position used to continue a canvas query page.
+     */
     @kotlinx.serialization.Serializable
     private data class Cursor(
         /** Snapshot revision to which the pagination position applies. */

@@ -52,6 +52,18 @@ tasks.named<Detekt>("detekt") {
     }
 }
 
+val rootDetektTask = tasks.named<Detekt>("detekt")
+project(":quality-rules") {
+    tasks.withType<Test>().configureEach {
+        val selectedSources = rootDetektTask.get().source.files
+        val testSources = project.layout.projectDirectory.dir("src/test/kotlin").asFile
+        systemProperty(
+            "quality.rules.detekt.test.sources",
+            selectedSources.filter { it.startsWith(testSources) }.map { it.relativeTo(testSources).invariantSeparatorsPath }.sorted().joinToString("\n"),
+        )
+    }
+}
+
 // Use one JDK for build/test/runtime while keeping Java and Kotlin API/bytecode targets aligned.
 val javaBytecodeVersion =
     libs.versions.java.bytecode

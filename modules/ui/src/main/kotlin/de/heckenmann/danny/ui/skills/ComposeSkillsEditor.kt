@@ -103,6 +103,7 @@ internal fun SkillEditor(
 internal sealed interface SkillConflict {
     /** A newer revision was saved by another client. */
     data class Changed(
+        /** Latest persisted search result used to refresh the editor. */
         val skill: SkillSearchResult,
     ) : SkillConflict
 

@@ -14,15 +14,25 @@ import java.time.Instant
 
 /** Identity fields used to validate idempotent conversation inserts. */
 internal data class ConversationIdentity(
+    /** Session that owns the persisted message. */
     val sessionId: String,
+    /** Persisted message role. */
     val role: String,
+    /** Persisted message content. */
     val content: String,
+    /** Optional presentation or tool metadata. */
     val metadata: String?,
+    /** Model-context policy associated with the message. */
     val contextPolicy: ConversationContextPolicy,
+    /** Parent assistant turn for a tool row, when present. */
     val parentAssistantTurnId: String?,
+    /** Provider declaration order within the parent assistant turn. */
     val turnOrder: Int?,
+    /** Whether the assistant row structurally owns tool-call rows. */
     val assistantToolTurn: Boolean,
+    /** Request that produced the assistant turn, when present. */
     val conversationRequestId: String?,
+    /** Native provider replay state persisted with the message, when available. */
     val providerReplay: ProviderReplayState?,
 )
 

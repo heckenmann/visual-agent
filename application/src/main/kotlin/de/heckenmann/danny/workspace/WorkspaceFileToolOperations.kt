@@ -12,8 +12,11 @@ import java.nio.file.Path
 
 /** One line matched by a bounded workspace text search. */
 internal data class WorkspaceTextMatch(
+    /** Workspace-relative path of the matching file. */
     val path: String,
+    /** One-based line number containing the match. */
     val line: Int,
+    /** Bounded text excerpt from the matching line. */
     val snippet: String,
 )
 

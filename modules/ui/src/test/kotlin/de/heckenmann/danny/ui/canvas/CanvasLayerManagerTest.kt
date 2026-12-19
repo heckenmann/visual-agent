@@ -271,10 +271,17 @@ class CanvasLayerManagerTest {
                 ),
         )
 
+    /**
+     * The canvas revision, layer identifiers, and target position for a move test.
+     */
     private data class MoveRequest(
+        /** Canvas revision used to reject a stale layer move. */
         val revision: Long,
+        /** Canvas document identifier, or null when no document was selected. */
         val documentId: String?,
+        /** Figure identifiers moved by the layer operation. */
         val ids: Set<String>,
+        /** Figure placed immediately behind the moved selection, when present. */
         val beforeId: String?,
     )
 }

@@ -12,7 +12,9 @@ import java.security.MessageDigest
 
 /** Trusted inspection receipt, never supplied by worker JSON or inferred from model approval. */
 data class TaskReviewEvidence(
+    /** Bounded text content inspected for the task review. */
     val text: String,
+    /** SHA-256 digests of inspected deliverable artifacts, keyed by deliverable ID. */
     val artifactHashes: Map<String, String>,
 )
 

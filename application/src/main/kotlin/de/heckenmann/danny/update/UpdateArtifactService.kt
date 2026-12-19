@@ -172,6 +172,9 @@ internal class UpdateArtifactService(
         return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
 
+    /**
+     * A downloaded update artifact staged for digest verification and installation.
+     */
     private data class StagedArtifact(
         /** Local file to verify again before starting the installer. */
         val path: Path,

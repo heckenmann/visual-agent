@@ -30,9 +30,13 @@ internal val workspacePanelShortcutIds: List<String> =
  * Command metadata shown by the internal command palette.
  */
 data class ComposeCommand(
+    /** Stable command identifier used for lookup and filtering. */
     val id: String,
+    /** User-facing command title. */
     val title: String,
+    /** Short explanation shown in the command palette. */
     val description: String,
+    /** Action invoked when the command is selected. */
     val action: () -> Unit,
 )
 

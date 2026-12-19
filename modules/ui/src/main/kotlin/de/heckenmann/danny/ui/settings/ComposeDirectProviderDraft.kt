@@ -11,7 +11,9 @@ import de.heckenmann.danny.protocol.ProviderAdapter
 
 /** Selection intent retained while a provider's current model catalog is refreshed. */
 internal data class ProviderDraftSelection(
+    /** Model identifier selected for the refreshed provider catalog. */
     val modelId: String,
+    /** Persisted or configured model preference retained for later resolution. */
     val preferredModelId: String?,
 )
 

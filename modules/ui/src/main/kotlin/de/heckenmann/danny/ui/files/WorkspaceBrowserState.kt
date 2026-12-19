@@ -12,9 +12,13 @@ import de.heckenmann.danny.protocol.WorkspaceFile
 
 /** Snapshot used to refresh the browser from the server-owned workspace. */
 internal data class WorkspaceBrowserSnapshot(
+    /** Managed workspace files available to the browser. */
     val files: List<WorkspaceFile>,
+    /** Workspace-relative directories available to browse. */
     val directories: List<String>,
+    /** Active workspace downloads shown by the browser. */
     val downloads: List<WorkspaceDownload>,
+    /** Workspace root label displayed to the user. */
     val root: String,
 )
 

@@ -9,6 +9,9 @@ package de.heckenmann.danny.canvas
 import de.heckenmann.danny.protocol.CanvasChangePage
 import de.heckenmann.danny.protocol.CanvasChangeRecord
 
+/**
+ * A canvas snapshot paired with its change history for undo restoration.
+ */
 internal data class CanvasHistoryState(
     /** Editable canvas state restored by this history entry. */
     val snapshot: CanvasSnapshot,

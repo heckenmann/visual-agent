@@ -125,6 +125,8 @@ interface TodoStore {
 
 /** Result of an atomic todo creation attempt. */
 data class TodoCreation(
+    /** Persisted todo returned by the create-or-find operation. */
     val todo: Todo,
+    /** Whether this call inserted a new todo rather than finding an existing one. */
     val created: Boolean,
 )

@@ -28,6 +28,12 @@ sealed interface ComposeModal
 
 /**
  * Describes an internal confirmation modal rendered inside the main Compose window.
+ *
+ * @property title Heading displayed in the confirmation dialog.
+ * @property message Explanation shown before the user confirms or dismisses.
+ * @property confirmDescription Accessibility description for the confirm action.
+ * @property dismissDescription Accessibility description for the dismiss action.
+ * @property onConfirm Action invoked after the user confirms.
  */
 data class ComposeConfirmationModal(
     val title: String,
@@ -39,6 +45,10 @@ data class ComposeConfirmationModal(
 
 /**
  * Describes a read-only information modal rendered inside the main Compose window.
+ *
+ * @property title Heading displayed in the information dialog.
+ * @property message Read-only information shown in the dialog body.
+ * @property dismissDescription Accessibility description for the dismiss action.
  */
 data class ComposeInfoModal(
     val title: String,
@@ -48,6 +58,12 @@ data class ComposeInfoModal(
 
 /**
  * Describes a modal that renders custom Compose content inside the main window.
+ *
+ * @property title Heading displayed above the custom content.
+ * @property onDismiss Action invoked when dismissal is requested.
+ * @property canDismiss Whether the current modal state permits dismissal.
+ * @property initialFocus Optional focus target requested when the modal opens.
+ * @property content Compose content rendered inside the modal with its dismiss callback.
  */
 data class ComposeContentModal(
     val title: String,
@@ -63,6 +79,9 @@ data class ComposeContentModal(
  * The modal host owns its scrim, focus boundary, and dismissal behavior. Panel implementations
  * provide only their draft-based settings content, which keeps all panel settings overlays
  * consistent.
+ *
+ * @property title Heading displayed above the panel settings.
+ * @property content Panel settings content rendered by the modal host.
  */
 data class ComposeSettingsModal(
     val title: String,
@@ -73,13 +92,12 @@ data class ComposeSettingsModal(
  * Describes an error modal that presents a structured [UserFacingError] with optional recovery
  * actions.
  *
- * @param userError Structured error description to display
- * @param onDismiss Called when the user closes the modal
- * @param onRetry Called when the user chooses to retry the failed operation; only shown when
+ * @property userError Structured error description to display.
+ * @property onDismiss Action invoked when the user closes the modal.
+ * @property onRetry Action invoked when the user retries the failed operation; only shown when
  *   [UserFacingError.retryable] is true
- * @param onCopyDetails Called when the user requests to copy error details to the clipboard; shown
- *   when non-null
- * @param dismissDescription Accessibility label for the dismiss button
+ * @property onCopyDetails Action invoked to copy error details, when available.
+ * @property dismissDescription Accessibility label for the dismiss button.
  */
 internal data class ComposeErrorModal(
     val userError: UserFacingError,

@@ -77,6 +77,9 @@ private fun InMemoryCanvasService.requireSelectionOperationFields(operation: Can
     }
 }
 
+/**
+ * A selected figure or group treated as one unit for canvas operations.
+ */
 private data class CanvasSelectionUnit(
     /** Selected figures that move together as a group or a single figure. */
     val figures: List<CanvasFigureSnapshot>,

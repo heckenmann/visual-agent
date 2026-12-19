@@ -32,8 +32,11 @@ internal enum class ConversationSuggestionPhase {
 
 /** Immutable presentation state for the ghost suggestion inside the composer. */
 internal data class ConversationSuggestionUiState(
+    /** Current ghost suggestion text shown in the composer. */
     val text: String = "",
+    /** Whether the cursor is shown at the suggestion boundary. */
     val cursorVisible: Boolean = false,
+    /** Current request or animation phase of the suggestion. */
     val phase: ConversationSuggestionPhase = ConversationSuggestionPhase.IDLE,
 )
 
@@ -265,9 +268,15 @@ internal class ConversationSuggestionController(
 
     private fun eligibleLocked(): Boolean = input.isBlank() && !sending && queuedMessages == 0
 
+    /**
+     * Configuration values for automatic conversation suggestions.
+     */
     private data class SuggestionSettings(
+        /** Whether automatic conversation suggestions are enabled. */
         val enabled: Boolean = true,
+        /** Idle delay in seconds before requesting suggestions. */
         val delaySeconds: Int = 3,
+        /** Number of suggestions requested for one eligible turn. */
         val questionCount: Int = 3,
     )
 

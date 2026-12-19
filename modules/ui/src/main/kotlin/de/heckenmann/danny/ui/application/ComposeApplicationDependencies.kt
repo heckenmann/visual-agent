@@ -17,11 +17,17 @@ import de.heckenmann.danny.protocol.DirectoryAccessMode
 
 /** Protocol-only dependencies supplied by the desktop host to the Compose shell. */
 data class ComposeApplicationDependencies(
+    /** Server-facing protocol boundary used by the desktop Compose application. */
     val applicationPort: ApplicationPort,
+    /** Number of Spring bean definitions observed by the desktop host. */
     val beanDefinitionCount: Int = 0,
+    /** Client-owned image resolver supplied by the active desktop connection. */
     val clientImagePort: ClientImagePort = UnavailableClientImagePort,
+    /** Client-owned directory grant administration supplied by the desktop host. */
     val clientDirectoryAccess: ClientDirectoryGrantAdministrationPort = UnavailableClientDirectoryGrantAdministrationPort,
+    /** Optional request-scoped client runtime diagnostics provider. */
     val clientRuntimeDiagnostics: ClientRuntimeDiagnosticsPort = ClientRuntimeDiagnosticsPort { null },
+    /** Optional request-scoped client process inventory diagnostics provider. */
     val clientProcessInventoryDiagnostics: ClientProcessInventoryDiagnosticsPort = ClientProcessInventoryDiagnosticsPort { null },
 )
 

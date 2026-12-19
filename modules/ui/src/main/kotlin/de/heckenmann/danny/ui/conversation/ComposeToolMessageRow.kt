@@ -201,13 +201,23 @@ private fun toolFailureLabel(status: String): String =
 
 private val TOOL_FAILURE_STATUSES = setOf("error", "timeout", "cancelled")
 
+/**
+ * Tool identity, status, and display details extracted for a conversation row.
+ */
 internal data class ParsedToolMetadata(
+    /** Stable identifier of the tool that produced this row. */
     val toolId: String,
+    /** Execution outcome status from the tool event. */
     val status: String,
+    /** Tool execution duration in milliseconds, when recorded. */
     val durationMillis: Long?,
+    /** Serialized arguments supplied to the tool, when available. */
     val inputJson: String?,
+    /** Text returned by the tool, when available. */
     val resultContent: String?,
+    /** Error text returned by the tool, when available. */
     val resultError: String?,
+    /** Current live execution snapshot, when the tool is still active. */
     val liveState: ToolLiveState? = null,
 )
 

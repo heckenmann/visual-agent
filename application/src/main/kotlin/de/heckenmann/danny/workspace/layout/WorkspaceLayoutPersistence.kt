@@ -58,7 +58,9 @@ data class WorkspaceLayout(
 /** Main application window position in desktop coordinates. */
 @Serializable
 data class StagePosition(
+    /** Horizontal position of the application window in desktop coordinates. */
     val x: Double,
+    /** Vertical position of the application window in desktop coordinates. */
     val y: Double,
 )
 

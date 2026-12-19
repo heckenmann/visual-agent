@@ -17,46 +17,83 @@ internal sealed interface ConversationTimelineItem {
         override val stableKey = "conversation-input"
     }
 
+    /**
+     * An assistant response row whose content is still arriving from the provider.
+     */
     data class Streaming(
+        /** Current streamed assistant response text. */
         val content: String,
+        /** Stable entry identifier retained for the duration of this stream. */
         val id: String,
     ) : ConversationTimelineItem {
+        /** Stable key used by Compose to retain this streamed row. */
         override val stableKey = id
     }
 
+    /**
+     * A user message row submitted locally and awaiting persistence.
+     */
     data class PendingUser(
+        /** Submitted user text waiting for persistence. */
         val content: String,
+        /** Stable entry identifier shared with the pending submission. */
         val id: String,
     ) : ConversationTimelineItem {
+        /** Stable key used by Compose to retain this pending user row. */
         override val stableKey = id
     }
 
+    /**
+     * A conversation timeline row with its chronological position and streaming state.
+     */
     data class MessageEntry(
+        /** Conversation message rendered by this timeline row. */
         val message: Message,
+        /** Position of the message in chronological conversation order. */
         val chronologicalIndex: Int,
+        /** Whether the row represents a currently streaming message. */
         val isStreaming: Boolean = false,
     ) : ConversationTimelineItem {
+        /** Persisted message ID or temporary key used to retain this row in Compose. */
         override val stableKey = message.id ?: "temporary-message-$chronologicalIndex"
     }
 
+    /**
+     * A persisted conversation message represented as a timeline entry.
+     */
     data class Persisted(
+        /** Persisted conversation message rendered by this entry. */
         val message: Message,
+        /** Position of the message in chronological conversation order. */
         val chronologicalIndex: Int,
     ) : ConversationTimelineItem {
+        /** Persisted message ID or temporary key used to retain this row in Compose. */
         override val stableKey = message.id ?: "temporary-message-$chronologicalIndex"
     }
 
+    /**
+     * A grouped persisted assistant message and its attached tool calls.
+     */
     data class PersistedGroup(
+        /** Assistant message and its attached tool-call rows. */
         val group: ConversationMessageGroup,
     ) : ConversationTimelineItem {
+        /** Stable group key used to retain the grouped rows in Compose. */
         override val stableKey = group.stableKey
     }
 
+    /**
+     * A todo snapshot and response state displayed in the conversation timeline.
+     */
     data class TodoCard(
+        /** Active or deleted todo displayed in the conversation timeline. */
         val todo: TodoItem,
+        /** Current assistant response state associated with the todo. */
         val responseState: TodoResponseState,
+        /** Whether this card represents an archived todo. */
         val deleted: Boolean,
     ) : ConversationTimelineItem {
+        /** Todo ID used to retain this card in Compose. */
         override val stableKey = "todo:${todo.id}"
     }
 
@@ -235,10 +272,18 @@ internal fun buildConversationTimeline(
         }
     }
 
+/**
+ * A timeline item paired with its ordering sequence and stable key.
+ */
 private data class TimelineEntry<T>(
+    /** Monotonic timeline sequence used for primary ordering. */
     val sequence: Long,
+    /** Event timestamp used to order entries without a sequence. */
     val timestamp: Long,
+    /** Entry-kind precedence used when sequence and timestamp are equal. */
     val typeRank: Int,
+    /** Stable source-order fallback for otherwise equal entries. */
     val fallbackOrder: Int,
+    /** Timeline item associated with the ordering metadata. */
     val item: T,
 )

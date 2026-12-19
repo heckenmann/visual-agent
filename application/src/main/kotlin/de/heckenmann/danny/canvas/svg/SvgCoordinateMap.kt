@@ -59,6 +59,9 @@ internal data class SvgCoordinateMap(
     fun fontScale(): Double = scale * sqrt(transform.a * transform.a + transform.b * transform.b)
 }
 
+/**
+ * The axis-aligned bounds of an SVG element after coordinate transforms.
+ */
 internal data class SvgBounds(
     /** Left edge of the enclosing rectangle in canvas coordinates. */
     val x: Double,

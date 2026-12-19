@@ -56,6 +56,8 @@ internal fun rememberDownloadControls(
 
 /** UI bindings for per-download control availability and execution. */
 internal data class WorkspaceDownloadControls(
+    /** Whether controls are enabled for the download with the given identifier. */
     val isEnabled: (String) -> Boolean,
+    /** Runs the selected control action for a download. */
     val run: (String, String, () -> Unit) -> Unit,
 )

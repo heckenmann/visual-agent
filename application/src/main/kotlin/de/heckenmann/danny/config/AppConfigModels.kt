@@ -19,7 +19,11 @@ data class AppConfigChange(
     val newValue: String,
 )
 
+/**
+ * A stable snapshot of persisted application configuration values.
+ */
 internal data class AppConfigSnapshot(
+    /** Persisted preference values keyed by their stable configuration names. */
     val values: Map<String, String>,
 )
 

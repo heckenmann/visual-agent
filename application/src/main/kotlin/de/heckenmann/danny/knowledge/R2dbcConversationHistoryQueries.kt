@@ -279,9 +279,15 @@ internal class R2dbcConversationHistoryQueries(
             }
     }
 
+    /**
+     * A conversation record together with the counts needed to page its query.
+     */
     private data class PageRecord(
+        /** Conversation record mapped from the page query row. */
         val record: ConversationRecord,
+        /** Number of raw rows returned by the requested page. */
         val rawPageCount: Int,
+        /** Total persisted rows available for the session query. */
         val totalRowCount: Int,
     )
 }

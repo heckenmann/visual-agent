@@ -356,10 +356,17 @@ class WorkspaceFileToolTest {
         ): String = targetPath.also { moveRequest = Transfer(sourceGrantId, sourcePath, targetGrantId, targetPath) }
     }
 
+    /**
+     * The source and destination grants and paths for a file-transfer test.
+     */
     private data class Transfer(
+        /** Identifier of the source directory grant. */
         val sourceRootId: String,
+        /** Grant-relative path copied from the source directory. */
         val sourcePath: String,
+        /** Identifier of the destination directory grant. */
         val targetRootId: String,
+        /** Grant-relative path written under the destination directory. */
         val targetPath: String,
     )
 }

@@ -10,6 +10,9 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * An axis-aligned rectangle enclosing canvas geometry.
+ */
 internal data class CanvasGeometryBounds(
     /** Minimum horizontal coordinate of the bounds. */
     val left: Double,

@@ -80,7 +80,10 @@ class WorkspaceLayoutPersistenceCoordinator(
 
 /** Immutable pending presentation geometry and panel configuration. */
 internal data class WorkspaceLayoutUpdate(
+    /** Main stage size accepted from the desktop layout. */
     val stage: LayoutSize,
+    /** Full desktop viewport size accepted from the host. */
     val desktop: LayoutSize,
+    /** Ordered workspace panel states accepted for persistence. */
     val windows: List<LayoutWindowState>,
 )

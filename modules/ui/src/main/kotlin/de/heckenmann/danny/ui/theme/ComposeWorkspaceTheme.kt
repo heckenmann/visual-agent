@@ -71,9 +71,13 @@ fun DannyTheme(
 
 /** Theme-provided colors for semantic save and reset actions. */
 internal data class SemanticActionColors(
+    /** Background color for a save action. */
     val saveContainer: Color,
+    /** Foreground color for content placed on [saveContainer]. */
     val onSaveContainer: Color,
+    /** Background color for a reset action. */
     val resetContainer: Color,
+    /** Foreground color for content placed on [resetContainer]. */
     val onResetContainer: Color,
 )
 

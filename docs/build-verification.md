@@ -79,3 +79,14 @@ so private constructor properties do not hide public classes. Non-public declara
 function overrides, test sources, and generated files are excluded from these KDoc rules.
 Add KDoc to the declaration rather than adding a suppression or a baseline entry. Run
 `./gradlew :detekt` to check locally. KtLint still handles formatting.
+
+## Data-class KDoc (Detekt)
+
+Detekt checks every handwritten Kotlin `data class` declaration and every property it
+declares directly in production and test source sets. Each class needs a non-blank English
+KDoc summary, including internal data classes. Each property needs its own non-blank English
+description, either as a matching `@property` entry in the class KDoc or as KDoc directly
+above the property. Class summaries do not document properties, and property tags do not
+replace the class summary. Ordinary comments, empty tags, and tags for other properties do
+not satisfy the rule. Generated sources are excluded from the Detekt source set. The rule
+is blocking in `./gradlew check`. Run `./gradlew :detekt` locally to inspect findings.

@@ -194,23 +194,43 @@ class AppConfigTest {
         }
     }
 
+    /**
+     * The application settings captured for restoration by the test.
+     */
     private data class ConfigSnapshot(
+        /** Persisted database path captured before the test. */
         val databasePath: String,
+        /** Configured local Ollama endpoint captured before the test. */
         val ollamaLocalUrl: String,
+        /** Active provider selection captured before the test. */
         val llmProvider: String,
+        /** Selected Ollama model captured before the test. */
         val ollamaModel: String,
+        /** Ollama API key captured for restoration after the test. */
         val ollamaApiKey: String,
+        /** OpenAI API key captured for restoration after the test. */
         val openAiApiKey: String,
+        /** Configured OpenAI-compatible endpoint captured before the test. */
         val openAiBaseUrl: String,
+        /** Selected OpenAI-compatible model captured before the test. */
         val openAiModel: String,
+        /** Selected interface theme captured before the test. */
         val uiThemeMode: ThemeMode,
+        /** Configured conversation font size captured before the test. */
         val fontSize: Int,
+        /** Composer placement captured before the test. */
         val conversationInputPlacement: ConversationInputPlacement,
+        /** Default browser selection captured before the test. */
         val browserDefault: String,
+        /** Configured model context length captured before the test. */
         val contextLength: Int,
+        /** Conversation history load limit captured before the test. */
         val loadLimit: Int,
+        /** Maximum parallel sub-agent count captured before the test. */
         val maxParallelSubAgents: Int,
+        /** Agent operation timeout in seconds captured before the test. */
         val timeoutSeconds: Int,
+        /** User-provided model instruction captured before the test. */
         val userModelInstruction: String,
     )
 

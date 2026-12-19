@@ -157,6 +157,9 @@ internal class GitHubReleaseHttpClient(
     }
 }
 
+/**
+ * The GitHub API response fields used to identify a release.
+ */
 @Serializable
 private data class GitHubReleasePayload(
     /** Exact Git tag used to identify the release. */
@@ -192,6 +195,9 @@ private data class GitHubReleasePayload(
         )
 }
 
+/**
+ * The GitHub API fields describing one downloadable release asset.
+ */
 @Serializable
 private data class GitHubReleaseAssetPayload(
     /** Asset filename exposed by the REST API. */

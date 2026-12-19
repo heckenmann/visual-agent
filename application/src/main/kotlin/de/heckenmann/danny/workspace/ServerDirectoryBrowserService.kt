@@ -123,14 +123,25 @@ class ServerDirectoryBrowserService {
 
     private fun expiresAt(): Instant = Instant.now().plus(SELECTION_TTL)
 
+    /**
+     * A temporary server-side directory selection awaiting a browser action.
+     */
     private data class Selection(
+        /** Server-side path selected for the current browser interaction. */
         val path: Path,
+        /** Time when the selection expires and becomes invalid. */
         val expiresAt: Instant,
     )
 
+    /**
+     * An expiring continuation position for a directory listing.
+     */
     private data class PageCursor(
+        /** Directory target associated with this continuation cursor. */
         val targetKey: String,
+        /** Number of entries skipped before the next page. */
         val offset: Int,
+        /** Time when the cursor expires and becomes invalid. */
         val expiresAt: Instant,
     )
 

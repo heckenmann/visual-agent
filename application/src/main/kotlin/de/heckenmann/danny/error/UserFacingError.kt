@@ -9,10 +9,10 @@ package de.heckenmann.danny.error
 /**
  * User-facing error description for UI display.
  *
- * @param category Broad error category used by the UI to pick styling and actions
- * @param summary Short title of what went wrong (e.g. "Model not available")
- * @param detail Actionable hint describing what the user can do next
- * @param retryable Whether the operation can reasonably be retried
+ * @property category Broad error category used by the UI to choose styling and actions.
+ * @property summary Short title describing what went wrong, such as "Model not available".
+ * @property detail Actionable guidance describing what the user can do next.
+ * @property retryable Whether the operation can reasonably be retried.
  */
 internal data class UserFacingError(
     val category: ErrorCategory,

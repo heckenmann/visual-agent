@@ -53,6 +53,9 @@ internal object MainAgentRuntimeStatePrompt {
             total = todos.size,
         )
 
+    /**
+     * Counts the to-dos grouped by status for the main-agent prompt.
+     */
     private data class TodoCounts(
         /** Count of pending to-dos. */
         val open: Int,

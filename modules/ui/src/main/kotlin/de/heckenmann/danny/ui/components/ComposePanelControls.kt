@@ -56,8 +56,13 @@ import de.heckenmann.danny.ui.status.*
 import de.heckenmann.danny.ui.todo.*
 import de.heckenmann.danny.ui.workspace.*
 
+/**
+ * A panel selector option and the action value it represents.
+ */
 internal data class PanelSelectOption(
+    /** Enum or selection value sent to the panel action. */
     val value: String,
+    /** Human-readable label displayed for the selection. */
     val label: String,
 )
 

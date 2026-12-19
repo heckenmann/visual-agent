@@ -275,6 +275,9 @@ class CodexCliProvider internal constructor(
             ),
         )
 
+    /**
+     * The Codex executable and arguments resolved for one provider request.
+     */
     private data class ResolvedCodexRequest(
         /** Path to the Codex CLI executable chosen for the request. */
         val executable: Path,

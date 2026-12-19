@@ -52,6 +52,8 @@ internal fun createInstantTodoAgentManager(): TodoAgentManagerFixture {
  * Test fixture exposing an agent manager and its provider spy.
  */
 internal data class TodoAgentManagerFixture(
+    /** Agent manager configured with the fixture's test persistence and ports. */
     val manager: AgentManager,
+    /** Provider spy used to assert the manager's model interactions. */
     val provider: LLMProvider,
 )

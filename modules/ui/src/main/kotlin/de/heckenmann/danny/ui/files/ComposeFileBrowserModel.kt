@@ -10,13 +10,17 @@ import de.heckenmann.danny.protocol.WorkspaceFile
 
 /** One direct child directory in the current workspace-browser location. */
 internal data class WorkspaceDirectoryEntry(
+    /** Display name of the direct child directory. */
     val name: String,
+    /** Workspace-relative path used to open the directory. */
     val relativePath: String,
 )
 
 /** Files and directories directly visible in one browser location. */
 internal data class WorkspaceBrowserListing(
+    /** Direct child directories in deterministic display order. */
     val directories: List<WorkspaceDirectoryEntry>,
+    /** Direct child files in deterministic display order. */
     val files: List<WorkspaceFile>,
 )
 

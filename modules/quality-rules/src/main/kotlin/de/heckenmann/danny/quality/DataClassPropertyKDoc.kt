@@ -14,13 +14,20 @@ import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtProperty
 
-/** Requires an individual description for each property declared by a data class. */
+/** Requires class-level KDoc and individual descriptions for data-class properties. */
 internal class DataClassPropertyKDoc(
     config: Config,
-) : Rule(config, "Document each directly declared data class property with KDoc.") {
+) : Rule(config, "Document each data class and directly declared property with KDoc.") {
     override fun visitClass(klass: KtClass) {
         super.visitClass(klass)
         if (!klass.isData()) return
+
+        val classDescription = klass.docComment?.getDefaultSection()?.getContent()
+        if (classDescription.isNullOrBlank()) {
+            klass.name?.let { name ->
+                report(Finding(Entity.atName(klass), "Data class '$name' needs a non-blank class-level KDoc description."))
+            }
+        }
 
         val documentedConstructorProperties =
             klass.docComment

@@ -14,12 +14,19 @@ import reactor.core.publisher.Sinks
 
 /** One completed mutation of the managed workspace filesystem. */
 data class WorkspaceFileActivity(
+    /** User-facing summary of the workspace mutation. */
     val message: String,
+    /** Workspace-relative file path affected by the operation, when applicable. */
     val relativePath: String? = null,
+    /** Name of the completed operation, when available. */
     val operation: String? = null,
+    /** Whether the workspace operation completed successfully. */
     val success: Boolean = true,
+    /** MIME type of the affected file, when known. */
     val mimeType: String? = null,
+    /** Size of the affected file in bytes, when known. */
     val sizeBytes: Long? = null,
+    /** Policy controlling how this activity is included in model context. */
     val contextPolicy: ConversationContextPolicy = ConversationContextPolicy.SUMMARY_SOURCE,
 )
 

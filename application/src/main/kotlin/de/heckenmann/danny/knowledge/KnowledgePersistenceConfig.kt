@@ -167,6 +167,8 @@ internal class KnowledgePersistenceConfig {
 
 /** Credentials selected for one H2 database so Flyway and R2DBC use the same identity. */
 internal data class H2DatabaseCredentials(
+    /** Database username shared by Flyway and R2DBC connections. */
     val user: String,
+    /** Database password shared by Flyway and R2DBC connections. */
     val password: String,
 )

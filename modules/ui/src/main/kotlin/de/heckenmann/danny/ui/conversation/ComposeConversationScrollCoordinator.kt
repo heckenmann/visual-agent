@@ -272,11 +272,18 @@ internal fun ConversationLatestPositionEffect(
     }
 }
 
+/**
+ * The visible item index and offset in the reverse-layout conversation list.
+ */
 internal data class ConversationListPosition(
+    /** Index of the first visible item in the reverse-layout list. */
     val index: Int,
+    /** Scroll offset of the first visible item in pixels. */
     val offset: Int,
+    /** Whether the reverse-layout list can scroll back toward index zero, the newest end. */
     val canScrollBackward: Boolean,
 ) {
+    /** Whether the viewport is positioned at the newest conversation end. */
     val isAtLatest: Boolean
         get() = index == 0 && offset == 0 && !canScrollBackward
 }

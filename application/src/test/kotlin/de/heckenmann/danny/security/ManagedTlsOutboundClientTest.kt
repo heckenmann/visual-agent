@@ -226,7 +226,12 @@ class ManagedTlsOutboundClientTest {
         }
 }
 
+/**
+ * The local HTTPS test server address and certificate identity.
+ */
 private data class LocalHttpsServer(
+    /** Local HTTPS server used by the outbound TLS integration test. */
     val server: HttpsServer,
+    /** Number of HTTP requests received by the local server. */
     val requestCount: AtomicInteger,
 )

@@ -227,6 +227,9 @@ class SubAgentJobScheduler(
 
     private fun isExecutionAllowed(agentId: String?): Boolean = executionControl?.isExecutionAllowed(agentId) != false
 
+    /**
+     * A sub-agent request waiting for the scheduler to dispatch it.
+     */
     private data class WaitingJob(
         /** Sub-agent associated with the queued job, if known. */
         val agentId: String?,

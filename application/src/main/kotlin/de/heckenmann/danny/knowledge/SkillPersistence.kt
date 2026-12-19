@@ -12,24 +12,39 @@ import java.time.Instant
 
 /** Persisted reusable Markdown knowledge authored by a model or user. */
 data class SkillRecord(
+    /** Stable identifier of the stored skill. */
     val id: String,
+    /** Human-readable skill title. */
     val title: String,
+    /** Markdown instructions and reference content of the skill. */
     val content: String,
+    /** Time when the skill was first stored. */
     val createdAt: Instant,
+    /** Time when the skill was last changed. */
     val updatedAt: Instant,
+    /** Monotonic revision used to reject stale updates. */
     val revision: Long,
+    /** Number of times the model has read the skill. */
     val readCount: Long,
+    /** Time of the most recent model read, or null when never read. */
     val lastReadAt: Instant?,
 )
 
 /** Bounded indexed result for a skill search. */
 data class SkillSearchRecord(
+    /** Stable identifier of the matching skill. */
     val id: String,
+    /** Human-readable title of the matching skill. */
     val title: String,
+    /** Bounded excerpt from the matching skill content. */
     val snippet: String,
+    /** Time when the matching skill was last changed. */
     val updatedAt: Instant,
+    /** Current revision of the matching skill. */
     val revision: Long,
+    /** Number of times the model has read the matching skill. */
     val readCount: Long,
+    /** Most recent model-read time, or null when never read. */
     val lastReadAt: Instant?,
 )
 
@@ -37,11 +52,13 @@ data class SkillSearchRecord(
 sealed interface SkillCreateResult {
     /** A new skill was stored. */
     data class Created(
+        /** Newly persisted skill record. */
         val skill: SkillRecord,
     ) : SkillCreateResult
 
     /** An exact duplicate already exists. */
     data class Duplicate(
+        /** Existing skill record that matched the submitted content. */
         val skill: SkillRecord,
     ) : SkillCreateResult
 }
@@ -50,16 +67,19 @@ sealed interface SkillCreateResult {
 sealed interface SkillUpdateResult {
     /** The skill was updated. */
     data class Updated(
+        /** Skill record after the successful update. */
         val skill: SkillRecord,
     ) : SkillUpdateResult
 
     /** The supplied revision did not match the stored revision. */
     data class Conflict(
+        /** Current stored record whose revision differed from the request. */
         val skill: SkillRecord,
     ) : SkillUpdateResult
 
     /** An exact duplicate already exists under another ID. */
     data class Duplicate(
+        /** Existing skill record that duplicates the updated content. */
         val skill: SkillRecord,
     ) : SkillUpdateResult
 
@@ -71,14 +91,19 @@ sealed interface SkillUpdateResult {
 sealed interface SkillDeleteResult {
     /** The skill was deleted and its minimal audit record was written. */
     data class Deleted(
+        /** Identifier of the deleted skill. */
         val id: String,
+        /** Title retained in the deletion audit record. */
         val title: String,
+        /** Final revision recorded at deletion time. */
         val revision: Long,
+        /** Time when the skill was deleted. */
         val deletedAt: Instant,
     ) : SkillDeleteResult
 
     /** The supplied revision did not match the stored revision. */
     data class Conflict(
+        /** Current stored record whose revision differed from the request. */
         val skill: SkillRecord,
     ) : SkillDeleteResult
 

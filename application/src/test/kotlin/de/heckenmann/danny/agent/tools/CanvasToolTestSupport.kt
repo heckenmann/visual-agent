@@ -281,11 +281,20 @@ internal class FakeConversationStore : ConversationStore {
     ): Int = 0
 }
 
+/**
+ * A conversation message captured by a canvas tool test fixture.
+ */
 internal data class SavedMessage(
+    /** Session that owns the captured conversation message. */
     val sessionId: String,
+    /** Role assigned to the captured message. */
     val role: String,
+    /** Text captured from the conversation save request. */
     val content: String,
+    /** Optional metadata captured from the conversation save request. */
     val metadata: String?,
+    /** Request identity associated with the saved assistant turn, when present. */
     val conversationRequestId: String? = null,
+    /** Provider replay payload captured with the message, when present. */
     val providerReplay: de.heckenmann.danny.agent.ProviderReplayState? = null,
 )

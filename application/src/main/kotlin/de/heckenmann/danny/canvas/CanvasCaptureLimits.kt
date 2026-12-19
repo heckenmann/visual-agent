@@ -21,6 +21,9 @@ internal object CanvasCaptureLimits {
 
     fun dimensions(snapshot: CanvasSnapshot): Pair<Int, Int> = frame(snapshot).let { it.width to it.height }
 
+    /**
+     * Validated capture dimensions and translation for rasterizing the canvas.
+     */
     data class Frame(
         /** Validated raster width in pixels, including padding and horizontal translation. */
         val width: Int,

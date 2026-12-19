@@ -49,10 +49,15 @@ internal fun initialMainAgentMemorySnapshot(): MainAgentMemorySnapshot =
 
 /** Holds the complete local provider edit until the settings overlay is saved or reset. */
 internal data class ProviderSettingsDraft(
+    /** Provider profiles currently staged in the settings editor. */
     val providers: List<ProviderProfile> = emptyList(),
+    /** Identifier of the staged provider selection. */
     val providerId: String = "",
+    /** Identifier of the staged model selection for that provider. */
     val modelId: String = "",
+    /** Model identifiers marked as favorites in the staged settings. */
     val favoriteModels: Set<String> = emptySet(),
+    /** Other conversation settings retained alongside provider edits. */
     val conversationSettings: SettingsSnapshot = SettingsSnapshot(),
 )
 

@@ -27,9 +27,13 @@ internal fun listWorkspaceDirectories(root: Path): List<String> =
 
 /** Result of deleting one managed workspace directory. */
 data class WorkspaceDirectoryDeletion(
+    /** Workspace-relative directory path removed by the operation. */
     val relativePath: String,
+    /** Whether descendant files and directories were removed recursively. */
     val recursive: Boolean,
+    /** Number of workspace files deleted from disk. */
     val deletedFiles: Int,
+    /** Number of corresponding file metadata records removed. */
     val deletedMetadata: Int,
 )
 

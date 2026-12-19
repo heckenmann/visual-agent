@@ -38,9 +38,15 @@ internal fun PreserveWorkspaceReorderViewport(
     SideEffect { anchor.update(panels, scrollState, positioningOrDragging) }
 }
 
+/**
+ * A panel position and size used to keep workspace reordering in view.
+ */
 private data class ReorderViewportPanel(
+    /** Stable identifier used to match the pane across reorder operations. */
     val id: String,
+    /** Pane position in the current workspace order. */
     val index: Int,
+    /** Pane width and trailing workspace chrome in pixels. */
     val pitch: Int,
 )
 

@@ -48,14 +48,21 @@ import de.heckenmann.danny.ui.todo.*
 import de.heckenmann.danny.ui.workspace.*
 import de.heckenmann.danny.protocol.ConversationMessage as Message
 
+/**
+ * Consecutive conversation messages grouped for timeline display.
+ */
 internal data class ConversationMessageGroup(
+    /** Consecutive persisted timeline messages displayed as one author group. */
     val messages: List<ConversationTimelineItem.Persisted>,
 ) {
     init {
         require(messages.isNotEmpty())
     }
 
+    /** Author role shared by every message in the group. */
     val role: String = messages.first().message.role
+
+    /** Stable key of the first message used to identify the group in Compose. */
     val stableKey: String = messages.first().stableKey
 }
 

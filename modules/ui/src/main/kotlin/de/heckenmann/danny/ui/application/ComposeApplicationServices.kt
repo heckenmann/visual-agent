@@ -42,7 +42,38 @@ fun restoreWorkspaceWindows(
         .map { it.first }
 }
 
-/** Bundles only transport ports and Compose-owned presentation state. */
+/**
+ * Bundles protocol ports and Compose-owned presentation state for workspace panels.
+ *
+ * @property settings Port for persisted conversation and provider settings.
+ * @property openSourceLicenses Port for the application's third-party license inventory.
+ * @property applicationInformation Port for version and runtime information.
+ * @property updates Port for checking and managing application updates.
+ * @property updateState Current presentation state for the latest update check.
+ * @property onUpdateStateChanged Publishes update-check results to the shared presentation state.
+ * @property mainAgentMemory Port for reading and editing the durable main-agent reference.
+ * @property skills Port for skill search and editing operations.
+ * @property agents Port for sub-agent configuration and execution state.
+ * @property providers Port for provider catalogs, profiles, and model selection.
+ * @property activity Port for conversation and tool activity events.
+ * @property workspaceFiles Port for managed workspace file operations.
+ * @property directoryAccess Port for server-side directory grant administration.
+ * @property canvas Port for canvas document and figure operations.
+ * @property conversation Port for conversation history and message operations.
+ * @property conversationSuggestions Port for fetching and acting on conversation suggestions.
+ * @property clientImagePort Client-side resolver for explicitly selected image sources.
+ * @property clientDirectoryAccess Client-side directory grant registration and revocation.
+ * @property todos Port for todo persistence and execution state.
+ * @property modalRequester Opens and dismisses Compose-owned modal dialogs.
+ * @property onSettingsChanged Refreshes settings-backed presentation snapshots.
+ * @property onRunOnboarding Starts the onboarding flow from the workspace.
+ * @property inFlight Compose-owned state for active background work indicators.
+ * @property lifecycle Port for observing and controlling application lifecycle state.
+ * @property settingsNavigation State used to route to a selected settings section.
+ * @property onOpenSettings Navigates to a selected settings destination.
+ * @property serverTerminalConsent Optional port for server terminal permission prompts.
+ * @property certificates Optional port for reviewing provider TLS certificates.
+ */
 data class ComposePanelServices(
     val settings: de.heckenmann.danny.protocol.SettingsPort,
     val openSourceLicenses: de.heckenmann.danny.protocol.OpenSourceLicensePort,
@@ -74,7 +105,12 @@ data class ComposePanelServices(
     val certificates: de.heckenmann.danny.protocol.CertificateTrustPort? = null,
 )
 
-/** Presentation state shared by automatic and manually triggered update checks. */
+/**
+ * Presentation state shared by automatic and manually triggered update checks.
+ *
+ * @property status Latest update check status, or null before a result is available.
+ * @property message User-facing update status message, or null when none is available.
+ */
 data class UpdatePresentationState(
     val status: UpdateStatus? = null,
     val message: String? = null,

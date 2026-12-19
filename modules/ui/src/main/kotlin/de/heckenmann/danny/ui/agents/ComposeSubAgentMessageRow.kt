@@ -154,12 +154,21 @@ internal fun SubAgentMessageRow(
     }
 }
 
+/**
+ * Structured sub-agent identity and status extracted from message text.
+ */
 internal data class ParsedSubAgentMetadata(
+    /** Identifier of the sub-agent job represented by the message. */
     val jobId: String,
+    /** Whether the job completed successfully. */
     val success: Boolean,
+    /** Identifier of the worker agent, when present in the metadata. */
     val agentId: String?,
+    /** Display name of the worker agent, when present in the metadata. */
     val agentName: String?,
+    /** Identifier of the todo associated with the job, when present. */
     val todoId: String?,
+    /** Whether the metadata explicitly contains a completion status. */
     val hasCompletionStatus: Boolean,
 )
 

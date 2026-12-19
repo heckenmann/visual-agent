@@ -18,26 +18,43 @@ import java.time.Instant
  * Use cases: UC-0000023, UC-0000024, UC-0000025, UC-0000026, UC-0000027, UC-0000031.
  */
 data class WorkspaceFileRecord(
+    /** Stable identifier assigned to the imported workspace file. */
     val id: String,
+    /** Normalized workspace-relative path of the file. */
     val relativePath: String,
+    /** Original filename supplied when the file was imported. */
     val originalName: String,
+    /** MIME type recorded for the file. */
     val mimeType: String,
+    /** File size in bytes at the time of the latest import or update. */
     val sizeBytes: Long,
+    /** SHA-256 digest of the current file content. */
     val sha256: String,
+    /** Extracted searchable text, or null when extraction is unavailable. */
     val extractedText: String?,
+    /** Time when the file was first imported into the workspace. */
     val importedAt: Instant,
+    /** Time when this file record or its content was last updated. */
     val updatedAt: Instant,
 )
 
 /** Persisted access grant for a filesystem root owned by the server or a connected client. */
 data class DirectoryGrantRecord(
+    /** Stable identifier assigned to the directory grant. */
     val id: String,
+    /** User-facing name of the granted directory. */
     val displayName: String,
+    /** Canonical server-side root, or null when the directory belongs to a client. */
     val canonicalRoot: String?,
+    /** Origin that created the grant. */
     val origin: String,
+    /** Access mode permitted by the grant. */
     val mode: String,
+    /** Owning client identifier, or null for a server-owned directory. */
     val ownerClientId: String?,
+    /** Time when the grant was created. */
     val createdAt: Instant,
+    /** Time when the grant was last updated. */
     val updatedAt: Instant,
 )
 
@@ -92,14 +109,23 @@ interface DirectoryGrantStore {
  * Use cases: UC-0000015, UC-0000016, UC-0000017, UC-0000018.
  */
 data class PersistedSubAgent(
+    /** Stable identifier of the persisted sub-agent. */
     val id: String,
+    /** User-facing name of the sub-agent. */
     val name: String,
+    /** Configured role used to select the sub-agent's tool access. */
     val role: String,
+    /** Current lifecycle status of the sub-agent. */
     val status: String,
+    /** Current assigned task, or null when idle. */
     val currentTask: String?,
+    /** Parent agent identifier, or null for an unparented agent. */
     val parentAgentId: String?,
+    /** Serialized sub-agent configuration. */
     val config: String,
+    /** Time when the sub-agent record was created. */
     val createdAt: Instant,
+    /** Time when the sub-agent record was last updated. */
     val updatedAt: Instant,
 ) {
     /** Returns a field value by its persistence-facing name. */

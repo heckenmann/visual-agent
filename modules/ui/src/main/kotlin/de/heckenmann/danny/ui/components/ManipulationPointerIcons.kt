@@ -14,8 +14,11 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 
 /** Compose pointer icons supplied by the platform host for direct manipulation. */
 data class ManipulationPointerIcons(
+    /** Cursor shown while moving a workspace item. */
     val move: PointerIcon,
+    /** Cursor shown while resizing an item horizontally. */
     val resizeHorizontal: PointerIcon,
+    /** Cursor shown while resizing an item from its bottom-right corner. */
     val resizeBottomEnd: PointerIcon,
 )
 

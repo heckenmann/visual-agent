@@ -9,11 +9,19 @@ package de.heckenmann.danny.ui.canvas
 import de.heckenmann.danny.protocol.CanvasFigureSnapshot
 import de.heckenmann.danny.protocol.CanvasSnapshot
 
+/**
+ * A canvas layer row with its display name and selection state.
+ */
 internal data class CanvasLayerRow(
+    /** Stable identifier of the canvas layer or grouped figure set. */
     val id: String,
+    /** Figure identifiers represented by this row. */
     val figureIds: List<String>,
+    /** Figure, group, or mind-map kind represented by the row. */
     val type: String,
+    /** User-facing label displayed for the layer. */
     val label: String,
+    /** Highest canvas index among the row's figures. */
     val frontmostIndex: Int,
 )
 

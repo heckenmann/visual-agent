@@ -98,6 +98,9 @@ internal object CanvasTextRasterizer {
     private const val MAX_RENDERED_LINES = 2
 }
 
+/**
+ * Measured text layout dimensions and shaping limits for canvas rendering.
+ */
 @Serializable
 internal data class CanvasTextLayoutMeasurement(
     /** Requested layout width, or the paragraph's intrinsic width if unbounded by the caller. */

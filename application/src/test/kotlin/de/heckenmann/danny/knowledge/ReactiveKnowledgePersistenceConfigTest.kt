@@ -236,18 +236,33 @@ class ReactiveKnowledgePersistenceConfigTest {
         return ids
     }
 
+    /**
+     * Identifiers assigned to legacy conversation messages and tool calls.
+     */
     private data class LegacyConversationIds(
+        /** Identifier assigned to the legacy user message. */
         val userId: String,
+        /** Identifier assigned to the legacy assistant message. */
         val assistantId: String,
+        /** Identifier assigned to the legacy tool message. */
         val toolId: String,
     )
 
+    /**
+     * One legacy conversation row used to verify migration mapping.
+     */
     private data class LegacyConversationRow(
+        /** Persisted identifier of the legacy row. */
         val id: String,
+        /** Persisted role of the legacy row. */
         val role: String,
+        /** Persisted message content. */
         val content: String,
+        /** Legacy metadata value, or null when absent. */
         val metadata: String?,
+        /** Timeline ordering value assigned during migration. */
         val timelineSequence: Long,
+        /** Context policy assigned to the legacy row during migration. */
         val contextPolicy: String,
     )
 

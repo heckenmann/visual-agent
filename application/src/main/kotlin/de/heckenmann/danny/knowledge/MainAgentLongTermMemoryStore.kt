@@ -11,9 +11,13 @@ import java.time.Instant
 
 /** Durable, revisioned reference document owned by the main agent. */
 data class MainAgentLongTermMemory(
+    /** User-authored reference text added to each main-agent request. */
     val content: String,
+    /** Number of Unicode code points in [content]. */
     val contentLength: Int,
+    /** Current monotonic revision of the persisted document. */
     val revision: Long,
+    /** Time when this revision was last saved. */
     val updatedAt: Instant,
 )
 
@@ -21,11 +25,13 @@ data class MainAgentLongTermMemory(
 sealed interface MainAgentLongTermMemoryEdit {
     /** Successfully persisted replacement. */
     data class Saved(
+        /** Snapshot containing the newly persisted revision. */
         val memory: MainAgentLongTermMemory,
     ) : MainAgentLongTermMemoryEdit
 
     /** The supplied revision is stale. */
     data class Conflict(
+        /** Current snapshot that conflicted with the replacement request. */
         val memory: MainAgentLongTermMemory,
     ) : MainAgentLongTermMemoryEdit
 }

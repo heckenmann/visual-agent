@@ -173,10 +173,17 @@ internal fun CanvasToolbar(
     }
 }
 
+/**
+ * A toolbar action that selects one canvas interaction mode.
+ */
 private data class CanvasModeAction(
+    /** Canvas interaction mode selected by this toolbar action. */
     val mode: Mode,
+    /** Icon displayed for the interaction mode. */
     val icon: ImageVector,
+    /** Short label shown for the mode. */
     val name: String,
+    /** Accessibility and hover text describing the mode. */
     val tooltip: String,
 )
 

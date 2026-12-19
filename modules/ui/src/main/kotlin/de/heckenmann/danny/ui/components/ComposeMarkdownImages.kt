@@ -143,12 +143,21 @@ private class BoundaryImageTransformer(
 private sealed interface ResolvedImageState {
     data object Loading : ResolvedImageState
 
+    /**
+     * A decoded Markdown image ready to render with its painter and pixel cost.
+     */
     data class Loaded(
+        /** Painter used to render the decoded Markdown image. */
         val painter: Painter,
+        /** Number of pixels allocated by the decoded image bitmap. */
         val decodedPixels: Long,
     ) : ResolvedImageState
 
+    /**
+     * A Markdown image load failure with a user-safe explanation.
+     */
     data class Failed(
+        /** User-safe reason why the Markdown image could not be displayed. */
         val reason: String,
     ) : ResolvedImageState
 }

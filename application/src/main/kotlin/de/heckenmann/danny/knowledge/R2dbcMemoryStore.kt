@@ -97,9 +97,15 @@ internal class R2dbcMemoryStore(
             }.all()
 }
 
+/**
+ * A persisted subject summary and its optional follow-up steps.
+ */
 @Serializable
 private data class StructuredKnowledge(
+    /** Entity or concept that the knowledge record describes. */
     val subject: String,
+    /** Concise retained knowledge about the subject. */
     val summary: String,
+    /** Suggested follow-up actions, or null when none were recorded. */
     val next_steps: String?,
 )

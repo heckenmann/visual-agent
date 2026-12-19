@@ -46,13 +46,23 @@ internal fun rememberWorkspaceScrollbarAdapter(
     return remember(scrollState) { WorkspaceScrollbarAdapter(scrollState, geometry) }
 }
 
+/**
+ * A workspace panel identifier and its settled width in pixels.
+ */
 private data class WorkspaceScrollbarPane(
+    /** Stable workspace panel identifier. */
     val id: String,
+    /** Panel width after layout settles, in pixels. */
     val settledWidth: Int,
 )
 
+/**
+ * The measured horizontal geometry used to position a workspace scrollbar.
+ */
 private data class WorkspaceScrollbarGeometry(
+    /** Leading padding before the first workspace panel, in pixels. */
     val leadingInset: Int,
+    /** Ordered panels used to calculate the horizontal scroll range. */
     val panes: List<WorkspaceScrollbarPane>,
 )
 

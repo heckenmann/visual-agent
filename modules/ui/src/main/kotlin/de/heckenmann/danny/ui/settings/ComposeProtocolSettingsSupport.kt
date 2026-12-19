@@ -15,9 +15,13 @@ import de.heckenmann.danny.ui.modal.ComposeModalRequester
 
 /** Snapshot of provider data needed by the settings presentation. */
 internal data class ProviderSettingsState(
+    /** Provider profiles returned by the settings protocol. */
     val providers: List<ProviderProfile>,
+    /** Active provider identifier selected for the conversation. */
     val providerId: String,
+    /** Active model identifier selected for that provider. */
     val modelId: String,
+    /** Models selectable from the active provider profile. */
     val models: List<ProviderModel>,
 )
 

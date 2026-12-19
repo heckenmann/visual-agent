@@ -103,9 +103,15 @@ class ClientDirectoryCapabilityRegistry internal constructor(
         capabilities.entries.removeIf { (_, capability) -> capability.registration.clientId == clientId }
     }
 
+    /**
+     * A live directory capability registered by a desktop client.
+     */
     private data class Capability(
+        /** Exact client registration associated with this live capability. */
         val registration: ClientDirectoryCapabilityRegistration,
+        /** Active transport used to read and write the granted directory. */
         val access: ClientDirectoryFileAccess,
+        /** Trusted local root supplied by the desktop adapter, when this is a local grant. */
         val localRoot: Path?,
     )
 }

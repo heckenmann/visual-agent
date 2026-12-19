@@ -30,10 +30,17 @@ internal fun CanvasTextActions(
     )
 }
 
+/**
+ * The selected text figure and initial content for an edit session.
+ */
 internal data class CanvasTextEditRequest(
+    /** Stable identifier of the text figure being edited. */
     val figureId: String,
+    /** Canvas revision from which the edit request was created. */
     val revision: Long,
+    /** Canvas document identifier, or null when no document is selected. */
     val documentId: String?,
+    /** Initial text content shown in the editor. */
     val content: String,
 )
 

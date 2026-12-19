@@ -34,13 +34,17 @@ import de.heckenmann.danny.ui.components.ActionTooltip
 
 /** Warnings derived from the active provider model's declared capabilities and limits. */
 internal data class ModelCapabilityWarnings(
+    /** Warning about the active model's context limit, when needed. */
     val context: ModelCapabilityWarning? = null,
+    /** Warning about the active model's tool support, when needed. */
     val tooling: ModelCapabilityWarning? = null,
 )
 
 /** One user-facing provider-model warning shown in the workspace header. */
 internal data class ModelCapabilityWarning(
+    /** Short heading shown in the workspace status indicator. */
     val label: String,
+    /** Explanation shown when the user opens the warning. */
     val description: String,
 )
 

@@ -119,7 +119,9 @@ internal class ConversationToolLiveState {
 
 /** Identifies one initial fetch independently of history resets and later replacement subscriptions. */
 internal data class LiveSnapshotSync(
+    /** Conversation generation that started the initial active-call fetch. */
     val generation: Long,
+    /** Monotonic identifier distinguishing overlapping fetch attempts. */
     val sequence: Long,
 )
 

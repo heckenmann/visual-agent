@@ -144,8 +144,13 @@ internal fun ConversationMessageContent(
     }
 }
 
+/**
+ * Thinking text and visibility metadata extracted from an assistant response.
+ */
 internal data class ParsedThinkingMarkup(
+    /** Text extracted from completed and currently open thinking blocks. */
     val thinking: String,
+    /** User-facing answer text with thinking markup removed. */
     val answer: String,
 )
 

@@ -37,17 +37,30 @@ import kotlin.test.assertTrue
 /** Versioned scripted corpus exercises the production coordinator, database, tool boundary and artifact verifier offline. */
 @DatabaseTest
 class TaskBehavioralEvaluationTest {
+    /**
+     * One serialized scenario in the task coordinator behavioral test corpus.
+     */
     @Serializable
     private data class Case(
+        /** Stable case identifier shown in dynamic test results. */
         val id: String,
+        /** Whether the scripted worker attempts a workspace write. */
         val write: Boolean,
+        /** Content returned by the scripted worker. */
         val content: String,
+        /** Expected content used by the task acceptance check. */
         val expected: String,
+        /** Outcome expected from the task reviewer. */
         val outcome: TaskOutcome,
+        /** Todo status expected after review. */
         val terminal: TodoStatus,
+        /** Whether the scripted result should be accepted. */
         val accepted: Boolean,
+        /** Whether the fixture denies workspace writes. */
         val denyWrites: Boolean = false,
+        /** Verification method applied to the expected content. */
         val method: TaskCheckMethod = TaskCheckMethod.TEXT_CONTAINS,
+        /** Tool expected to be called by the scripted execution, when any. */
         val executionTool: String? = null,
     )
 

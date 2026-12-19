@@ -28,8 +28,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import de.heckenmann.danny.protocol.ConversationHistoryPage as ConversationHistoryPage
 import de.heckenmann.danny.protocol.ConversationMessage as Message
 
+/**
+ * The generation and page cursor identifying a conversation history request.
+ */
 internal data class ConversationHistoryRequest(
+    /** History generation that owns this request and rejects stale responses. */
     val generation: Long,
+    /** Number of persisted messages to skip when loading this page. */
     val offset: Int,
 )
 

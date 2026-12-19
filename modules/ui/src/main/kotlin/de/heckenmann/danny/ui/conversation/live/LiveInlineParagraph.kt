@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.Density
 
 /** A native paragraph with stable target geometry throughout and after each replacement. */
 internal data class LiveInlineParagraph(
+    /** Paragraph text with inline replacement anchors. */
     val text: AnnotatedString,
+    /** Replacement slots keyed by their stable inline-content identifiers. */
     val slots: Map<String, LiveInlineSlot>,
 ) {
     /** Creates native inline content; animated properties are read only during layer drawing. */
@@ -49,7 +51,9 @@ internal data class LiveInlineParagraph(
 
 /** Reserved native text-layout geometry, independent of animation frame values. */
 internal data class LiveInlineSlot(
+    /** Previous and current words rendered inside this inline replacement slot. */
     val piece: LiveTextPiece,
+    /** Fixed text-layout bounds reserved for the animated slot. */
     val placeholder: Placeholder,
 )
 

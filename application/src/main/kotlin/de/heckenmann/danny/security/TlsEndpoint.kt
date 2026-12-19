@@ -18,11 +18,19 @@ import java.security.cert.X509Certificate
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509ExtendedTrustManager
 
+/**
+ * A canonical HTTPS provider endpoint used for certificate trust.
+ */
 internal data class TlsEndpoint(
+    /** Canonical hostname or IP address without IPv6 brackets. */
     val host: String,
+    /** Destination port in the inclusive range 1 through 65535. */
     val port: Int,
 ) {
+    /** Host and port formatted as an authority, with IPv6 hosts bracketed. */
     val authority: String get() = if (':' in host) "[$host]:$port" else "$host:$port"
+
+    /** Stable certificate-store alias for this endpoint. */
     val alias: String get() = "$ENDPOINT_ALIAS_PREFIX$authority"
 
     companion object {

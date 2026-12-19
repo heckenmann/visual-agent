@@ -26,9 +26,13 @@ import kotlin.math.max
  * independent from a concrete UI toolkit.
  */
 data class ComposeWorkspaceWindowBounds(
+    /** Horizontal position from the workspace's left edge, in density-independent pixels. */
     val x: Int,
+    /** Vertical position from the workspace's top edge, in density-independent pixels. */
     val y: Int,
+    /** Panel width in density-independent pixels. */
     val width: Int,
+    /** Panel height in density-independent pixels. */
     val height: Int,
 ) {
     /**
@@ -104,7 +108,9 @@ data class ComposeWorkspaceWindowBounds(
  * Available workspace dimensions for Compose workspace panel calculations.
  */
 data class ComposeWorkspaceViewport(
+    /** Available workspace width in density-independent pixels. */
     val width: Int,
+    /** Available workspace height in density-independent pixels. */
     val height: Int,
 )
 
@@ -115,11 +121,17 @@ data class ComposeWorkspaceViewport(
  *   Defaults to the panel's initial bounds width clamped to the minimum.
  */
 data class ComposeWorkspaceWindow(
+    /** Stable identifier used to address and persist the workspace panel. */
     val id: String,
+    /** Icon identifier rendered beside the panel title. */
     val icon: String,
+    /** User-facing title shown in the panel header. */
     val title: String,
+    /** Secondary text shown in the panel header when present. */
     val subtitle: String,
+    /** Position and size used when laying out the panel. */
     val bounds: ComposeWorkspaceWindowBounds,
+    /** Whether the panel participates in the visible workspace layout. */
     val visible: Boolean = true,
     val preferredWidth: Int = bounds.width.coerceAtLeast(ComposeWorkspaceWindowBounds.MIN_WIDTH),
 )

@@ -177,6 +177,9 @@ class UseCaseTool : DannyTool {
         return line.ifBlank { "Matched by title or ID." }.take(MAX_SNIPPET_LENGTH)
     }
 
+    /**
+     * Parsed metadata and content for a bundled use-case document.
+     */
     private data class UseCaseDocument(
         /** Basename of the bundled Markdown resource. */
         val fileName: String,

@@ -13,6 +13,9 @@ import kotlinx.serialization.json.Json
 
 private val safeErrorKey = Metadata.Key.of("danny-error-bin", Metadata.BINARY_BYTE_MARSHALLER)
 
+/**
+ * Structured error details carried across the desktop RPC boundary.
+ */
 @Serializable
 private data class DesktopRpcError(
     /** Structured failure details safe to display in the desktop client. */

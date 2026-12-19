@@ -39,14 +39,23 @@ import java.util.UUID
 
 /** Mutable form state for creating or editing a provider profile. */
 internal data class ProviderProfileFormState(
+    /** Stable provider profile identifier, or an empty value before assignment. */
     val id: String = "",
+    /** User-facing provider profile name. */
     val name: String = "",
+    /** API adapter used to connect to the provider. */
     val adapter: ProviderAdapter = ProviderAdapter.OPENAI_COMPATIBLE,
+    /** Provider endpoint URL entered in the form. */
     val baseUrl: String = "",
+    /** Credential entered in the form, held only in this local draft. */
     val apiKey: String = "",
+    /** Whether the profile is available for model selection. */
     val enabled: Boolean = true,
+    /** Default model identifier for this provider profile. */
     val defaultModel: String = "",
+    /** Newline-separated provider options entered in the form. */
     val optionsText: String = "",
+    /** Authentication mode selected for direct Codex provider access. */
     val directAuthMode: DirectProviderAuthMode = DirectProviderAuthMode.API_KEY,
 )
 

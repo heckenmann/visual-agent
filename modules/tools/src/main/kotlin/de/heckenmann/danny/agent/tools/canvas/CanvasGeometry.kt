@@ -230,6 +230,9 @@ internal object CanvasGeometry {
             put("height", height)
         }
 
+    /**
+     * An axis-aligned rectangle used by canvas geometry operations.
+     */
     private data class Bounds(
         /** Horizontal origin of the axis-aligned bounds. */
         val x: Double,

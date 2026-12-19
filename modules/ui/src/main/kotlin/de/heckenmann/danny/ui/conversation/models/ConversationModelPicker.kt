@@ -54,8 +54,11 @@ import de.heckenmann.danny.ui.components.labelWithCapabilities
 
 /** One row selectable in the composer; provider identity prevents duplicate model names colliding. */
 internal data class ConversationModelOption(
+    /** Provider profile that supplies the selectable model. */
     val provider: ProviderProfile,
+    /** Model displayed in the composer selector. */
     val model: ProviderModel,
+    /** Whether this model is saved as a favorite. */
     val favorite: Boolean,
 )
 
